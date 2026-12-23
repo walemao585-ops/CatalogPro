@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administração - CatalogPro</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .admin-container {
+            padding: 30px;
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .admin-stat {
+            background: #151c2a;
+            border: 1px solid #273247;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .admin-stat h3 {
+            color: #a0a8c0;
+            font-size: 14px;
+        }
+
+        .admin-stat strong {
+            display: block;
+            font-size: 30px;
+            margin-top: 12px;
+            color: #a58aff;
+        }
+
+        .admin-table-container {
+            overflow-x: auto;
+            background: #151c2a;
+            border-radius: 14px;
+            border: 1px solid #273247;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #273247;
+        }
+
+        .admin-table th {
+            color: #a0a8c0;
+        }
+
+        .admin-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status-active {
+            background: #123d31;
+            color: #36d399;
+        }
+
+        .status-pending {
+            background: #49391b;
+            color: #f5c66b;
+        }
+
+        .status-expired {
+            background: #492323;
+            color: #ff7777;
+        }
+
+        .admin-message {
+            margin: 15px 0;
+            color: #a0a8c0;
+        }
+
+        .admin-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .admin-button {
+            padding: 11px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #8965ff;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="admin-container">
+        <div class="admin-top">
+            <div>
+                <h1>CatalogPro <span>Admin</span></h1>
+                <p>Gerenciamento da plataforma</p>
+            </div>
+
+            <button class="admin-button" id="refreshButton">
+                Atualizar dados
+            </button>
+        </div>
+
+        <p class="admin-message" id="adminMessage">
+            Carregando informações...
+        </p>
+
+        <section class="admin-stats">
+            <article class="admin-stat">
+                <h3>Total de clientes</h3>
+                <strong id="totalClients">0</strong>
+            </article>
+
+            <article class="admin-stat">
+                <h3>Assinaturas ativas</h3>
+                <strong id="activeSubscriptions">0</strong>
+            </article>
+
+            <article class="admin-stat">
+                <h3>Pagamentos pendentes</h3>
+                <strong id="pendingSubscriptions">0</strong>
+            </article>
+
+            <article class="admin-stat">
+                <h3>Assinaturas vencidas</h3>
+                <strong id="expiredSubscriptions">0</strong>
+            </article>
+        </section>
+
+        <h2>Clientes cadastrados</h2>
+
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>E-mail</th>
+                        <th>Plano</th>
+                        <th>Status</th>
+                        <th>Dias restantes</th>
+                        <th>Vencimento</th>
+                    </tr>
+                </thead>
+
+                <tbody id="clientsTable">
+                    <tr>
+                        <td colspan="6">Carregando clientes...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

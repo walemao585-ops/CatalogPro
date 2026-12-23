@@ -1,10 +1,11 @@
-
 const express = require("express");
 const router = express.Router();
 const pool = require("../database/connection");
 const authMiddleware = require("../middleware/authMiddleware");
 const axios = require("axios");
 const crypto = require("crypto");
+
+const PRICE = 49.90;
 
 function getMercadoPagoToken() {
     return process.env.MP_ENVIRONMENT === "test"
@@ -54,7 +55,7 @@ function validarAssinatura(req) {
         crypto.timingSafeEqual(received, expected);
 }
 
-// Consultar assinatura do usuário
+// Consultar assinatura
 router.get("/me", authMiddleware, async (req, res) => {
     try {
         const result = await pool.query(
@@ -74,19 +75,23 @@ router.get("/me", authMiddleware, async (req, res) => {
         const subscription = result.rows[0];
 
         return res.json({
-            subscribed: subscription.status === "active",
+            subscribed:
+                subscription.status === "active" &&
+                (!subscription.expires_at ||
+                    new Date(subscription.expires_at) > new Date()),
             subscription
         });
 
     } catch (error) {
         console.error("Erro ao consultar assinatura:", error.message);
+
         return res.status(500).json({
             error: "Erro ao consultar assinatura."
         });
     }
 });
 
-// Criar checkout
+// Criar cobrança Pix
 router.post("/checkout", authMiddleware, async (req, res) => {
     try {
         const token = getMercadoPagoToken();
@@ -104,7 +109,8 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         }
 
         const existing = await pool.query(
-            `SELECT status, checkout_url
+            `SELECT status, mp_payment_id, pix_qr_code,
+                    pix_qr_code_base64, pix_ticket_url
              FROM subscriptions
              WHERE user_id = $1`,
             [req.userId]
@@ -119,14 +125,20 @@ router.post("/checkout", authMiddleware, async (req, res) => {
             });
         }
 
+        // Reutilizar cobrança pendente que já possui QR Code
         if (
             existing.rows.length > 0 &&
             existing.rows[0].status === "pending" &&
-            existing.rows[0].checkout_url
+            existing.rows[0].mp_payment_id &&
+            existing.rows[0].pix_qr_code
         ) {
             return res.json({
                 success: true,
-                checkout_url: existing.rows[0].checkout_url
+                status: "pending",
+                payment_id: existing.rows[0].mp_payment_id,
+                qr_code: existing.rows[0].pix_qr_code,
+                qr_code_base64: existing.rows[0].pix_qr_code_base64,
+                ticket_url: existing.rows[0].pix_ticket_url
             });
         }
 
@@ -143,77 +155,104 @@ router.post("/checkout", authMiddleware, async (req, res) => {
 
         const user = userResult.rows[0];
 
+        if (!user.email) {
+            return res.status(400).json({
+                error: "Sua conta precisa ter um e-mail cadastrado."
+            });
+        }
+
         const response = await axios.post(
-            "https://api.mercadopago.com/preapproval",
+            "https://api.mercadopago.com/v1/payments",
             {
-                reason: "CatalogPro - Plano Pro",
-                external_reference: req.userId,
-                payer_email: user.email,
-                auto_recurring: {
-                    frequency: 1,
-                    frequency_type: "months",
-                    transaction_amount: 49.90,
-                    currency_id: "BRL"
+                transaction_amount: PRICE,
+                description: "CatalogPro - Plano Pro mensal",
+                payment_method_id: "pix",
+                external_reference: String(req.userId),
+                payer: {
+                    email: user.email,
+                    first_name: user.name || "Cliente"
                 },
-                back_url: `${process.env.APP_URL}/?subscription=return`,
-                notification_url: `${process.env.APP_URL}/api/subscriptions/webhook`,
-                status: "pending"
+                notification_url:
+                    `${process.env.APP_URL}/api/subscriptions/webhook`
             },
             {
                 headers: {
                     Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "X-Idempotency-Key": crypto.randomUUID()
                 }
             }
         );
 
-        const mpSubscription = response.data;
+        const payment = response.data;
+        const transactionData =
+            payment.point_of_interaction?.transaction_data;
 
-        if (!mpSubscription.id || !mpSubscription.init_point) {
-            console.error("Resposta incompleta do Mercado Pago.");
+        if (
+            !payment.id ||
+            !transactionData?.qr_code
+        ) {
+            console.error("Resposta Pix incompleta:", payment);
+
             return res.status(502).json({
-                error: "O Mercado Pago não retornou um checkout válido."
+                error: "O Mercado Pago não retornou os dados do Pix."
             });
         }
 
         await pool.query(
             `INSERT INTO subscriptions
-                (user_id, plan, price, status, mp_preapproval_id, checkout_url)
-             VALUES ($1, 'pro', 49.90, 'pending', $2, $3)
+                (user_id, plan, price, status,
+                 mp_payment_id, pix_qr_code,
+                 pix_qr_code_base64, pix_ticket_url,
+                 mp_preapproval_id, checkout_url,
+                 started_at, expires_at)
+             VALUES ($1, 'pro', $2, 'pending',
+                     $3, $4, $5, $6, NULL, NULL, NULL, NULL)
              ON CONFLICT (user_id)
              DO UPDATE SET
                 plan = 'pro',
-                price = 49.90,
+                price = EXCLUDED.price,
                 status = 'pending',
+                mp_payment_id = EXCLUDED.mp_payment_id,
+                pix_qr_code = EXCLUDED.pix_qr_code,
+                pix_qr_code_base64 = EXCLUDED.pix_qr_code_base64,
+                pix_ticket_url = EXCLUDED.pix_ticket_url,
+                mp_preapproval_id = NULL,
+                checkout_url = NULL,
                 started_at = NULL,
-                expires_at = NULL,
-                mp_preapproval_id = EXCLUDED.mp_preapproval_id,
-                checkout_url = EXCLUDED.checkout_url`,
+                expires_at = NULL`,
             [
                 req.userId,
-                mpSubscription.id,
-                mpSubscription.init_point
+                PRICE,
+                String(payment.id),
+                transactionData.qr_code,
+                transactionData.qr_code_base64 || null,
+                transactionData.ticket_url || null
             ]
         );
 
         return res.json({
             success: true,
-            checkout_url: mpSubscription.init_point
+            status: payment.status,
+            payment_id: String(payment.id),
+            qr_code: transactionData.qr_code,
+            qr_code_base64: transactionData.qr_code_base64 || null,
+            ticket_url: transactionData.ticket_url || null
         });
 
     } catch (error) {
         console.error(
-            "Erro Mercado Pago:",
+            "Erro ao criar Pix:",
             error.response?.data || error.message
         );
 
         return res.status(500).json({
-            error: "Não foi possível criar o checkout."
+            error: "Não foi possível gerar o Pix."
         });
     }
 });
 
-// Receber notificações do Mercado Pago
+// Webhook de pagamentos Pix
 router.post("/webhook", async (req, res) => {
     try {
         if (!process.env.MP_WEBHOOK_SECRET) {
@@ -228,15 +267,15 @@ router.post("/webhook", async (req, res) => {
 
         const type = req.body?.type || req.query.type;
 
-        if (type && type !== "subscription_preapproval") {
+        if (type && type !== "payment") {
             return res.sendStatus(200);
         }
 
-        const subscriptionId =
+        const paymentId =
             req.query["data.id"] ||
             req.body?.data?.id;
 
-        if (!subscriptionId) {
+        if (!paymentId) {
             return res.sendStatus(400);
         }
 
@@ -246,8 +285,9 @@ router.post("/webhook", async (req, res) => {
             return res.sendStatus(500);
         }
 
+        // Consultar o pagamento diretamente no Mercado Pago
         const response = await axios.get(
-            `https://api.mercadopago.com/preapproval/${encodeURIComponent(subscriptionId)}`,
+            `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`,
             {
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -255,78 +295,82 @@ router.post("/webhook", async (req, res) => {
             }
         );
 
-        const mpSubscription = response.data;
-        const userId = mpSubscription.external_reference;
+        const payment = response.data;
 
-        if (!userId || !mpSubscription.id) {
-            console.error("Dados incompletos da assinatura.");
+        const userId = payment.external_reference;
+
+        if (!userId || !payment.id) {
+            return res.sendStatus(200);
+        }
+
+        // Confirmar valor, moeda e identificação da cobrança
+        if (
+            payment.currency_id !== "BRL" ||
+            Number(payment.transaction_amount) !== PRICE
+        ) {
+            console.warn("Pagamento com valor ou moeda diferente.");
             return res.sendStatus(200);
         }
 
         const statusMap = {
-            authorized: "active",
+            approved: "active",
             pending: "pending",
-            paused: "paused",
-            cancelled: "cancelled"
+            in_process: "pending",
+            rejected: "rejected",
+            cancelled: "cancelled",
+            refunded: "cancelled",
+            charged_back: "cancelled"
         };
 
-        const newStatus = statusMap[mpSubscription.status];
+        const newStatus = statusMap[payment.status];
 
         if (!newStatus) {
-            console.warn("Status desconhecido:", mpSubscription.status);
             return res.sendStatus(200);
         }
 
-        // Conferir se esta assinatura pertence ao usuário
-        // e se o ID é exatamente o mesmo salvo no banco.
+        // Conferir se o pagamento é o mais recente salvo para o usuário
         const existing = await pool.query(
             `SELECT id
              FROM subscriptions
              WHERE user_id = $1
-               AND mp_preapproval_id = $2`,
-            [userId, String(mpSubscription.id)]
+               AND mp_payment_id = $2`,
+            [userId, String(payment.id)]
         );
 
         if (existing.rows.length === 0) {
-            console.warn(
-                "Webhook ignorado: assinatura não corresponde ao registro."
-            );
+            console.warn("Pagamento não corresponde ao registro.");
             return res.sendStatus(200);
         }
 
-        const startedAt =
-            newStatus === "active"
-                ? mpSubscription.date_created || new Date()
-                : null;
-
-        const expiresAt =
-            mpSubscription.auto_recurring?.next_payment_date || null;
-
-        await pool.query(
-            `UPDATE subscriptions
-             SET status = $1,
-                 started_at = COALESCE(started_at, $2),
-                 expires_at = $3
-             WHERE user_id = $4
-               AND mp_preapproval_id = $5`,
-            [
-                newStatus,
-                startedAt,
-                expiresAt,
-                userId,
-                String(mpSubscription.id)
-            ]
-        );
+        if (newStatus === "active") {
+            await pool.query(
+                `UPDATE subscriptions
+                 SET status = 'active',
+                     started_at = COALESCE(started_at, NOW()),
+                     expires_at = NOW() + INTERVAL '1 month'
+                 WHERE user_id = $1
+                   AND mp_payment_id = $2`,
+                [userId, String(payment.id)]
+            );
+        } else {
+            await pool.query(
+                `UPDATE subscriptions
+                 SET status = $1
+                 WHERE user_id = $2
+                   AND mp_payment_id = $3`,
+                [newStatus, userId, String(payment.id)]
+            );
+        }
 
         console.log(
-            `Assinatura ${mpSubscription.id} atualizada: ${newStatus}`
+            `Pagamento ${payment.id} processado: ${newStatus}`
         );
 
         return res.sendStatus(200);
 
     } catch (error) {
         console.error(
-            "Erro no webhook:",
+            "Erro no webhook Pix:",
             error.response?.data || error.message
         );
 

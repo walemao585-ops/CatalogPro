@@ -1,54 +1,75 @@
-
 require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
+
 const pool = require("./database/connection");
 
 const app = express();
 
-// Configurações
+// CONFIGURAÇÕES
 app.use(cors());
 
-// Preserva o corpo original para validar a assinatura do webhook
 app.use(express.json({
     verify: (req, res, buffer) => {
         req.rawBody = Buffer.from(buffer);
     }
 }));
 
-app.use(express.static("public"));
+app.use(express.urlencoded({ extended: true }));
 
-// Rotas
+// ARQUIVOS PÚBLICOS
+const publicPath = path.join(__dirname, "../public");
+
+console.log("Pasta pública:", publicPath);
+console.log(
+    "Login encontrado:",
+    fs.existsSync(path.join(publicPath, "login.html"))
+);
+
+app.use(express.static(publicPath));
+
+// IMPORTAÇÃO DAS ROTAS
 const authRoutes = require("./routes/auth");
 const storeRoutes = require("./routes/stores");
 const productRoutes = require("./routes/products");
 const profileRoutes = require("./routes/profile");
 const orderRoutes = require("./routes/orders");
 const subscriptionRoutes = require("./routes/subscriptions");
+const adminRoutes = require("./routes/admin");
 
+// ROTAS DA API
 app.use("/api/auth", authRoutes);
-
-app.get("/teste-perfil", (req, res) => {
-    res.json({ teste: "Servidor funcionando!" });
-});
-
 app.use("/api/stores", storeRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/subscriptions", subscriptionRoutes);
+app.use("/api/admin", adminRoutes);
 
-// Página inicial
-app.get("/", (req, res) => {
-    res.json({
-        name: "CatalogPro",
-        status: "online",
-        version: "1.0.0"
+// TESTE DO ENDPOINT DO WEBHOOK
+app.get("/api/subscriptions/webhook", (req, res) => {
+    res.status(200).json({
+        message: "Webhook do CatalogPro encontrado!",
+        status: "online"
     });
 });
 
-// Verificação do banco
+// TESTE DE PERFIL
+app.get("/teste-perfil", (req, res) => {
+    res.json({
+        teste: "Servidor funcionando!"
+    });
+});
+
+// PÁGINA INICIAL
+app.get("/", (req, res) => {
+    res.sendFile(path.join(publicPath, "index.html"));
+});
+
+// SAÚDE DO SERVIDOR
 app.get("/health", async (req, res) => {
     try {
         await pool.query("SELECT NOW()");
@@ -57,21 +78,38 @@ app.get("/health", async (req, res) => {
             server: "online",
             database: "connected"
         });
-
     } catch (error) {
         console.error("ERRO POSTGRESQL:", error.message);
 
         res.status(500).json({
             server: "online",
-            database: "disconnected",
-            error: error.message
+            database: "disconnected"
         });
     }
 });
 
-// Inicialização
+// ROTA NÃO ENCONTRADA
+app.use((req, res) => {
+    console.log("Rota não encontrada:", req.method, req.originalUrl);
+
+    res.status(404).json({
+        error: "Rota não encontrada",
+        path: req.originalUrl
+    });
+});
+
+// TRATAMENTO DE ERROS
+app.use((error, req, res, next) => {
+    console.error("ERRO NO SERVIDOR:", error);
+
+    res.status(500).json({
+        error: "Erro interno do servidor"
+    });
+});
+
+// INICIALIZAÇÃO
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-    console.log(`CatalogPro running on port ${PORT}`);
+    console.log("CatalogPro running on port " + PORT);
 });

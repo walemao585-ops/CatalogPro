@@ -1,4 +1,3 @@
-
 const token = localStorage.getItem("catalogpro_token");
 
 if (!token) {
@@ -89,8 +88,11 @@ async function loadProfile() {
         const data = await apiRequest("/api/profile/me");
         const user = data.user;
 
-        document.getElementById("settingsUserName").textContent = user.name;
-        document.getElementById("settingsUserEmail").textContent = user.email;
+        const nameElement = document.getElementById("settingsUserName");
+        const emailElement = document.getElementById("settingsUserEmail");
+
+        if (nameElement) nameElement.textContent = user.name;
+        if (emailElement) emailElement.textContent = user.email;
 
         updateProfileImages(user.profile_image, user.name);
     } catch (error) {
@@ -119,15 +121,21 @@ if (profileImageInput) {
         ];
 
         if (!allowedTypes.includes(file.type)) {
-            message.textContent = "Escolha uma imagem JPG, PNG ou WEBP.";
-            message.style.color = "#ff6464";
+            if (message) {
+                message.textContent = "Escolha uma imagem JPG, PNG ou WEBP.";
+                message.style.color = "#ff6464";
+            }
+
             profileImageInput.value = "";
             return;
         }
 
         if (file.size > 3 * 1024 * 1024) {
-            message.textContent = "A imagem deve ter no máximo 3 MB.";
-            message.style.color = "#ff6464";
+            if (message) {
+                message.textContent = "A imagem deve ter no máximo 3 MB.";
+                message.style.color = "#ff6464";
+            }
+
             profileImageInput.value = "";
             return;
         }
@@ -135,8 +143,10 @@ if (profileImageInput) {
         const formData = new FormData();
         formData.append("profileImage", file);
 
-        message.textContent = "Enviando sua foto...";
-        message.style.color = "#a0a8c0";
+        if (message) {
+            message.textContent = "Enviando sua foto...";
+            message.style.color = "#a0a8c0";
+        }
 
         try {
             const response = await fetch("/api/profile/upload", {
@@ -161,52 +171,25 @@ if (profileImageInput) {
 
             updateProfileImages(
                 data.profileImage,
-                document.getElementById("settingsUserName").textContent
+                document.getElementById("settingsUserName")?.textContent || "Minha conta"
             );
 
-            message.textContent = "Foto de perfil atualizada com sucesso!";
-            message.style.color = "#36d399";
+            if (message) {
+                message.textContent = "Foto de perfil atualizada com sucesso!";
+                message.style.color = "#36d399";
+            }
 
         } catch (error) {
             console.error("Erro no upload:", error);
-            message.textContent = error.message;
-            message.style.color = "#ff6464";
+
+            if (message) {
+                message.textContent = error.message;
+                message.style.color = "#ff6464";
+            }
         } finally {
             profileImageInput.value = "";
         }
     });
-}
-
-// ======================================
-// ASSINATURA
-// ======================================
-
-async function loadSubscription() {
-    const message = document.getElementById("subscriptionMessage");
-    const button = document.getElementById("subscribeBtn");
-
-    if (!message || !button) return;
-
-    try {
-        const data = await apiRequest("/api/subscriptions/me");
-
-        if (!data.subscribed) {
-            message.textContent = "Você ainda não possui uma assinatura ativa.";
-            button.textContent = "Assinar CatalogPro";
-            button.disabled = false;
-            return;
-        }
-
-        message.textContent = "Sua assinatura está ativa!";
-        message.style.color = "green";
-
-        button.textContent = "Assinatura ativa";
-        button.disabled = true;
-
-    } catch (error) {
-        console.error("Erro ao carregar assinatura:", error);
-        message.textContent = "Não foi possível consultar sua assinatura.";
-    }
 }
 
 // ======================================
@@ -250,9 +233,13 @@ async function loadDashboard() {
 
         userStores = stores;
 
-        document.getElementById("totalStores").textContent = stores.length;
+        const totalStores = document.getElementById("totalStores");
+        if (totalStores) totalStores.textContent = stores.length;
 
         const storesList = document.getElementById("storesList");
+
+        if (!storesList) return;
+
         storesList.innerHTML = "";
 
         if (stores.length === 0) {
@@ -356,7 +343,10 @@ async function loadDashboard() {
             storesList.appendChild(storeCard);
         }
 
-        document.getElementById("totalProducts").textContent = totalProducts;
+        const totalProductsElement = document.getElementById("totalProducts");
+        if (totalProductsElement) {
+            totalProductsElement.textContent = totalProducts;
+        }
 
     } catch (error) {
         console.error(error);
@@ -426,7 +416,12 @@ async function loadProductStores() {
                 '<option value="">Nenhuma loja cadastrada</option>';
 
             selectedStoreId = "";
-            renderProductsEmpty("Crie uma loja primeiro", "Depois você poderá cadastrar seus produtos.");
+
+            renderProductsEmpty(
+                "Crie uma loja primeiro",
+                "Depois você poderá cadastrar seus produtos."
+            );
+
             updateProductStats([]);
             return;
         }
@@ -457,7 +452,7 @@ async function loadProductStores() {
 // ======================================
 
 async function loadProducts() {
-    if (!selectedStoreId) return;
+    if (!selectedStoreId || !productsList) return;
 
     productsList.innerHTML = `
         <div class="products-empty">
@@ -489,9 +484,13 @@ function updateProductStats(products) {
     const active = products.filter(product => product.active === true).length;
     const inactive = total - active;
 
-    document.getElementById("productsTotalCount").textContent = total;
-    document.getElementById("productsActiveCount").textContent = active;
-    document.getElementById("productsInactiveCount").textContent = inactive;
+    const totalElement = document.getElementById("productsTotalCount");
+    const activeElement = document.getElementById("productsActiveCount");
+    const inactiveElement = document.getElementById("productsInactiveCount");
+
+    if (totalElement) totalElement.textContent = total;
+    if (activeElement) activeElement.textContent = active;
+    if (inactiveElement) inactiveElement.textContent = inactive;
 }
 
 // ======================================
@@ -499,6 +498,8 @@ function updateProductStats(products) {
 // ======================================
 
 function renderProductsEmpty(title, description) {
+    if (!productsList) return;
+
     productsList.innerHTML = `
         <div class="products-empty">
             <div class="products-empty-icon">📦</div>
@@ -538,6 +539,8 @@ function formatPrice(price) {
 // ======================================
 
 function renderProducts() {
+    if (!productsList) return;
+
     const search = (productSearch?.value || "").toLowerCase().trim();
     const filter = productStatusFilter?.value || "all";
 
@@ -580,11 +583,12 @@ function renderProducts() {
             const image = document.createElement("img");
             image.src = product.image_url;
             image.alt = product.name;
-            imageArea.appendChild(image);
 
             image.onerror = () => {
                 imageArea.innerHTML = "<span>📦</span>";
             };
+
+            imageArea.appendChild(image);
         } else {
             imageArea.innerHTML = "<span>📦</span>";
         }
@@ -662,6 +666,8 @@ function openProductModal(product = null) {
         return;
     }
 
+    if (!productForm || !productModal) return;
+
     productForm.reset();
     selectedProductImage = null;
 
@@ -679,13 +685,16 @@ function openProductModal(product = null) {
 
     const preview = document.getElementById("productImagePreview");
 
-    if (product?.image_url) {
-        preview.innerHTML = `<img src="${escapeHTML(product.image_url)}" alt="Imagem do produto">`;
-    } else {
-        preview.innerHTML = "<span>🖼️</span><p>Prévia da imagem</p>";
+    if (preview) {
+        if (product?.image_url) {
+            preview.innerHTML = `<img src="${escapeHTML(product.image_url)}" alt="Imagem do produto">`;
+        } else {
+            preview.innerHTML = "<span>🖼️</span><p>Prévia da imagem</p>";
+        }
     }
 
-    document.getElementById("productFormMessage").textContent = "";
+    const message = document.getElementById("productFormMessage");
+    if (message) message.textContent = "";
 
     productModal.hidden = false;
 }
@@ -695,6 +704,8 @@ function openProductModal(product = null) {
 // ======================================
 
 function closeProductModal() {
+    if (!productModal || !productForm) return;
+
     productModal.hidden = true;
     productForm.reset();
     selectedProductImage = null;
@@ -738,8 +749,12 @@ if (productImageInput) {
         const reader = new FileReader();
 
         reader.onload = event => {
-            document.getElementById("productImagePreview").innerHTML =
-                `<img src="${event.target.result}" alt="Prévia do produto">`;
+            const preview = document.getElementById("productImagePreview");
+
+            if (preview) {
+                preview.innerHTML =
+                    `<img src="${event.target.result}" alt="Prévia do produto">`;
+            }
         };
 
         reader.readAsDataURL(file);
@@ -942,15 +957,182 @@ document.getElementById("logoutBtn")?.addEventListener("click", () => {
 });
 
 // ======================================
-// ASSINATURA
+// ASSINATURA CATALOGPRO - PIX
 // ======================================
 
-document.getElementById("subscribeBtn")?.addEventListener("click", () => {
+function renderPixPayment(data) {
+    const message = document.getElementById("subscriptionMessage");
+    const button = document.getElementById("subscribeBtn");
+
+    if (!message || !button || !data.qr_code) return;
+
+    document.getElementById("pixPaymentBox")?.remove();
+
+    const box = document.createElement("div");
+    box.id = "pixPaymentBox";
+    box.style.cssText = `
+        margin-top: 20px;
+        padding: 22px;
+        background: #151c2a;
+        border: 1px solid #35415b;
+        border-radius: 14px;
+        color: white;
+    `;
+
+    const title = document.createElement("h3");
+    title.textContent = "Pagamento via Pix";
+
+    const price = document.createElement("h2");
+    price.textContent = "R$ 49,90";
+    price.style.color = "#a58aff";
+
+    const description = document.createElement("p");
+    description.textContent = "Escaneie o QR Code ou copie o código Pix.";
+
+    box.append(title, price, description);
+
+    if (data.qr_code_base64) {
+        const image = document.createElement("img");
+        image.src = `data:image/png;base64,${data.qr_code_base64}`;
+        image.alt = "QR Code Pix";
+        image.style.cssText = `
+            display: block;
+            width: 220px;
+            max-width: 100%;
+            margin: 15px auto;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+        `;
+
+        box.appendChild(image);
+    }
+
+    const label = document.createElement("p");
+    label.textContent = "Pix copia e cola:";
+
+    const code = document.createElement("textarea");
+    code.readOnly = true;
+    code.value = data.qr_code;
+    code.style.cssText = `
+        width: 100%;
+        min-height: 90px;
+        padding: 12px;
+        color: white;
+        background: #0b101b;
+        border: 1px solid #35415b;
+        border-radius: 8px;
+        resize: vertical;
+        overflow-wrap: anywhere;
+    `;
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "Copiar código Pix";
+
+    copyButton.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(data.qr_code);
+            copyButton.textContent = "Código copiado!";
+        } catch {
+            code.focus();
+            code.select();
+            document.execCommand("copy");
+            copyButton.textContent = "Código copiado!";
+        }
+    });
+
+    box.append(label, code, copyButton);
+
+    if (data.ticket_url) {
+        const link = document.createElement("a");
+        link.href = data.ticket_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Abrir pagamento no Mercado Pago";
+        box.appendChild(link);
+    }
+
+    message.textContent = "Pix gerado! Aguardando confirmação.";
+    message.insertAdjacentElement("afterend", box);
+}
+
+// ======================================
+// CONSULTAR ASSINATURA
+// ======================================
+
+async function loadSubscription() {
+    const message = document.getElementById("subscriptionMessage");
+    const button = document.getElementById("subscribeBtn");
+
+    if (!message || !button) return;
+
+    try {
+        const data = await apiRequest("/api/subscriptions/me");
+
+        if (data.subscribed) {
+            document.getElementById("pixPaymentBox")?.remove();
+
+            message.textContent = "Sua assinatura está ativa!";
+            message.style.color = "#36d399";
+
+            button.textContent = "Assinatura ativa";
+            button.disabled = true;
+            return;
+        }
+
+        button.textContent = "Assinar CatalogPro";
+        button.disabled = false;
+
+        message.textContent = "Você ainda não possui uma assinatura ativa.";
+        message.style.color = "";
+
+        if (data.pix?.qr_code) {
+            renderPixPayment(data.pix);
+        }
+
+    } catch (error) {
+        console.error("Erro ao consultar assinatura:", error);
+        message.textContent = "Não foi possível consultar sua assinatura.";
+    }
+}
+
+// ======================================
+// GERAR PAGAMENTO PIX
+// ======================================
+
+document.getElementById("subscribeBtn")?.addEventListener("click", async () => {
+    const button = document.getElementById("subscribeBtn");
     const message = document.getElementById("subscriptionMessage");
 
-    if (message) {
-        message.textContent =
-            "O pagamento será disponibilizado assim que a integração estiver configurada.";
+    if (!button || !message || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "Gerando Pix...";
+    message.textContent = "Preparando sua cobrança Pix...";
+
+    try {
+        const data = await apiRequest("/api/subscriptions/checkout", {
+            method: "POST"
+        });
+
+        if (!data.qr_code) {
+            throw new Error("O Mercado Pago não retornou o QR Code Pix.");
+        }
+
+        renderPixPayment(data);
+
+    } catch (error) {
+        console.error("Erro ao gerar Pix:", error);
+        message.textContent = error.message || "Não foi possível gerar o Pix.";
+    } finally {
+        const subscriptionIsActive =
+            button.textContent === "Assinatura ativa";
+
+        if (!subscriptionIsActive) {
+            button.disabled = false;
+            button.textContent = "Assinar CatalogPro";
+        }
     }
 });
 
