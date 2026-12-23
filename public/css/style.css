@@ -1950,3 +1950,111 @@ input, textarea, select {
         display: none;
     }
 }
+
+/* =========================================
+   FIX DEFINITIVO - LOGIN E CADASTRO
+========================================= */
+
+body.auth-page {
+    display: flex !important;
+    min-height: 100vh;
+    width: 100%;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 30px !important;
+    margin: 0 !important;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(137, 101, 255, .16), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(91, 65, 190, .13), transparent 35%),
+        #090c14 !important;
+}
+
+body.auth-page .auth-wrapper {
+    width: 100%;
+    max-width: 1050px;
+    min-height: 620px;
+    display: grid !important;
+    grid-template-columns: 1fr 440px;
+    margin: auto;
+    overflow: hidden;
+    background: #101522;
+    border: 1px solid #252e42;
+    border-radius: 24px;
+    box-shadow: 0 25px 80px rgba(0,0,0,.45);
+}
+
+body.auth-page .auth-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 55px;
+    background: linear-gradient(145deg, #211a38, #121a2a);
+}
+
+body.auth-page .auth-form-area {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 50px 42px;
+    min-width: 0;
+}
+
+body.auth-page .auth-form-area form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+body.auth-page .auth-form-area label {
+    display: block;
+    margin: 0 0 9px;
+}
+
+body.auth-page .auth-form-area input {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 51px;
+    margin: 0 0 23px;
+    padding: 0 15px;
+    background: #0b101b;
+    border: 1px solid #2a3449;
+    border-radius: 10px;
+    color: white;
+}
+
+body.auth-page .auth-form-area button {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 5px;
+}
+
+body.auth-page .auth-footer {
+    margin-top: 25px;
+    text-align: center;
+}
+
+body.auth-page #message {
+    margin-top: 15px;
+    text-align: center;
+}
+
+@media (max-width: 800px) {
+    body.auth-page {
+        padding: 15px !important;
+    }
+
+    body.auth-page .auth-wrapper {
+        max-width: 460px;
+        min-height: auto;
+        grid-template-columns: 1fr;
+    }
+
+    body.auth-page .auth-info {
+        display: none !important;
+    }
+
+    body.auth-page .auth-form-area {
+        padding: 45px 30px;
+    }
+}

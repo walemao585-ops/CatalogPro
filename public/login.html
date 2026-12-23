@@ -1,36 +1,181 @@
 
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - CatalogPro</title>
-    <link rel="stylesheet" href="css/style.css">
-</head>
-<body class="auth-page">
+    <title>Entrar | CatalogPro</title>
 
-    <div class="auth-card">
-        <h1>Catalog<span>Pro</span></h1>
-        <p class="auth-subtitle">Acesse sua conta</p>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
 
-        <form id="loginForm">
-            <label>E-mail</label>
-            <input type="email" id="email" placeholder="seu@email.com" required>
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(137, 101, 255, .16), transparent 35%),
+                radial-gradient(circle at 85% 80%, rgba(91, 65, 190, .13), transparent 35%),
+                #090c14;
+            color: #f4f5fb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
 
-            <label>Senha</label>
-            <input type="password" id="password" placeholder="Sua senha" required>
+        .auth-wrapper {
+            width: 100%;
+            max-width: 1050px;
+            display: grid;
+            grid-template-columns: 1fr 440px;
+            background: #101522;
+            border: 1px solid #252e42;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, .45);
+        }
 
-            <button type="submit">Entrar na plataforma</button>
-        </form>
+        .auth-info {
+            padding: 65px 55px;
+            background:
+                linear-gradient(145deg, rgba(137, 101, 255, .16), transparent 65%),
+                #121a2a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
 
-        <p class="auth-footer">
-            Não tem uma conta?
-            <a href="register.html">Criar conta</a>
-        </p>
+        .auth-info::after {
+            content: "";
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border: 1px solid rgba(178, 154, 255, .13);
+            border-radius: 50%;
+            right: -100px;
+            bottom: -120px;
+            box-shadow: 0 0 0 35px rgba(137, 101, 255, .035),
+                        0 0 0 70px rgba(137, 101, 255, .025);
+        }
 
-        <p id="message"></p>
-    </div>
+        .brand {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 65px;
+        }
 
-    <script src="js/login.js"></script>
-</body>
-</html>
+        .brand span {
+            color: #a58aff;
+        }
+
+        .info-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 8px 13px;
+            border: 1px solid rgba(165, 138, 255, .3);
+            background: rgba(137, 101, 255, .1);
+            border-radius: 30px;
+            color: #c2adff;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .info-tag span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #9b7aff;
+        }
+
+        .auth-info h2 {
+            font-size: 39px;
+            line-height: 1.2;
+            letter-spacing: -1.5px;
+            max-width: 420px;
+            margin-bottom: 20px;
+        }
+
+        .auth-info h2 span {
+            color: #a58aff;
+        }
+
+        .auth-info > p {
+            color: #9ba7bc;
+            line-height: 1.8;
+            font-size: 15px;
+            max-width: 400px;
+        }
+
+        .features {
+            display: grid;
+            gap: 17px;
+            margin-top: 42px;
+        }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #c6cede;
+            font-size: 14px;
+        }
+
+        .feature-icon {
+            width: 32px;
+            height: 32px;
+            display: grid;
+            place-items: center;
+            background: rgba(137, 101, 255, .15);
+            border: 1px solid rgba(137, 101, 255, .2);
+            color: #b29aff;
+            border-radius: 9px;
+        }
+
+        .auth-form-area {
+            padding: 60px 42px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-heading {
+            margin-bottom: 34px;
+        }
+
+        .form-heading h1 {
+            font-size: 27px;
+            margin-bottom: 9px;
+            letter-spacing: -.7px;
+        }
+
+        .form-heading p {
+            color: #8792a7;
+            font-size: 14px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #d5d9e5;
+            margin-bottom: 9px;
+        }
+
+        input {
+            width: 100%;
+            height
