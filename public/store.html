@@ -1,0 +1,147 @@
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar loja - CatalogPro</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Catalog<span>Pro</span></h2>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a class="active" href="#">Minha loja</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p>CatalogPro SaaS</p>
+            <small>Version 1.0</small>
+        </div>
+    </div>
+
+    <main class="main">
+        <header>
+            <div>
+                <h1 id="storeName">Minha loja</h1>
+                <p>Gerencie os produtos e pagamentos da sua loja.</p>
+            </div>
+
+            <button id="newProductBtn">+ Novo produto</button>
+        </header>
+
+        <section class="content">
+
+            <div class="section-header">
+                <div>
+                    <h2>Produtos</h2>
+                    <p>Todos os produtos cadastrados.</p>
+                </div>
+            </div>
+
+            <div id="productsList">
+                <p class="empty">Carregando produtos...</p>
+            </div>
+
+        </section>
+
+        <!-- CONFIGURAÇÃO DE PAGAMENTOS -->
+        <section class="content" style="margin-top: 30px;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Configuração de pagamentos</h2>
+                    <p>Receba diretamente na sua própria conta do Mercado Pago.</p>
+                </div>
+            </div>
+
+            <div class="payment-card" style="
+                background: white;
+                padding: 25px;
+                border-radius: 12px;
+                border: 1px solid #e5e5e5;
+                max-width: 650px;
+            ">
+
+                <h3>💳 Mercado Pago</h3>
+
+                <p style="color: #777; margin: 12px 0;">
+                    Conecte sua conta do Mercado Pago para receber os pagamentos
+                    realizados pelos clientes através do CatalogPro.
+                </p>
+
+                <div id="mercadoPagoStatus" style="margin: 18px 0;">
+                    <span style="color: #d97706;">
+                        ● Verificando conexão...
+                    </span>
+                </div>
+
+                <button id="connectMercadoPagoBtn" type="button">
+                    Conectar Mercado Pago
+                </button>
+
+                <p style="font-size: 12px; color: #888; margin-top: 15px;">
+                    Sua autorização será feita diretamente pelo Mercado Pago.
+                    Nunca compartilhe sua senha ou token de acesso.
+                </p>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- MODAL DE CADASTRO -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <h2 id="modalTitle">Novo produto</h2>
+                    <p id="modalSubtitle">Adicione um produto à sua loja.</p>
+                </div>
+                <button type="button" class="close-modal" id="closeModal">×</button>
+            </div>
+
+            <form id="productForm">
+
+                <label>Nome do produto</label>
+                <input type="text" id="productName" placeholder="Ex: Minecraft" required>
+
+                <label>Descrição</label>
+                <textarea id="productDescription" placeholder="Descreva seu produto..."></textarea>
+
+                <div class="form-row">
+                    <div>
+                        <label>Preço (R$)</label>
+                        <input type="number" id="productPrice" min="0" step="0.01" placeholder="5.90" required>
+                    </div>
+
+                    <div>
+                        <label>Estoque</label>
+                        <input type="number" id="productStock" min="0" step="1" value="0" required>
+                    </div>
+                </div>
+
+                <label>URL da imagem</label>
+                <input type="url" id="productImage" placeholder="https://...">
+
+                <label>Link de entrega</label>
+                <input type="url" id="productDownload" placeholder="https://...">
+
+                <div class="modal-actions">
+                    <button type="button" class="cancel-btn" id="cancelModal">Cancelar</button>
+                    <button type="submit" id="saveProductBtn">Cadastrar produto</button>
+                </div>
+
+                <p id="productMessage"></p>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/store.js"></script>
+</body>
+</html>
+```

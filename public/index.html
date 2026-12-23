@@ -1,0 +1,596 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatalogPro - Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Catalog<span>Pro</span></h2>
+
+        <nav>
+            <a class="active" href="#" data-page="dashboard">Dashboard</a>
+            <a href="#" data-page="stores">Minhas lojas</a>
+            <a href="#" data-page="products">Produtos</a>
+            <a href="#" data-page="settings">Configurações</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p>CatalogPro SaaS</p>
+            <small>Version 1.0</small>
+        </div>
+    </div>
+
+    <main class="main">
+
+        <!-- DASHBOARD -->
+        <div id="dashboardPage" class="page">
+
+            <header>
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Bem-vindo ao seu painel CatalogPro.</p>
+                </div>
+
+                <div class="user">
+                    <div class="avatar">
+                        <img id="headerProfileImage" src="" alt="Foto de perfil" hidden>
+                        <span id="headerAvatarLetter">C</span>
+                    </div>
+                    <span id="userName">Carregando...</span>
+                </div>
+            </header>
+
+            <section class="welcome">
+                <h2>Seu negócio em um só lugar.</h2>
+                <p>Gerencie suas lojas, produtos e vendas.</p>
+            </section>
+
+            <section class="stats">
+
+                <div class="card">
+                    <span>Total de lojas</span>
+                    <h2 id="totalStores">0</h2>
+                    <small>Lojas cadastradas</small>
+                </div>
+
+                <div class="card">
+                    <span>Total de produtos</span>
+                    <h2 id="totalProducts">0</h2>
+                    <small>Produtos cadastrados</small>
+                </div>
+
+                <div class="card">
+                    <span>Status da plataforma</span>
+                    <h2 class="online">Online</h2>
+                    <small>API CatalogPro</small>
+                </div>
+
+            </section>
+
+            <!-- PLANO CATALOGPRO -->
+            <section class="content subscription-section">
+
+                <div class="section-header">
+                    <div>
+                        <span class="subscription-eyebrow">CATALOGPRO MEMBERSHIP</span>
+                        <h2>Seu plano</h2>
+                        <p>Uma plataforma completa para administrar seu negócio.</p>
+                    </div>
+
+                    <span class="subscription-version">✦ PRO MEMBER</span>
+                </div>
+
+                <div class="subscription-card">
+
+                    <div class="subscription-card-top">
+                        <div>
+                            <span class="subscription-eyebrow">EXPERIÊNCIA PREMIUM</span>
+                            <h2>CatalogPro <span>PRO</span></h2>
+                            <p>Tudo o que você precisa para gerenciar suas lojas.</p>
+                        </div>
+
+                        <div class="subscription-crown">✦</div>
+                    </div>
+
+                    <div class="subscription-price-area">
+
+                        <div>
+                            <span class="subscription-price-label">Plano mensal</span>
+
+                            <div class="subscription-price">
+                                <span>R$</span>49,90<small>/mês</small>
+                            </div>
+
+                            <small class="subscription-price-description">
+                                Acesso mediante assinatura ativa.
+                            </small>
+                        </div>
+
+                        <div class="subscription-status">
+                            <span class="subscription-status-dot"></span>
+                            <span id="subscriptionStatusLabel">Aguardando assinatura</span>
+                        </div>
+
+                    </div>
+
+                    <div class="subscription-divider"></div>
+
+                    <div class="subscription-benefits-heading">
+                        <h3>Recursos do seu plano</h3>
+                        <span>INCLUSO NO PRO</span>
+                    </div>
+
+                    <div class="subscription-benefits">
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Gerenciamento de múltiplas lojas</p>
+                        </div>
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Cadastro e gerenciamento de produtos</p>
+                        </div>
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Integração com servidor Discord</p>
+                        </div>
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Gerenciamento de pedidos</p>
+                        </div>
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Catálogo personalizado para sua loja</p>
+                        </div>
+
+                        <div class="subscription-benefit">
+                            <span>✓</span>
+                            <p>Painel centralizado de gerenciamento</p>
+                        </div>
+
+                    </div>
+
+                    <div class="subscription-footer">
+
+                        <div class="subscription-footer-info">
+                            <strong>Seu negócio merece mais.</strong>
+                            <small>Organização, controle e praticidade em um só lugar.</small>
+                        </div>
+
+                        <button id="subscribeBtn" class="subscription-action">
+                            Assinar CatalogPro <span>→</span>
+                        </button>
+
+                    </div>
+
+                    <p id="subscriptionMessage" class="subscription-message">
+                        Plano aguardando configuração do pagamento.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <!-- MINHAS LOJAS -->
+        <section id="storesPage" class="page" hidden>
+
+            <header>
+                <div>
+                    <h1>Minhas lojas</h1>
+                    <p>Gerencie suas lojas e acompanhe seus catálogos.</p>
+                </div>
+            </header>
+
+            <section class="stores-overview">
+
+                <div class="stores-overview-info">
+                    <div class="stores-overview-icon">🏪</div>
+
+                    <div>
+                        <h2>Suas lojas, em um só lugar.</h2>
+                        <p>Organize seus produtos e gerencie seus negócios pelo CatalogPro.</p>
+                    </div>
+                </div>
+
+                <button id="newStoreBtn" class="new-store-button">
+                    + Criar nova loja
+                </button>
+
+            </section>
+
+            <div class="stores-section-heading">
+                <div>
+                    <h2>Suas lojas cadastradas</h2>
+                    <p>Selecione uma loja para acessar o gerenciamento.</p>
+                </div>
+
+                <span class="stores-label">MINHAS LOJAS</span>
+            </div>
+
+            <div id="storesList" class="stores-list">
+                <p class="empty">Carregando lojas...</p>
+            </div>
+
+        </section>
+
+        <!-- PRODUTOS -->
+        <section id="productsPage" class="page" hidden>
+
+            <header>
+                <div>
+                    <h1>Gerenciamento de produtos</h1>
+                    <p>Cadastre, organize e gerencie os produtos das suas lojas.</p>
+                </div>
+
+                <button id="newProductBtn" class="new-product-button">
+                    + Novo produto
+                </button>
+            </header>
+
+            <section class="products-hero">
+
+                <div class="products-hero-content">
+                    <div class="products-hero-icon">📦</div>
+
+                    <div>
+                        <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
+                        <h2>Seus produtos, organizados.</h2>
+                        <p>Gerencie seu catálogo e mantenha seus produtos sempre atualizados.</p>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- SELEÇÃO DA LOJA -->
+            <section class="products-toolbar">
+
+                <div class="products-store-selector">
+                    <label for="productStoreSelect">Loja selecionada</label>
+
+                    <select id="productStoreSelect">
+                        <option value="">Carregando lojas...</option>
+                    </select>
+                </div>
+
+                <div class="products-search">
+                    <label for="productSearch">Pesquisar produto</label>
+
+                    <input
+                        type="search"
+                        id="productSearch"
+                        placeholder="Digite o nome do produto..."
+                    >
+                </div>
+
+            </section>
+
+            <!-- INDICADORES -->
+            <section class="products-stats">
+
+                <div class="card product-stat-card">
+                    <div class="product-stat-icon">📦</div>
+                    <div>
+                        <span>Total de produtos</span>
+                        <h2 id="productsTotalCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="card product-stat-card">
+                    <div class="product-stat-icon">🟢</div>
+                    <div>
+                        <span>Produtos ativos</span>
+                        <h2 id="productsActiveCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="card product-stat-card">
+                    <div class="product-stat-icon">🔴</div>
+                    <div>
+                        <span>Produtos inativos</span>
+                        <h2 id="productsInactiveCount">0</h2>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- LISTAGEM -->
+            <section class="products-list-section">
+
+                <div class="products-list-heading">
+                    <div>
+                        <h2>Seu catálogo</h2>
+                        <p>Todos os produtos cadastrados na loja selecionada.</p>
+                    </div>
+
+                    <div class="products-filter">
+                        <select id="productStatusFilter">
+                            <option value="all">Todos os produtos</option>
+                            <option value="active">Ativos</option>
+                            <option value="inactive">Inativos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="productsList" class="products-grid">
+
+                    <div class="products-empty">
+                        <div class="products-empty-icon">📦</div>
+                        <h3>Selecione uma loja</h3>
+                        <p>Escolha uma loja para visualizar seus produtos.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </section>
+
+        <!-- MODAL NOVO PRODUTO -->
+        <div id="productModal" class="modal" hidden>
+
+            <div class="modal-content product-modal-content">
+
+                <div class="modal-header">
+                    <div>
+                        <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
+                        <h2 id="productModalTitle">Novo produto</h2>
+                        <p>Preencha as informações do produto.</p>
+                    </div>
+
+                    <button type="button" id="closeProductModal" class="modal-close">
+                        ×
+                    </button>
+                </div>
+
+                <form id="productForm">
+
+                    <input type="hidden" id="productId">
+
+                    <div class="product-form-image">
+
+                        <div class="product-image-preview" id="productImagePreview">
+                            <span>🖼️</span>
+                            <p>Prévia da imagem</p>
+                        </div>
+
+                        <div class="product-image-upload">
+                            <label for="productImageInput">Imagem do produto</label>
+
+                            <input
+                                type="file"
+                                id="productImageInput"
+                                accept="image/png,image/jpeg,image/webp"
+                            >
+
+                            <small>PNG, JPG ou WEBP.</small>
+                        </div>
+
+                    </div>
+
+                    <div class="product-form-grid">
+
+                        <div class="form-group">
+                            <label for="productNameInput">Nome do produto</label>
+
+                            <input
+                                type="text"
+                                id="productNameInput"
+                                placeholder="Ex: Minecraft Java"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="productPriceInput">Preço (R$)</label>
+
+                            <input
+                                type="number"
+                                id="productPriceInput"
+                                placeholder="29.90"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productDescriptionInput">Descrição</label>
+
+                        <textarea
+                            id="productDescriptionInput"
+                            rows="4"
+                            placeholder="Descreva seu produto..."
+                        ></textarea>
+                    </div>
+
+                    <div class="product-form-grid">
+
+                        <div class="form-group">
+                            <label for="productStockInput">Estoque</label>
+
+                            <input
+                                type="number"
+                                id="productStockInput"
+                                placeholder="Ex: 10"
+                                min="0"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="productDownloadInput">Link de entrega</label>
+
+                            <input
+                                type="url"
+                                id="productDownloadInput"
+                                placeholder="https://..."
+                            >
+                        </div>
+
+                    </div>
+
+                    <div class="product-form-actions">
+
+                        <button type="button" id="cancelProductBtn" class="product-cancel-btn">
+                            Cancelar
+                        </button>
+
+                        <button type="submit" id="saveProductBtn" class="product-save-btn">
+                            Salvar produto
+                        </button>
+
+                    </div>
+
+                    <p id="productFormMessage" class="product-form-message"></p>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <!-- CONFIGURAÇÕES -->
+        <section id="settingsPage" class="page" hidden>
+
+            <header>
+                <div>
+                    <h1>Configurações</h1>
+                    <p>Personalize sua conta e gerencie suas preferências.</p>
+                </div>
+            </header>
+
+            <section class="content settings-content">
+
+                <div class="settings-profile-card">
+
+                    <div class="settings-profile-cover">
+                        <span>CATALOGPRO ACCOUNT</span>
+                    </div>
+
+                    <div class="settings-profile-body">
+
+                        <div class="settings-avatar-area">
+
+                            <div class="settings-avatar">
+                                <img id="settingsProfileImage" src="" alt="Foto de perfil" hidden>
+                                <span id="settingsAvatarLetter">C</span>
+                            </div>
+
+                            <div class="settings-avatar-info">
+                                <h2 id="profileDisplayName">Carregando...</h2>
+                                <p>Perfil da sua conta CatalogPro</p>
+                            </div>
+
+                        </div>
+
+                        <label for="profileImageInput" class="upload-photo-btn">
+                            Alterar foto de perfil
+                        </label>
+
+                        <input
+                            type="file"
+                            id="profileImageInput"
+                            accept="image/png,image/jpeg,image/webp"
+                            hidden
+                        >
+
+                        <p class="photo-hint">
+                            JPG, PNG ou WEBP. Tamanho máximo: 3 MB.
+                        </p>
+
+                        <p id="profileUploadMessage"></p>
+
+                    </div>
+
+                </div>
+
+                <div class="settings-info-grid">
+
+                    <div class="card settings-card">
+
+                        <div class="settings-card-heading">
+                            <span class="settings-icon">👤</span>
+
+                            <div>
+                                <h2>Informações da conta</h2>
+                                <p>Dados cadastrados no CatalogPro.</p>
+                            </div>
+                        </div>
+
+                        <div class="settings-field">
+                            <label>Nome completo</label>
+                            <div id="settingsUserName">Carregando...</div>
+                        </div>
+
+                        <div class="settings-field">
+                            <label>E-mail da conta</label>
+                            <div id="settingsUserEmail">Carregando...</div>
+                        </div>
+
+                        <span class="account-status">
+                            <span></span>
+                            Conta cadastrada
+                        </span>
+
+                    </div>
+
+                    <div class="card settings-card">
+
+                        <div class="settings-card-heading">
+                            <span class="settings-icon">🔒</span>
+
+                            <div>
+                                <h2>Segurança</h2>
+                                <p>Controle o acesso à sua conta.</p>
+                            </div>
+                        </div>
+
+                        <p class="settings-description">
+                            Sua conta é protegida pelo sistema de autenticação
+                            do CatalogPro.
+                        </p>
+
+                        <button id="logoutBtn" class="logout-button">
+                            Sair da conta
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="card settings-about">
+
+                    <div>
+                        <h2>Sobre o CatalogPro</h2>
+                        <p>
+                            Plataforma de gerenciamento de lojas,
+                            produtos e vendas.
+                        </p>
+                    </div>
+
+                    <span class="version-tag">VERSION 1.0</span>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <script src="js/app.js"></script>
+
+</body>
+</html>
