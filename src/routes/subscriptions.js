@@ -12,15 +12,13 @@ function getMercadoPagoToken() {
         : process.env.MP_ACCESS_TOKEN;
 }
 
-// Validar assinatura enviada pelo Mercado Pago
+// Validar assinatura do webhook
 function validarAssinatura(req) {
     const secret = process.env.MP_WEBHOOK_SECRET;
     const signature = req.headers["x-signature"];
     const requestId = req.headers["x-request-id"];
 
-    if (!secret || !signature || !requestId) {
-        return false;
-    }
+    if (!secret || !signature || !requestId) return false;
 
     const parts = {};
 
@@ -38,17 +36,16 @@ function validarAssinatura(req) {
         ""
     ).toLowerCase();
 
-    if (!ts || !receivedHash || !dataId) {
-        return false;
-    }
+    if (!ts || !receivedHash || !dataId) return false;
 
-    const manifest =
-        `id:${dataId};request-id:${requestId};ts:${ts};`;
+    const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
 
     const expectedHash = crypto
         .createHmac("sha256", secret)
         .update(manifest)
         .digest("hex");
+
+    if (!/^[a-f0-9]{64}$/i.test(receivedHash)) return false;
 
     const received = Buffer.from(receivedHash, "hex");
     const expected = Buffer.from(expectedHash, "hex");
@@ -83,14 +80,13 @@ router.get("/me", authMiddleware, async (req, res) => {
 
     } catch (error) {
         console.error("Erro ao consultar assinatura:", error.message);
-
         return res.status(500).json({
             error: "Erro ao consultar assinatura."
         });
     }
 });
 
-// Criar checkout de assinatura
+// Criar checkout
 router.post("/checkout", authMiddleware, async (req, res) => {
     try {
         const token = getMercadoPagoToken();
@@ -104,6 +100,33 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         if (!process.env.APP_URL) {
             return res.status(503).json({
                 error: "APP_URL não configurada."
+            });
+        }
+
+        const existing = await pool.query(
+            `SELECT status, checkout_url
+             FROM subscriptions
+             WHERE user_id = $1`,
+            [req.userId]
+        );
+
+        if (
+            existing.rows.length > 0 &&
+            existing.rows[0].status === "active"
+        ) {
+            return res.status(409).json({
+                error: "Você já possui uma assinatura ativa."
+            });
+        }
+
+        if (
+            existing.rows.length > 0 &&
+            existing.rows[0].status === "pending" &&
+            existing.rows[0].checkout_url
+        ) {
+            return res.json({
+                success: true,
+                checkout_url: existing.rows[0].checkout_url
             });
         }
 
@@ -126,14 +149,12 @@ router.post("/checkout", authMiddleware, async (req, res) => {
                 reason: "CatalogPro - Plano Pro",
                 external_reference: req.userId,
                 payer_email: user.email,
-
                 auto_recurring: {
                     frequency: 1,
                     frequency_type: "months",
                     transaction_amount: 49.90,
                     currency_id: "BRL"
                 },
-
                 back_url: `${process.env.APP_URL}/?subscription=return`,
                 notification_url: `${process.env.APP_URL}/api/subscriptions/webhook`,
                 status: "pending"
@@ -148,6 +169,13 @@ router.post("/checkout", authMiddleware, async (req, res) => {
 
         const mpSubscription = response.data;
 
+        if (!mpSubscription.id || !mpSubscription.init_point) {
+            console.error("Resposta incompleta do Mercado Pago.");
+            return res.status(502).json({
+                error: "O Mercado Pago não retornou um checkout válido."
+            });
+        }
+
         await pool.query(
             `INSERT INTO subscriptions
                 (user_id, plan, price, status, mp_preapproval_id, checkout_url)
@@ -157,6 +185,8 @@ router.post("/checkout", authMiddleware, async (req, res) => {
                 plan = 'pro',
                 price = 49.90,
                 status = 'pending',
+                started_at = NULL,
+                expires_at = NULL,
                 mp_preapproval_id = EXCLUDED.mp_preapproval_id,
                 checkout_url = EXCLUDED.checkout_url`,
             [
@@ -198,10 +228,7 @@ router.post("/webhook", async (req, res) => {
 
         const type = req.body?.type || req.query.type;
 
-        if (
-            type &&
-            type !== "subscription_preapproval"
-        ) {
+        if (type && type !== "subscription_preapproval") {
             return res.sendStatus(200);
         }
 
@@ -219,7 +246,6 @@ router.post("/webhook", async (req, res) => {
             return res.sendStatus(500);
         }
 
-        // Consultar o estado real diretamente no Mercado Pago
         const response = await axios.get(
             `https://api.mercadopago.com/preapproval/${encodeURIComponent(subscriptionId)}`,
             {
@@ -232,8 +258,8 @@ router.post("/webhook", async (req, res) => {
         const mpSubscription = response.data;
         const userId = mpSubscription.external_reference;
 
-        if (!userId) {
-            console.error("Assinatura sem external_reference.");
+        if (!userId || !mpSubscription.id) {
+            console.error("Dados incompletos da assinatura.");
             return res.sendStatus(200);
         }
 
@@ -244,8 +270,29 @@ router.post("/webhook", async (req, res) => {
             cancelled: "cancelled"
         };
 
-        const newStatus =
-            statusMap[mpSubscription.status] || "pending";
+        const newStatus = statusMap[mpSubscription.status];
+
+        if (!newStatus) {
+            console.warn("Status desconhecido:", mpSubscription.status);
+            return res.sendStatus(200);
+        }
+
+        // Conferir se esta assinatura pertence ao usuário
+        // e se o ID é exatamente o mesmo salvo no banco.
+        const existing = await pool.query(
+            `SELECT id
+             FROM subscriptions
+             WHERE user_id = $1
+               AND mp_preapproval_id = $2`,
+            [userId, String(mpSubscription.id)]
+        );
+
+        if (existing.rows.length === 0) {
+            console.warn(
+                "Webhook ignorado: assinatura não corresponde ao registro."
+            );
+            return res.sendStatus(200);
+        }
 
         const startedAt =
             newStatus === "active"
@@ -256,25 +303,18 @@ router.post("/webhook", async (req, res) => {
             mpSubscription.auto_recurring?.next_payment_date || null;
 
         await pool.query(
-            `INSERT INTO subscriptions
-                (user_id, plan, price, status, started_at,
-                 expires_at, mp_preapproval_id)
-             VALUES ($1, 'pro', 49.90, $2, $3, $4, $5)
-             ON CONFLICT (user_id)
-             DO UPDATE SET
-                status = EXCLUDED.status,
-                started_at = COALESCE(
-                    subscriptions.started_at,
-                    EXCLUDED.started_at
-                ),
-                expires_at = EXCLUDED.expires_at,
-                mp_preapproval_id = EXCLUDED.mp_preapproval_id`,
+            `UPDATE subscriptions
+             SET status = $1,
+                 started_at = COALESCE(started_at, $2),
+                 expires_at = $3
+             WHERE user_id = $4
+               AND mp_preapproval_id = $5`,
             [
-                userId,
                 newStatus,
                 startedAt,
                 expiresAt,
-                mpSubscription.id
+                userId,
+                String(mpSubscription.id)
             ]
         );
 
