@@ -2263,22 +2263,38 @@ body.auth-page #message {
    Premium UI
 ========================================= */
 
-.discord-modal-overlay {
+.discord-modal {
     position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 999999 !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
 
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-
-    padding: 20px;
+    margin: 0 !important;
+    width: calc(100% - 40px);
+    max-width: 590px;
+    max-height: 88vh;
+    overflow-y: auto;
     box-sizing: border-box;
 
-    background: rgba(3, 5, 12, .86);
-    backdrop-filter: blur(14px);
+    padding: 32px;
+
+    background:
+        radial-gradient(
+            circle at top right,
+            rgba(137, 101, 255, 0.22),
+            transparent 45%
+        ),
+        linear-gradient(145deg, #1c2740 0%, #111a2b 55%, #0c1321 100%);
+
+    border: 1px solid rgba(160, 130, 255, 0.35);
+    border-radius: 22px;
+
+    box-shadow:
+        0 0 0 1px rgba(255,255,255,0.03),
+        0 25px 80px rgba(0,0,0,0.65),
+        0 0 45px rgba(137,101,255,0.12);
+
+    color: #ffffff;
 }
 
 .discord-modal {
