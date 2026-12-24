@@ -2623,7 +2623,21 @@ body.auth-page #message {
 
 @media (max-width: 550px) {
     .discord-modal-overlay {
-        padding: 12px;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 999999 !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    padding: 20px;
+    box-sizing: border-box;
+
+    background: rgba(5, 8, 18, 0.88);
+    backdrop-filter: blur(12px);
     }
 
     .discord-modal {
