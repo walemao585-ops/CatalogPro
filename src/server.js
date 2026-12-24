@@ -41,6 +41,7 @@ const orderRoutes = require("./routes/orders");
 const subscriptionRoutes = require("./routes/subscriptions");
 const adminRoutes = require("./routes/admin");
 const discordRoutes = require("./routes/discord");
+require("./bot");
 
 // ROTAS DA API
 app.use("/api/auth", authRoutes);
