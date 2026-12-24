@@ -305,6 +305,8 @@ router.post("/select", authMiddleware, async (req, res) => {
         }
 
         // Confirma que o bot está instalado no servidor
+        console.log("Verificando servidor:", guildId);
+        console.log("Token do bot configurado:", !!process.env.DISCORD_BOT_TOKEN);
         const botCheck = await axios.get(
             `${DISCORD_API}/guilds/${encodeURIComponent(guildId)}`,
             {
