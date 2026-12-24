@@ -529,12 +529,25 @@ client.on("interactionCreate", async interaction => {
         // BOTÕES
         // ==================================
 
-        if (interaction.isButton()) {
+        if (interaction.customId === "manage_products") {
+    console.log("========== TESTE DE LOJA ==========");
+    console.log("Servidor recebido:", interaction.guildId);
 
-            // GERENCIAR PRODUTOS
-            if (interaction.customId === "manage_products") {
-                return showProductManager(interaction);
-            }
+    const store = await getStore(interaction.guildId);
+
+    console.log("Loja encontrada:", store);
+
+    const products = await getProducts(interaction.guildId);
+
+    console.log(
+        "Produtos encontrados:",
+        products.map(product => product.name)
+    );
+
+    console.log("===================================");
+
+    return showProductManager(interaction);
+}
 
             // CATÁLOGO
             if (interaction.customId === "view_catalog") {
