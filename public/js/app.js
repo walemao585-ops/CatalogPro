@@ -1333,34 +1333,21 @@ async function handleDiscordCallback() {
             }
             return;
         }
-// Abre automaticamente a seção do bot
-const botLink = document.querySelector('[data-page="bot"]');
 
-if (botLink) {
-    botLink.click();
-}
+        // Abre automaticamente a aba Bot
+        const botLink = document.querySelector('.sidebar nav a[data-page="bot"]');
 
-// Posiciona a página no início
-window.scrollTo({
-    top: 0,
-    behavior: "instant"
-});
-
-        showDiscordGuildModal(guilds, session, status);
-
-        if (status) {
-            status.textContent = "Escolha o servidor que deseja conectar.";
+        if (botLink) {
+            botLink.click();
         }
 
-    } catch (error) {
-        console.error("Erro ao carregar servidores Discord:", error);
+        // Volta ao topo da página
+        window.scrollTo({
+            top: 0,
+            behavior: "instant"
+        });
 
-        if (status) {
-            status.textContent =
-                error.message || "Erro ao carregar servidores.";
-        }
-    }
-}
+        // Mostra a seleção de servidor
 
 handleDiscordCallback();
 
