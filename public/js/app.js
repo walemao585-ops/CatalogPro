@@ -1286,112 +1286,6 @@ function showDiscordGuildModal(guilds, session, status) {
     document.addEventListener("keydown", handleDiscordModalKeydown);
 }
 
-    // Mensagem de seleção
-    const selectionMessage = document.createElement("p");
-    selectionMessage.className = "discord-selection-message";
-    selectionMessage.textContent = "Select a server to continue.";
-
-    // Rodapé
-    const footer = document.createElement("div");
-    footer.className = "discord-modal-footer";
-
-    const cancelButton = document.createElement("button");
-    cancelButton.type = "button";
-    cancelButton.className = "discord-cancel-button";
-    cancelButton.textContent = "Cancel";
-
-    cancelButton.addEventListener("click", () => {
-        if (isConnecting) return;
-
-        closeDiscordGuildModal();
-        if (status) status.textContent = "Seleção cancelada.";
-    });
-
-    const connectButton = document.createElement("button");
-    connectButton.type = "button";
-    connectButton.className = "discord-connect-button";
-    connectButton.disabled = true;
-
-    const connectText = document.createElement("span");
-    connectText.textContent = "Connect Server";
-
-    const connectArrow = document.createElement("span");
-    connectArrow.textContent = "→";
-
-    connectButton.append(connectText, connectArrow);
-
-    connectButton.addEventListener("click", async () => {
-        if (!selectedGuild || isConnecting) return;
-
-        isConnecting = true;
-
-        connectButton.disabled = true;
-        cancelButton.disabled = true;
-        closeButton.disabled = true;
-
-        connectText.textContent = "Connecting...";
-        connectArrow.textContent = "";
-
-        connectButton.classList.add("loading");
-
-        selectionMessage.textContent =
-            `Connecting to ${selectedGuild.name}...`;
-
-        try {
-            const result = await apiRequest("/api/discord/select", {
-                method: "POST",
-                body: JSON.stringify({
-                    session,
-                    guildId: selectedGuild.id
-                })
-            });
-
-            closeDiscordGuildModal();
-
-            if (status) {
-                status.textContent =
-                    result.message || "Discord server connected successfully!";
-                status.style.color = "#43d69b";
-            }
-
-        } catch (error) {
-            console.error("Erro ao conectar servidor:", error);
-
-            isConnecting = false;
-
-            connectButton.disabled = false;
-            cancelButton.disabled = false;
-            closeButton.disabled = false;
-
-            connectText.textContent = "Try again";
-            connectArrow.textContent = "→";
-
-            connectButton.classList.remove("loading");
-
-            selectionMessage.textContent =
-                error.message || "Unable to connect this server.";
-
-            selectionMessage.classList.add("error");
-        }
-    });
-
-    footer.append(cancelButton, connectButton);
-
-    modal.append(
-        header,
-        info,
-        listHeading,
-        guildList,
-        selectionMessage,
-        footer
-    );
-
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
-
-    document.addEventListener("keydown", handleDiscordModalKeydown);
-}
-
 // ======================================
 // DISCORD - RETORNO DA AUTORIZAÇÃO
 // ======================================
@@ -1404,19 +1298,6 @@ async function handleDiscordCallback() {
     if (!discordStatus) return;
 
     const status = document.getElementById("discordConnectionStatus");
-
-    // Abre automaticamente a seção do bot
-const botLink = document.querySelector('[data-page="bot"]');
-
-if (botLink) {
-    botLink.click();
-}
-
-// Posiciona a página no início
-window.scrollTo({
-    top: 0,
-    behavior: "instant"
-});
 
     // Remove os dados da autorização da barra de endereço
     window.history.replaceState(
@@ -1452,6 +1333,18 @@ window.scrollTo({
             }
             return;
         }
+// Abre automaticamente a seção do bot
+const botLink = document.querySelector('[data-page="bot"]');
+
+if (botLink) {
+    botLink.click();
+}
+
+// Posiciona a página no início
+window.scrollTo({
+    top: 0,
+    behavior: "instant"
+});
 
         showDiscordGuildModal(guilds, session, status);
 
