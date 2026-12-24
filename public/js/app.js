@@ -1,0 +1,1379 @@
+
+const token = localStorage.getItem("catalogpro_token");
+
+if (!token) {
+    window.location.href = "/login.html";
+}
+
+// ======================================
+// API
+// ======================================
+
+async function apiRequest(url, options = {}) {
+    const isFormData = options.body instanceof FormData;
+
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
+            Authorization: `Bearer ${token}`,
+            ...options.headers
+        }
+    });
+
+    if (response.status === 401) {
+        localStorage.removeItem("catalogpro_token");
+        window.location.href = "/login.html";
+        throw new Error("Sessão expirada.");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Erro na requisição.");
+    }
+
+    return data;
+}
+
+// ======================================
+// FOTO DE PERFIL
+// ======================================
+
+function updateProfileImages(imageUrl, name) {
+    const initial = (name || "C").charAt(0).toUpperCase();
+
+    const headerImage = document.getElementById("headerProfileImage");
+    const headerLetter = document.getElementById("headerAvatarLetter");
+    const settingsImage = document.getElementById("settingsProfileImage");
+    const settingsLetter = document.getElementById("settingsAvatarLetter");
+    const displayName = document.getElementById("profileDisplayName");
+
+    if (displayName) displayName.textContent = name || "Minha conta";
+    if (headerLetter) headerLetter.textContent = initial;
+    if (settingsLetter) settingsLetter.textContent = initial;
+
+    if (imageUrl) {
+        const finalUrl = `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
+
+        if (headerImage) {
+            headerImage.src = finalUrl;
+            headerImage.hidden = false;
+        }
+
+        if (settingsImage) {
+            settingsImage.src = finalUrl;
+            settingsImage.hidden = false;
+        }
+
+        if (headerLetter) headerLetter.hidden = true;
+        if (settingsLetter) settingsLetter.hidden = true;
+    } else {
+        if (headerImage) {
+            headerImage.removeAttribute("src");
+            headerImage.hidden = true;
+        }
+
+        if (settingsImage) {
+            settingsImage.removeAttribute("src");
+            settingsImage.hidden = true;
+        }
+
+        if (headerLetter) headerLetter.hidden = false;
+        if (settingsLetter) settingsLetter.hidden = false;
+    }
+}
+
+async function loadProfile() {
+    try {
+        const data = await apiRequest("/api/profile/me");
+        const user = data.user;
+
+        const nameElement = document.getElementById("settingsUserName");
+        const emailElement = document.getElementById("settingsUserEmail");
+
+        if (nameElement) nameElement.textContent = user.name;
+        if (emailElement) emailElement.textContent = user.email;
+
+        updateProfileImages(user.profile_image, user.name);
+    } catch (error) {
+        console.error("Erro ao carregar perfil:", error);
+    }
+}
+
+// ======================================
+// UPLOAD DE FOTO DE PERFIL
+// ======================================
+
+const profileImageInput = document.getElementById("profileImageInput");
+
+if (profileImageInput) {
+    profileImageInput.addEventListener("change", async () => {
+        const file = profileImageInput.files[0];
+
+        if (!file) return;
+
+        const message = document.getElementById("profileUploadMessage");
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            if (message) {
+                message.textContent = "Escolha uma imagem JPG, PNG ou WEBP.";
+                message.style.color = "#ff6464";
+            }
+
+            profileImageInput.value = "";
+            return;
+        }
+
+        if (file.size > 3 * 1024 * 1024) {
+            if (message) {
+                message.textContent = "A imagem deve ter no máximo 3 MB.";
+                message.style.color = "#ff6464";
+            }
+
+            profileImageInput.value = "";
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("profileImage", file);
+
+        if (message) {
+            message.textContent = "Enviando sua foto...";
+            message.style.color = "#a0a8c0";
+        }
+
+        try {
+            const response = await fetch("/api/profile/upload", {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                body: formData
+            });
+
+            if (response.status === 401) {
+                localStorage.removeItem("catalogpro_token");
+                window.location.href = "/login.html";
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Erro ao enviar imagem.");
+            }
+
+            updateProfileImages(
+                data.profileImage,
+                document.getElementById("settingsUserName")?.textContent || "Minha conta"
+            );
+
+            if (message) {
+                message.textContent = "Foto de perfil atualizada com sucesso!";
+                message.style.color = "#36d399";
+            }
+
+        } catch (error) {
+            console.error("Erro no upload:", error);
+
+            if (message) {
+                message.textContent = error.message;
+                message.style.color = "#ff6464";
+            }
+        } finally {
+            profileImageInput.value = "";
+        }
+    });
+}
+
+// ======================================
+// COPIAR CATÁLOGO
+// ======================================
+
+async function copyStoreLink(slug, button) {
+    const url = `${window.location.origin}/catalog.html?loja=${encodeURIComponent(slug)}`;
+
+    try {
+        await navigator.clipboard.writeText(url);
+
+        button.textContent = "Copiado!";
+        button.classList.add("copied");
+
+        setTimeout(() => {
+            button.textContent = "Copiar catálogo";
+            button.classList.remove("copied");
+        }, 2000);
+
+    } catch (error) {
+        window.prompt("Copie o endereço do catálogo:", url);
+    }
+}
+
+// ======================================
+// DASHBOARD E LOJAS
+// ======================================
+
+let userStores = [];
+
+async function loadDashboard() {
+    try {
+        const userData = await apiRequest("/api/auth/me");
+
+        const userName = document.getElementById("userName");
+        if (userName) userName.textContent = userData.user.name;
+
+        const storeData = await apiRequest("/api/stores");
+        const stores = storeData.stores || [];
+
+        userStores = stores;
+
+        const totalStores = document.getElementById("totalStores");
+        if (totalStores) totalStores.textContent = stores.length;
+
+        const storesList = document.getElementById("storesList");
+
+        if (!storesList) return;
+
+        storesList.innerHTML = "";
+
+        if (stores.length === 0) {
+            storesList.innerHTML = `
+                <div class="stores-empty">
+                    <div class="stores-empty-icon">🏪</div>
+                    <h3>Nenhuma loja cadastrada</h3>
+                    <p>Comece criando sua primeira loja no CatalogPro.</p>
+                    <button id="emptyCreateStoreBtn">Criar minha primeira loja</button>
+                </div>
+            `;
+
+            document.getElementById("emptyCreateStoreBtn")
+                ?.addEventListener("click", createStore);
+        }
+
+        let totalProducts = 0;
+
+        for (const store of stores) {
+            const productData = await apiRequest(`/api/products/${store.id}`);
+            const products = productData.products || [];
+
+            totalProducts += products.length;
+
+            const storeCard = document.createElement("article");
+            storeCard.className = "card store-card";
+
+            const top = document.createElement("div");
+            top.className = "store-card-top";
+
+            const icon = document.createElement("div");
+            icon.className = "store-icon";
+            icon.textContent = "🏪";
+
+            const status = document.createElement("span");
+            status.className = "store-status";
+            status.textContent = "Loja cadastrada";
+
+            top.append(icon, status);
+
+            const title = document.createElement("h3");
+            title.className = "store-card-title";
+            title.textContent = store.name;
+
+            const description = document.createElement("p");
+            description.className = "store-card-description";
+            description.textContent = "Sua loja no CatalogPro";
+
+            const divider = document.createElement("div");
+            divider.className = "store-card-divider";
+
+            const stats = document.createElement("div");
+            stats.className = "store-card-stats";
+
+            const productStat = document.createElement("div");
+            productStat.className = "store-stat";
+
+            const productNumber = document.createElement("strong");
+            productNumber.textContent = products.length;
+
+            const productLabel = document.createElement("span");
+            productLabel.textContent = "Produtos";
+
+            productStat.append(productNumber, productLabel);
+
+            const slugStat = document.createElement("div");
+            slugStat.className = "store-stat store-slug";
+
+            const slugLabel = document.createElement("span");
+            slugLabel.textContent = "Identificador";
+
+            const slugValue = document.createElement("strong");
+            slugValue.textContent = store.slug;
+
+            slugStat.append(slugLabel, slugValue);
+            stats.append(productStat, slugStat);
+
+            const actions = document.createElement("div");
+            actions.className = "store-card-actions";
+
+            const manageButton = document.createElement("button");
+            manageButton.className = "store-manage-button";
+            manageButton.textContent = "Gerenciar loja";
+
+            manageButton.addEventListener("click", () => {
+                window.location.href = `/store.html?id=${encodeURIComponent(store.id)}`;
+            });
+
+            const copyButton = document.createElement("button");
+            copyButton.className = "store-copy-button";
+            copyButton.textContent = "Copiar catálogo";
+
+            copyButton.addEventListener("click", event => {
+                event.stopPropagation();
+                copyStoreLink(store.slug, copyButton);
+            });
+
+            actions.append(manageButton, copyButton);
+
+            storeCard.append(top, title, description, divider, stats, actions);
+            storesList.appendChild(storeCard);
+        }
+
+        const totalProductsElement = document.getElementById("totalProducts");
+        if (totalProductsElement) {
+            totalProductsElement.textContent = totalProducts;
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Erro ao carregar dashboard.");
+    }
+}
+
+// ======================================
+// CRIAR LOJA
+// ======================================
+
+async function createStore() {
+    const name = prompt("Digite o nome da sua nova loja:");
+
+    if (!name || name.trim().length < 2) return;
+
+    try {
+        await apiRequest("/api/stores", {
+            method: "POST",
+            body: JSON.stringify({ name: name.trim() })
+        });
+
+        await loadDashboard();
+        await loadProductStores();
+        await loadBotStores();
+
+        alert("Loja criada com sucesso!");
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+document.getElementById("newStoreBtn")
+    ?.addEventListener("click", createStore);
+
+// ======================================
+// PRODUTOS - ELEMENTOS
+// ======================================
+
+const productStoreSelect = document.getElementById("productStoreSelect");
+const productsList = document.getElementById("productsList");
+const productModal = document.getElementById("productModal");
+const productForm = document.getElementById("productForm");
+const productSearch = document.getElementById("productSearch");
+const productStatusFilter = document.getElementById("productStatusFilter");
+const productImageInput = document.getElementById("productImageInput");
+
+let selectedStoreId = "";
+let currentProducts = [];
+let selectedProductImage = null;
+
+// ======================================
+// CARREGAR LOJAS NO SELETOR DE PRODUTOS
+// ======================================
+
+async function loadProductStores() {
+    if (!productStoreSelect) return;
+
+    try {
+        const data = await apiRequest("/api/stores");
+        userStores = data.stores || [];
+
+        productStoreSelect.innerHTML = "";
+
+        if (userStores.length === 0) {
+            productStoreSelect.innerHTML =
+                '<option value="">Nenhuma loja cadastrada</option>';
+
+            selectedStoreId = "";
+
+            renderProductsEmpty(
+                "Crie uma loja primeiro",
+                "Depois você poderá cadastrar seus produtos."
+            );
+
+            updateProductStats([]);
+            return;
+        }
+
+        userStores.forEach(store => {
+            const option = document.createElement("option");
+            option.value = store.id;
+            option.textContent = store.name;
+            productStoreSelect.appendChild(option);
+        });
+
+        if (!userStores.some(store => store.id === selectedStoreId)) {
+            selectedStoreId = userStores[0].id;
+        }
+
+        productStoreSelect.value = selectedStoreId;
+
+        await loadProducts();
+
+    } catch (error) {
+        console.error("Erro ao carregar lojas:", error);
+        renderProductsEmpty("Erro ao carregar lojas", error.message);
+    }
+}
+
+// ======================================
+// CARREGAR PRODUTOS
+// ======================================
+
+async function loadProducts() {
+    if (!selectedStoreId || !productsList) return;
+
+    productsList.innerHTML = `
+        <div class="products-empty">
+            <div class="products-empty-icon">⏳</div>
+            <h3>Carregando produtos...</h3>
+        </div>
+    `;
+
+    try {
+        const data = await apiRequest(`/api/products/${selectedStoreId}`);
+
+        currentProducts = data.products || [];
+
+        updateProductStats(currentProducts);
+        renderProducts();
+
+    } catch (error) {
+        console.error("Erro ao carregar produtos:", error);
+        renderProductsEmpty("Não foi possível carregar os produtos", error.message);
+    }
+}
+
+// ======================================
+// INDICADORES
+// ======================================
+
+function updateProductStats(products) {
+    const total = products.length;
+    const active = products.filter(product => product.active === true).length;
+    const inactive = total - active;
+
+    const totalElement = document.getElementById("productsTotalCount");
+    const activeElement = document.getElementById("productsActiveCount");
+    const inactiveElement = document.getElementById("productsInactiveCount");
+
+    if (totalElement) totalElement.textContent = total;
+    if (activeElement) activeElement.textContent = active;
+    if (inactiveElement) inactiveElement.textContent = inactive;
+}
+
+// ======================================
+// LISTA VAZIA
+// ======================================
+
+function renderProductsEmpty(title, description) {
+    if (!productsList) return;
+
+    productsList.innerHTML = `
+        <div class="products-empty">
+            <div class="products-empty-icon">📦</div>
+            <h3>${escapeHTML(title)}</h3>
+            <p>${escapeHTML(description)}</p>
+        </div>
+    `;
+}
+
+// ======================================
+// PROTEÇÃO DE TEXTO HTML
+// ======================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+// ======================================
+// FORMATAR PREÇO
+// ======================================
+
+function formatPrice(price) {
+    return Number(price).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+}
+
+// ======================================
+// RENDERIZAR PRODUTOS
+// ======================================
+
+function renderProducts() {
+    if (!productsList) return;
+
+    const search = (productSearch?.value || "").toLowerCase().trim();
+    const filter = productStatusFilter?.value || "all";
+
+    let products = [...currentProducts];
+
+    if (search) {
+        products = products.filter(product =>
+            product.name.toLowerCase().includes(search)
+        );
+    }
+
+    if (filter === "active") {
+        products = products.filter(product => product.active === true);
+    }
+
+    if (filter === "inactive") {
+        products = products.filter(product => product.active === false);
+    }
+
+    productsList.innerHTML = "";
+
+    if (products.length === 0) {
+        renderProductsEmpty(
+            currentProducts.length === 0 ? "Nenhum produto cadastrado" : "Nenhum resultado encontrado",
+            currentProducts.length === 0
+                ? "Clique em Novo produto para cadastrar seu primeiro item."
+                : "Tente pesquisar outro nome ou alterar o filtro."
+        );
+        return;
+    }
+
+    products.forEach(product => {
+        const card = document.createElement("article");
+        card.className = "product-card";
+
+        const imageArea = document.createElement("div");
+        imageArea.className = "product-card-image";
+
+        if (product.image_url) {
+            const image = document.createElement("img");
+            image.src = product.image_url;
+            image.alt = product.name;
+
+            image.onerror = () => {
+                imageArea.innerHTML = "<span>📦</span>";
+            };
+
+            imageArea.appendChild(image);
+        } else {
+            imageArea.innerHTML = "<span>📦</span>";
+        }
+
+        const body = document.createElement("div");
+        body.className = "product-card-body";
+
+        const top = document.createElement("div");
+        top.className = "product-card-top";
+
+        const status = document.createElement("span");
+        status.className = `product-status ${product.active ? "active" : "inactive"}`;
+        status.textContent = product.active ? "ATIVO" : "INATIVO";
+
+        top.appendChild(status);
+
+        const title = document.createElement("h3");
+        title.textContent = product.name;
+
+        const description = document.createElement("p");
+        description.className = "product-card-description";
+        description.textContent = product.description || "Sem descrição cadastrada.";
+
+        const price = document.createElement("div");
+        price.className = "product-card-price";
+        price.textContent = formatPrice(product.price);
+
+        const stock = document.createElement("p");
+        stock.className = "product-card-stock";
+        stock.textContent = `Estoque: ${product.stock ?? 0}`;
+
+        const actions = document.createElement("div");
+        actions.className = "product-card-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.textContent = "Editar";
+
+        editButton.addEventListener("click", () => {
+            openProductModal(product);
+        });
+
+        const statusButton = document.createElement("button");
+        statusButton.type = "button";
+        statusButton.textContent = product.active ? "Desativar" : "Ativar";
+
+        statusButton.addEventListener("click", () => {
+            toggleProductStatus(product);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Excluir";
+
+        deleteButton.addEventListener("click", () => {
+            deleteProduct(product);
+        });
+
+        actions.append(editButton, statusButton, deleteButton);
+
+        body.append(top, title, description, price, stock, actions);
+        card.append(imageArea, body);
+
+        productsList.appendChild(card);
+    });
+}
+
+// ======================================
+// ABRIR MODAL
+// ======================================
+
+function openProductModal(product = null) {
+    if (!selectedStoreId) {
+        alert("Cadastre ou selecione uma loja primeiro.");
+        return;
+    }
+
+    if (!productForm || !productModal) return;
+
+    productForm.reset();
+    selectedProductImage = null;
+
+    document.getElementById("productId").value = "";
+    document.getElementById("productModalTitle").textContent =
+        product ? "Editar produto" : "Novo produto";
+
+    document.getElementById("productNameInput").value = product?.name || "";
+    document.getElementById("productPriceInput").value = product?.price ?? "";
+    document.getElementById("productDescriptionInput").value = product?.description || "";
+    document.getElementById("productStockInput").value = product?.stock ?? 0;
+    document.getElementById("productDownloadInput").value = product?.download_url || "";
+
+    document.getElementById("productId").value = product?.id || "";
+
+    const preview = document.getElementById("productImagePreview");
+
+    if (preview) {
+        if (product?.image_url) {
+            preview.innerHTML = `<img src="${escapeHTML(product.image_url)}" alt="Imagem do produto">`;
+        } else {
+            preview.innerHTML = "<span>🖼️</span><p>Prévia da imagem</p>";
+        }
+    }
+
+    const message = document.getElementById("productFormMessage");
+    if (message) message.textContent = "";
+
+    productModal.hidden = false;
+}
+
+// ======================================
+// FECHAR MODAL
+// ======================================
+
+function closeProductModal() {
+    if (!productModal || !productForm) return;
+
+    productModal.hidden = true;
+    productForm.reset();
+    selectedProductImage = null;
+}
+
+document.getElementById("newProductBtn")
+    ?.addEventListener("click", () => openProductModal());
+
+document.getElementById("closeProductModal")
+    ?.addEventListener("click", closeProductModal);
+
+document.getElementById("cancelProductBtn")
+    ?.addEventListener("click", closeProductModal);
+
+// ======================================
+// PRÉVIA DA IMAGEM
+// ======================================
+
+if (productImageInput) {
+    productImageInput.addEventListener("change", () => {
+        const file = productImageInput.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Escolha uma imagem JPG, PNG ou WEBP.");
+            productImageInput.value = "";
+            return;
+        }
+
+        if (file.size > 3 * 1024 * 1024) {
+            alert("A imagem deve ter no máximo 3 MB.");
+            productImageInput.value = "";
+            return;
+        }
+
+        selectedProductImage = file;
+
+        const reader = new FileReader();
+
+        reader.onload = event => {
+            const preview = document.getElementById("productImagePreview");
+
+            if (preview) {
+                preview.innerHTML =
+                    `<img src="${event.target.result}" alt="Prévia do produto">`;
+            }
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
+
+// ======================================
+// SALVAR PRODUTO
+// ======================================
+
+productForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const message = document.getElementById("productFormMessage");
+    const saveButton = document.getElementById("saveProductBtn");
+
+    const productId = document.getElementById("productId").value;
+
+    const existingProduct = currentProducts.find(product => product.id === productId);
+
+    const name = document.getElementById("productNameInput").value.trim();
+    const description = document.getElementById("productDescriptionInput").value.trim();
+    const price = Number(document.getElementById("productPriceInput").value);
+    const stock = Number(document.getElementById("productStockInput").value || 0);
+    const download_url = document.getElementById("productDownloadInput").value.trim();
+
+    if (name.length < 2) {
+        message.textContent = "O nome precisa ter pelo menos 2 caracteres.";
+        return;
+    }
+
+    if (!Number.isFinite(price) || price < 0) {
+        message.textContent = "Informe um preço válido.";
+        return;
+    }
+
+    if (!Number.isInteger(stock) || stock < 0) {
+        message.textContent = "Informe um estoque válido.";
+        return;
+    }
+
+    if (selectedProductImage) {
+        message.textContent =
+            "A prévia da imagem está pronta, mas o envio ao servidor ainda será configurado.";
+        return;
+    }
+
+    const payload = {
+        name,
+        description,
+        price,
+        stock,
+        download_url,
+        image_url: existingProduct?.image_url || null,
+        active: existingProduct ? existingProduct.active : true
+    };
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Salvando...";
+    message.textContent = "";
+
+    try {
+        if (productId) {
+            await apiRequest(`/api/products/${selectedStoreId}/${productId}`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+        } else {
+            await apiRequest(`/api/products/${selectedStoreId}`, {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+        }
+
+        closeProductModal();
+        await loadProducts();
+        await loadDashboard();
+
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Salvar produto";
+    }
+});
+
+// ======================================
+// ATIVAR / DESATIVAR
+// ======================================
+
+async function toggleProductStatus(product) {
+    const newStatus = !product.active;
+
+    const confirmed = confirm(
+        `Deseja ${newStatus ? "ativar" : "desativar"} o produto "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        await apiRequest(`/api/products/${selectedStoreId}/${product.id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+                name: product.name,
+                description: product.description || "",
+                price: Number(product.price),
+                image_url: product.image_url || null,
+                download_url: product.download_url || null,
+                stock: Number(product.stock || 0),
+                active: newStatus
+            })
+        });
+
+        await loadProducts();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// ======================================
+// EXCLUIR PRODUTO
+// ======================================
+
+async function deleteProduct(product) {
+    const confirmed = confirm(
+        `Tem certeza que deseja excluir "${product.name}"? Essa ação não poderá ser desfeita.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        await apiRequest(`/api/products/${selectedStoreId}/${product.id}`, {
+            method: "DELETE"
+        });
+
+        await loadProducts();
+        await loadDashboard();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+// ======================================
+// PESQUISA E FILTROS
+// ======================================
+
+productSearch?.addEventListener("input", renderProducts);
+productStatusFilter?.addEventListener("change", renderProducts);
+
+productStoreSelect?.addEventListener("change", async () => {
+    selectedStoreId = productStoreSelect.value;
+    await loadProducts();
+});
+
+// ======================================
+// LOJAS DA PÁGINA DO BOT
+// ======================================
+
+let selectedBotStoreId = "";
+
+
+async function loadBotStores() {
+    const botStoreSelect = document.getElementById("botStoreSelect");
+
+    if (!botStoreSelect) return;
+
+    try {
+        botStoreSelect.innerHTML =
+            '<option value="">Carregando lojas...</option>';
+
+        const data = await apiRequest("/api/stores");
+        const stores = data.stores || [];
+
+        botStoreSelect.innerHTML = "";
+
+        if (stores.length === 0) {
+            botStoreSelect.innerHTML =
+                '<option value="">Nenhuma loja cadastrada</option>';
+
+            selectedBotStoreId = "";
+            return;
+        }
+
+        stores.forEach(store => {
+            const option = document.createElement("option");
+            option.value = store.id;
+            option.textContent = store.name;
+            botStoreSelect.appendChild(option);
+        });
+
+        if (!stores.some(store => store.id === selectedBotStoreId)) {
+            selectedBotStoreId = stores[0].id;
+        }
+
+        botStoreSelect.value = selectedBotStoreId;
+
+    } catch (error) {
+        console.error("Erro ao carregar lojas do bot:", error);
+
+        botStoreSelect.innerHTML =
+            '<option value="">Erro ao carregar lojas</option>';
+    }
+}
+
+document.getElementById("botStoreSelect")?.addEventListener("change", event => {
+    selectedBotStoreId = event.target.value;
+});
+
+// ======================================
+// DISCORD - CONECTAR
+// ======================================
+
+document.getElementById("connectDiscordBtn")?.addEventListener("click", async () => {
+    const status = document.getElementById("discordConnectionStatus");
+
+    if (!selectedBotStoreId) {
+        if (status) status.textContent = "Selecione uma loja primeiro.";
+        return;
+    }
+
+    try {
+        if (status) status.textContent = "Iniciando conexão com Discord...";
+
+        const data = await apiRequest("/api/discord/connect", {
+            method: "POST",
+            body: JSON.stringify({
+                storeId: selectedBotStoreId
+            })
+        });
+
+        if (!data.authorizationUrl) {
+            throw new Error("URL de autorização não recebida.");
+        }
+
+        window.location.href = data.authorizationUrl;
+
+    } catch (error) {
+        console.error("Erro ao conectar Discord:", error);
+
+        if (status) {
+            status.textContent = error.message || "Erro ao iniciar conexão.";
+        }
+    }
+});
+
+// ======================================
+// DISCORD - RETORNO DA AUTORIZAÇÃO
+// ======================================
+
+async function handleDiscordCallback() {
+    const params = new URLSearchParams(window.location.search);
+    const discordStatus = params.get("discord");
+    const session = params.get("session");
+
+    if (!discordStatus) return;
+
+    const status = document.getElementById("discordConnectionStatus");
+
+    // Remove os dados da autorização da barra de endereço
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    if (discordStatus !== "authorized" || !session) {
+        if (status) {
+            status.textContent = "Não foi possível autorizar o Discord. Tente novamente.";
+        }
+        return;
+    }
+
+    try {
+        if (status) status.textContent = "Carregando servidores do Discord...";
+
+        const data = await apiRequest(
+            `/api/discord/guilds?session=${encodeURIComponent(session)}`
+        );
+
+        const guilds = data.guilds || [];
+
+        if (guilds.length === 0) {
+            if (status) {
+                status.textContent = "Nenhum servidor com permissão de gerenciamento foi encontrado.";
+            }
+            return;
+        }
+
+        const options = guilds
+            .map((guild, index) => `${index + 1}. ${guild.name}`)
+            .join("\n");
+
+        const answer = window.prompt(
+            "Escolha o servidor para conectar:\n\n" +
+            options +
+            "\n\nDigite o número do servidor:"
+        );
+
+        if (answer === null) {
+            if (status) status.textContent = "Seleção cancelada.";
+            return;
+        }
+
+        const selectedIndex = Number(answer) - 1;
+
+        if (
+            !Number.isInteger(selectedIndex) ||
+            selectedIndex < 0 ||
+            selectedIndex >= guilds.length
+        ) {
+            if (status) status.textContent = "Número de servidor inválido.";
+            return;
+        }
+
+        const selectedGuild = guilds[selectedIndex];
+
+        if (status) status.textContent = "Conectando servidor...";
+
+        const result = await apiRequest("/api/discord/select", {
+            method: "POST",
+            body: JSON.stringify({
+                session,
+                guildId: selectedGuild.id
+            })
+        });
+
+        if (status) {
+            status.textContent = result.message || "Servidor conectado com sucesso!";
+        }
+
+    } catch (error) {
+        console.error("Erro ao finalizar conexão Discord:", error);
+
+        if (status) {
+            status.textContent = error.message || "Erro ao conectar servidor.";
+        }
+    }
+}
+
+handleDiscordCallback();
+
+
+// ======================================
+// NAVEGAÇÃO
+// ======================================
+
+const menuLinks = document.querySelectorAll(".sidebar nav a");
+
+const pages = {
+    dashboard: document.getElementById("dashboardPage"),
+    stores: document.getElementById("storesPage"),
+    products: document.getElementById("productsPage"),
+    bot: document.getElementById("botPage"),
+    settings: document.getElementById("settingsPage")
+};
+
+menuLinks.forEach(link => {
+    link.addEventListener("click", async event => {
+        event.preventDefault();
+
+        const pageName = link.dataset.page;
+
+        if (!pages[pageName]) return;
+
+        Object.values(pages).forEach(page => {
+            if (page) page.hidden = true;
+        });
+
+        pages[pageName].hidden = false;
+
+        menuLinks.forEach(item => item.classList.remove("active"));
+        link.classList.add("active");
+
+        if (pageName === "products") {
+            await loadProductStores();
+        }
+
+        if (pageName === "bot") {
+            await loadBotStores();
+        }
+    });
+});
+
+// ======================================
+// SAIR DA CONTA
+// ======================================
+
+document.getElementById("logoutBtn")?.addEventListener("click", () => {
+    localStorage.removeItem("catalogpro_token");
+    window.location.href = "/login.html";
+});
+
+// ======================================
+// ASSINATURA CATALOGPRO - PIX
+// ======================================
+
+function renderPixPayment(data) {
+    const message = document.getElementById("subscriptionMessage");
+    const button = document.getElementById("subscribeBtn");
+
+    if (!message || !button || !data.qr_code) return;
+
+    document.getElementById("pixPaymentBox")?.remove();
+
+    const box = document.createElement("div");
+    box.id = "pixPaymentBox";
+    box.style.cssText = `
+        margin-top: 20px;
+        padding: 22px;
+        background: #151c2a;
+        border: 1px solid #35415b;
+        border-radius: 14px;
+        color: white;
+    `;
+
+    const title = document.createElement("h3");
+    title.textContent = "Pagamento via Pix";
+
+    const price = document.createElement("h2");
+    price.textContent = "R$ 49,90";
+    price.style.color = "#a58aff";
+
+    const description = document.createElement("p");
+    description.textContent = "Escaneie o QR Code ou copie o código Pix.";
+
+    box.append(title, price, description);
+
+    if (data.qr_code_base64) {
+        const image = document.createElement("img");
+        image.src = `data:image/png;base64,${data.qr_code_base64}`;
+        image.alt = "QR Code Pix";
+        image.style.cssText = `
+            display: block;
+            width: 220px;
+            max-width: 100%;
+            margin: 15px auto;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+        `;
+
+        box.appendChild(image);
+    }
+
+    const label = document.createElement("p");
+    label.textContent = "Pix copia e cola:";
+
+    const code = document.createElement("textarea");
+    code.readOnly = true;
+    code.value = data.qr_code;
+    code.style.cssText = `
+        width: 100%;
+        min-height: 90px;
+        padding: 12px;
+        color: white;
+        background: #0b101b;
+        border: 1px solid #35415b;
+        border-radius: 8px;
+        resize: vertical;
+        overflow-wrap: anywhere;
+    `;
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "Copiar código Pix";
+
+    copyButton.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(data.qr_code);
+            copyButton.textContent = "Código copiado!";
+        } catch {
+            code.focus();
+            code.select();
+            document.execCommand("copy");
+            copyButton.textContent = "Código copiado!";
+        }
+    });
+
+    box.append(label, code, copyButton);
+
+    if (data.ticket_url) {
+        const link = document.createElement("a");
+        link.href = data.ticket_url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Abrir pagamento no Mercado Pago";
+        box.appendChild(link);
+    }
+
+    message.textContent = "Pix gerado! Aguardando confirmação.";
+    message.insertAdjacentElement("afterend", box);
+}
+
+// ======================================
+// CONSULTAR ASSINATURA
+// ======================================
+
+async function loadSubscription() {
+    const message = document.getElementById("subscriptionMessage");
+    const button = document.getElementById("subscribeBtn");
+
+    if (!message || !button) return;
+
+    document.getElementById("pixPaymentBox")?.remove();
+
+    try {
+        const data = await apiRequest("/api/subscriptions/me");
+
+        if (data.subscribed) {
+            message.textContent = "Sua assinatura está ativa!";
+            message.style.color = "#36d399";
+
+            button.textContent = "Assinatura ativa";
+            button.disabled = true;
+            return;
+        }
+
+        button.textContent = "Assinar CatalogPro";
+        button.disabled = false;
+
+        message.textContent = "Clique em Assinar CatalogPro para continuar.";
+        message.style.color = "";
+
+    } catch (error) {
+        console.error("Erro ao consultar assinatura:", error);
+        message.textContent = "Não foi possível consultar sua assinatura.";
+    }
+}
+
+let subscriptionPollTimer = null;
+let subscriptionSyncInProgress = false;
+
+async function checkSubscriptionPayment() {
+    if (subscriptionSyncInProgress) return;
+
+    subscriptionSyncInProgress = true;
+
+    try {
+        const result = await apiRequest("/api/subscriptions/sync");
+
+        if (result.confirmed) {
+            if (subscriptionPollTimer) {
+                clearInterval(subscriptionPollTimer);
+                subscriptionPollTimer = null;
+            }
+
+            await loadSubscription();
+
+            const message = document.getElementById("subscriptionMessage");
+
+            if (message) {
+                message.textContent = "Pagamento confirmado! Sua assinatura está ativa.";
+                message.style.color = "#36d399";
+            }
+        }
+    } catch (error) {
+        console.error("Erro ao verificar pagamento:", error);
+    } finally {
+        subscriptionSyncInProgress = false;
+    }
+}
+
+function startSubscriptionPolling() {
+    if (subscriptionPollTimer) {
+        clearInterval(subscriptionPollTimer);
+    }
+
+    checkSubscriptionPayment();
+
+    subscriptionPollTimer = setInterval(
+        checkSubscriptionPayment,
+        5000
+    );
+}
+
+// ======================================
+// GERAR PAGAMENTO PIX
+// ======================================
+
+document.getElementById("subscribeBtn")?.addEventListener("click", async () => {
+    const button = document.getElementById("subscribeBtn");
+    const message = document.getElementById("subscriptionMessage");
+
+    if (!button || !message || button.disabled) return;
+
+    button.disabled = true;
+    button.textContent = "Gerando Pix...";
+    message.textContent = "Preparando sua cobrança Pix...";
+
+    try {
+        const data = await apiRequest("/api/subscriptions/checkout", {
+            method: "POST"
+        });
+
+        if (!data.qr_code) {
+            throw new Error("O Mercado Pago não retornou o QR Code Pix.");
+        }
+
+        renderPixPayment(data);
+        startSubscriptionPolling();
+
+    } catch (error) {
+        console.error("Erro ao gerar Pix:", error);
+        message.textContent = error.message || "Não foi possível gerar o Pix.";
+    } finally {
+        const subscriptionIsActive =
+            button.textContent === "Assinatura ativa";
+
+        if (!subscriptionIsActive) {
+            button.disabled = false;
+            button.textContent = "Assinar CatalogPro";
+        }
+    }
+});
+
+// ======================================
+// INICIALIZAÇÃO
+// ======================================
+
+loadDashboard();
+loadSubscription();
+loadProfile();
