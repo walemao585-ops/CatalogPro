@@ -2264,23 +2264,30 @@ body.auth-page #message {
 ========================================= */
 
 .discord-modal-overlay {
-    position: fixed;
-    inset: 0;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
     z-index: 10000;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
+    box-sizing: border-box;
     background: rgba(3, 5, 12, .86);
     backdrop-filter: blur(14px);
     animation: discordOverlayIn .25s ease;
 }
 
 .discord-modal {
+    position: relative;
+    margin: auto;
     width: 100%;
     max-width: 590px;
     max-height: 88vh;
     overflow-y: auto;
+    box-sizing: border-box;
     padding: 30px;
     background:
         radial-gradient(ellipse at 90% 0%, rgba(137,101,255,.18), transparent 38%),
