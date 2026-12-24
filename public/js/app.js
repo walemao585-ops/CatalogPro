@@ -1348,6 +1348,21 @@ async function handleDiscordCallback() {
         });
 
         // Mostra a seleção de servidor
+        showDiscordGuildModal(guilds, session, status);
+
+        if (status) {
+            status.textContent = "Escolha o servidor que deseja conectar.";
+        }
+
+    } catch (error) {
+        console.error("Erro ao carregar servidores Discord:", error);
+
+        if (status) {
+            status.textContent =
+                error.message || "Erro ao carregar servidores.";
+        }
+    }
+}
 
 handleDiscordCallback();
 
