@@ -525,29 +525,32 @@ client.on("interactionCreate", async interaction => {
             }
         }
 
+        
         // ==================================
         // BOTÕES
         // ==================================
 
-        if (interaction.customId === "manage_products") {
-    console.log("========== TESTE DE LOJA ==========");
-    console.log("Servidor recebido:", interaction.guildId);
+        if (interaction.isButton()) {
 
-    const store = await getStore(interaction.guildId);
+            // GERENCIAR PRODUTOS
+            if (interaction.customId === "manage_products") {
+                console.log("========== TESTE DE LOJA ==========");
+                console.log("Servidor recebido:", interaction.guildId);
 
-    console.log("Loja encontrada:", store);
+                const store = await getStore(interaction.guildId);
+                console.log("Loja encontrada:", store);
 
-    const products = await getProducts(interaction.guildId);
+                const products = await getProducts(interaction.guildId);
 
-    console.log(
-        "Produtos encontrados:",
-        products.map(product => product.name)
-    );
+                console.log(
+                    "Produtos encontrados:",
+                    products.map(product => product.name)
+                );
 
-    console.log("===================================");
+                console.log("===================================");
 
-    return showProductManager(interaction);
-}
+                return showProductManager(interaction);
+            }
 
             // CATÁLOGO
             if (interaction.customId === "view_catalog") {
@@ -789,6 +792,7 @@ client.on("interactionCreate", async interaction => {
                 return;
             }
         }
+
 
         // ==================================
         // MENUS DE SELEÇÃO
