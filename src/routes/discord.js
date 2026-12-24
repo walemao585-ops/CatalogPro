@@ -360,10 +360,18 @@ router.post("/select", authMiddleware, async (req, res) => {
         }
 
         if (error.response?.status === 403 || error.response?.status === 404) {
-            return res.status(400).json({
-                error: "O bot não está instalado nesse servidor ou não tem acesso a ele."
-            });
-        }
+    console.error("RESPOSTA ORIGINAL DO DISCORD:", {
+        status: error.response.status,
+        data: error.response.data,
+        guildId: req.body.guildId
+    });
+
+    return res.status(400).json({
+        error: "Falha ao verificar o acesso do bot.",
+        discordStatus: error.response.status,
+        discordError: error.response.data
+    });
+}
 
         return res.status(500).json({
             error: "Não foi possível conectar o servidor."
