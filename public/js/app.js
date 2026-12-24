@@ -1027,6 +1027,7 @@ function handleDiscordModalKeydown(event) {
     }
 }
 
+
 function showDiscordGuildModal(guilds, session, status) {
     closeDiscordGuildModal();
 
@@ -1052,15 +1053,15 @@ function showDiscordGuildModal(guilds, session, status) {
 
     const eyebrow = document.createElement("span");
     eyebrow.className = "discord-modal-eyebrow";
-    eyebrow.textContent = "CATALOGPRO INTEGRATION";
+    eyebrow.textContent = "INTEGRAÇÃO CATALOGPRO";
 
     const title = document.createElement("h2");
     title.id = "discordModalTitle";
-    title.textContent = "Connect your Discord server";
+    title.textContent = "Conectar servidor do Discord";
 
     const subtitle = document.createElement("p");
     subtitle.textContent =
-        "Select the server where you want to connect your CatalogPro bot.";
+        "Escolha o servidor onde deseja conectar seu bot CatalogPro.";
 
     headerInfo.append(eyebrow, title, subtitle);
 
@@ -1068,12 +1069,13 @@ function showDiscordGuildModal(guilds, session, status) {
     closeButton.type = "button";
     closeButton.className = "discord-modal-close";
     closeButton.textContent = "×";
-    closeButton.setAttribute("aria-label", "Close");
+    closeButton.setAttribute("aria-label", "Fechar");
 
     closeButton.addEventListener("click", () => {
         if (isConnecting) return;
 
         closeDiscordGuildModal();
+
         if (status) status.textContent = "Seleção cancelada.";
     });
 
@@ -1088,7 +1090,7 @@ function showDiscordGuildModal(guilds, session, status) {
 
     const infoText = document.createElement("p");
     infoText.textContent =
-        "Choose one of the Discord servers you manage. You can connect another server later.";
+        "Selecione um dos servidores que você administra. Você poderá conectar outros servidores depois.";
 
     info.append(infoIcon, infoText);
 
@@ -1097,20 +1099,59 @@ function showDiscordGuildModal(guilds, session, status) {
     listHeading.className = "discord-list-heading";
 
     const listTitle = document.createElement("strong");
-    listTitle.textContent = "Available servers";
+    listTitle.textContent = "Seus servidores";
 
     const listCount = document.createElement("span");
-    listCount.textContent = `${guilds.length} SERVERS`;
+    listCount.textContent = `${guilds.length} SERVIDOR(ES)`;
 
     listHeading.append(listTitle, listCount);
 
     const guildList = document.createElement("div");
     guildList.className = "discord-guild-list";
 
+    // Mensagem de seleção
+    const selectionMessage = document.createElement("p");
+    selectionMessage.className = "discord-selection-message";
+    selectionMessage.textContent = "Selecione um servidor para continuar.";
+
+    // Botões
+    const footer = document.createElement("div");
+    footer.className = "discord-modal-footer";
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "discord-cancel-button";
+    cancelButton.textContent = "Cancelar";
+
+    const connectButton = document.createElement("button");
+    connectButton.type = "button";
+    connectButton.className = "discord-connect-button";
+    connectButton.disabled = true;
+
+    const connectText = document.createElement("span");
+    connectText.textContent = "Conectar servidor";
+
+    const connectArrow = document.createElement("span");
+    connectArrow.textContent = "→";
+
+    connectButton.append(connectText, connectArrow);
+
+    function cancelSelection() {
+        if (isConnecting) return;
+
+        closeDiscordGuildModal();
+
+        if (status) status.textContent = "Seleção cancelada.";
+    }
+
+    cancelButton.addEventListener("click", cancelSelection);
+
+    // Servidores
     guilds.forEach(guild => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "discord-guild-card";
+        card.setAttribute("aria-pressed", "false");
 
         const avatar = document.createElement("div");
         avatar.className = "discord-guild-avatar";
@@ -1125,9 +1166,8 @@ function showDiscordGuildModal(guilds, session, status) {
                 `https://cdn.discordapp.com/icons/${encodeURIComponent(guild.id)}/${encodeURIComponent(guild.icon)}.png?size=128`;
 
             image.alt = "";
-            image.onerror = () => {
-                image.remove();
-            };
+
+            image.onerror = () => image.remove();
 
             avatar.appendChild(image);
         }
@@ -1138,10 +1178,10 @@ function showDiscordGuildModal(guilds, session, status) {
         details.className = "discord-guild-details";
 
         const name = document.createElement("strong");
-        name.textContent = guild.name || "Unnamed server";
+        name.textContent = guild.name || "Servidor sem nome";
 
         const description = document.createElement("span");
-        description.textContent = "Discord server";
+        description.textContent = "Servidor do Discord";
 
         details.append(name, description);
 
@@ -1165,13 +1205,86 @@ function showDiscordGuildModal(guilds, session, status) {
             card.setAttribute("aria-pressed", "true");
 
             connectButton.disabled = false;
-            selectionMessage.textContent = `Selected: ${guild.name}`;
-        });
 
-        card.setAttribute("aria-pressed", "false");
+            selectionMessage.textContent =
+                `Servidor selecionado: ${guild.name}`;
+        });
 
         guildList.appendChild(card);
     });
+
+    connectButton.addEventListener("click", async () => {
+        if (!selectedGuild || isConnecting) return;
+
+        isConnecting = true;
+
+        connectButton.disabled = true;
+        cancelButton.disabled = true;
+        closeButton.disabled = true;
+
+        connectText.textContent = "Conectando...";
+        connectArrow.textContent = "";
+
+        connectButton.classList.add("loading");
+
+        selectionMessage.textContent =
+            `Conectando ao servidor ${selectedGuild.name}...`;
+
+        try {
+            const result = await apiRequest("/api/discord/select", {
+                method: "POST",
+                body: JSON.stringify({
+                    session,
+                    guildId: selectedGuild.id
+                })
+            });
+
+            closeDiscordGuildModal();
+
+            if (status) {
+                status.textContent =
+                    result.message || "Servidor conectado com sucesso!";
+
+                status.style.color = "#43d69b";
+            }
+
+        } catch (error) {
+            console.error("Erro ao conectar servidor:", error);
+
+            isConnecting = false;
+
+            connectButton.disabled = false;
+            cancelButton.disabled = false;
+            closeButton.disabled = false;
+
+            connectText.textContent = "Tentar novamente";
+            connectArrow.textContent = "→";
+
+            connectButton.classList.remove("loading");
+
+            selectionMessage.textContent =
+                error.message || "Não foi possível conectar o servidor.";
+
+            selectionMessage.classList.add("error");
+        }
+    });
+
+    footer.append(cancelButton, connectButton);
+
+    modal.append(
+        header,
+        info,
+        listHeading,
+        guildList,
+        selectionMessage,
+        footer
+    );
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    document.addEventListener("keydown", handleDiscordModalKeydown);
+}
 
     // Mensagem de seleção
     const selectionMessage = document.createElement("p");
@@ -1291,6 +1404,19 @@ async function handleDiscordCallback() {
     if (!discordStatus) return;
 
     const status = document.getElementById("discordConnectionStatus");
+
+    // Abre automaticamente a seção do bot
+const botLink = document.querySelector('[data-page="bot"]');
+
+if (botLink) {
+    botLink.click();
+}
+
+// Posiciona a página no início
+window.scrollTo({
+    top: 0,
+    behavior: "instant"
+});
 
     // Remove os dados da autorização da barra de endereço
     window.history.replaceState(
