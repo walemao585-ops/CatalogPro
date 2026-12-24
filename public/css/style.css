@@ -2257,11 +2257,32 @@ body.auth-page #message {
         flex-direction: column;
     }
 }
-```css
+
 /* =========================================
    CATALOGPRO - DISCORD SERVER SELECTOR
-   Premium UI
+   PREMIUM DESIGN
 ========================================= */
+
+.discord-modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 999999 !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    padding: 20px;
+    box-sizing: border-box;
+
+    background: rgba(5, 8, 18, 0.90);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    animation: discordOverlayIn .25s ease;
+}
 
 .discord-modal {
     position: fixed !important;
@@ -2280,35 +2301,25 @@ body.auth-page #message {
 
     background:
         radial-gradient(
-            circle at top right,
-            rgba(137, 101, 255, 0.22),
+            circle at 100% 0%,
+            rgba(137, 101, 255, .30),
             transparent 45%
         ),
-        linear-gradient(145deg, #1c2740 0%, #111a2b 55%, #0c1321 100%);
+        linear-gradient(
+            145deg,
+            #222e47 0%,
+            #182338 50%,
+            #101827 100%
+        ) !important;
 
-    border: 1px solid rgba(160, 130, 255, 0.35);
+    border: 1px solid rgba(178,154,255,.4);
     border-radius: 22px;
 
     box-shadow:
-        0 0 0 1px rgba(255,255,255,0.03),
-        0 25px 80px rgba(0,0,0,0.65),
-        0 0 45px rgba(137,101,255,0.12);
+        0 25px 90px rgba(0,0,0,.75),
+        0 0 50px rgba(137,101,255,.18);
 
-    color: #ffffff;
-}
-
-.discord-modal {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-
-    margin: 0 !important;
-    width: calc(100% - 40px);
-    max-width: 590px;
-    max-height: 88vh;
-    overflow-y: auto;
-    box-sizing: border-box;
+    color: #fff;
 }
 
 .discord-modal-header {
@@ -2351,7 +2362,7 @@ body.auth-page #message {
 }
 
 .discord-modal-heading p {
-    color: #9ba6bb;
+    color: #b5bfd2;
     font-size: 13px;
     line-height: 1.7;
 }
@@ -2365,16 +2376,15 @@ body.auth-page #message {
     justify-content: center;
     padding: 0;
     color: #aab2c5;
-    background: rgba(255,255,255,.045);
-    border: 1px solid #303c52;
+    background: rgba(255,255,255,.07);
+    border: 1px solid #46516a;
     border-radius: 11px;
     font-size: 23px;
 }
 
 .discord-modal-close:hover {
     color: white;
-    background: rgba(255,255,255,.1);
-    border-color: #6650aa;
+    background: rgba(255,255,255,.13);
 }
 
 .discord-modal-info {
@@ -2383,8 +2393,8 @@ body.auth-page #message {
     gap: 12px;
     padding: 15px;
     margin-bottom: 27px;
-    background: linear-gradient(110deg, rgba(137,101,255,.13), rgba(137,101,255,.035));
-    border: 1px solid rgba(137,101,255,.22);
+    background: rgba(137,101,255,.13);
+    border: 1px solid rgba(137,101,255,.3);
     border-radius: 12px;
 }
 
@@ -2396,13 +2406,12 @@ body.auth-page #message {
     align-items: center;
     justify-content: center;
     color: #c1adff;
-    background: rgba(137,101,255,.16);
+    background: rgba(137,101,255,.2);
     border-radius: 9px;
-    font-size: 15px;
 }
 
 .discord-modal-info p {
-    color: #b9c1d2;
+    color: #c4cce0;
     font-size: 12px;
     line-height: 1.6;
 }
@@ -2416,19 +2425,18 @@ body.auth-page #message {
 }
 
 .discord-list-heading strong {
-    color: #f4f5fb;
+    color: #fff;
     font-size: 14px;
 }
 
 .discord-list-heading span {
-    color: #b29aff;
-    background: rgba(137,101,255,.1);
-    border: 1px solid rgba(137,101,255,.18);
+    color: #c0aaff;
+    background: rgba(137,101,255,.15);
+    border: 1px solid rgba(137,101,255,.25);
     padding: 6px 9px;
     border-radius: 7px;
     font-size: 9px;
     font-weight: 800;
-    letter-spacing: 1px;
 }
 
 .discord-guild-list {
@@ -2450,23 +2458,22 @@ body.auth-page #message {
     gap: 12px;
     padding: 15px;
     text-align: left;
-    background: linear-gradient(145deg, #1c2739, #172131);
-    border: 1px solid #303d53;
+    background: linear-gradient(145deg,#26344d,#1a263a);
+    border: 1px solid #3b4962;
     border-radius: 15px;
     transition: .22s ease;
 }
 
 .discord-guild-card:hover {
-    background: linear-gradient(145deg, #26334b, #1b2739);
-    border-color: rgba(137,101,255,.7);
+    background: linear-gradient(145deg,#303f5c,#202e46);
+    border-color: #9875ff;
     transform: translateY(-3px);
-    box-shadow: 0 9px 24px rgba(0,0,0,.2);
 }
 
 .discord-guild-card.selected {
-    background: linear-gradient(145deg, rgba(137,101,255,.2), rgba(137,101,255,.07));
+    background: linear-gradient(145deg,rgba(137,101,255,.3),rgba(137,101,255,.12));
     border-color: #9875ff;
-    box-shadow: 0 0 0 2px rgba(137,101,255,.12), 0 10px 25px rgba(0,0,0,.18);
+    box-shadow: 0 0 0 2px rgba(137,101,255,.15);
 }
 
 .discord-guild-avatar {
@@ -2479,7 +2486,7 @@ body.auth-page #message {
     justify-content: center;
     overflow: hidden;
     color: white;
-    background: linear-gradient(135deg, #8965ff, #49318e);
+    background: linear-gradient(135deg,#8965ff,#49318e);
     border: 1px solid rgba(255,255,255,.13);
     border-radius: 16px;
     font-size: 19px;
@@ -2506,14 +2513,13 @@ body.auth-page #message {
 }
 
 .discord-guild-details strong {
-    color: #f4f5fb;
+    color: #fff;
     font-size: 13px;
-    font-weight: 700;
     overflow-wrap: anywhere;
 }
 
 .discord-guild-details span {
-    color: #929bb0;
+    color: #b0bad0;
     font-size: 11px;
 }
 
@@ -2523,13 +2529,12 @@ body.auth-page #message {
     right: 15px;
     width: 23px;
     height: 23px;
-    min-width: 23px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: transparent;
-    background: rgba(255,255,255,.04);
-    border: 1px solid #46516a;
+    background: rgba(255,255,255,.07);
+    border: 1px solid #56627a;
     border-radius: 50%;
     font-size: 12px;
     font-weight: 900;
@@ -2543,7 +2548,7 @@ body.auth-page #message {
 
 .discord-selection-message {
     min-height: 18px;
-    color: #929bb0;
+    color: #b0bad0;
     font-size: 11px;
     margin-top: 17px;
 }
@@ -2558,7 +2563,7 @@ body.auth-page #message {
     gap: 11px;
     padding-top: 21px;
     margin-top: 17px;
-    border-top: 1px solid #29364d;
+    border-top: 1px solid #39465d;
 }
 
 .discord-modal-footer button {
@@ -2570,34 +2575,20 @@ body.auth-page #message {
 }
 
 .discord-cancel-button {
-    color: #c4c9d8;
-    background: #202a3c;
-    border: 1px solid #35415a;
-}
-
-.discord-cancel-button:hover {
+    color: #d0d6e5;
     background: #29364d;
+    border: 1px solid #46536b;
 }
 
 .discord-connect-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 13px;
     color: white;
-    background: linear-gradient(135deg, #9472ff, #7048df);
-    box-shadow: 0 6px 20px rgba(112,72,223,.25);
-}
-
-.discord-connect-button:hover {
-    box-shadow: 0 9px 25px rgba(112,72,223,.4);
+    background: linear-gradient(135deg,#9472ff,#7048df);
+    box-shadow: 0 6px 20px rgba(112,72,223,.3);
 }
 
 .discord-connect-button:disabled {
     opacity: .4;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
 }
 
 .discord-connect-button.loading {
@@ -2610,16 +2601,37 @@ body.auth-page #message {
     to { opacity: 1; }
 }
 
-@keyframes discordModalIn {
-    from {
-        opacity: 0;
-        transform: translateY(15px) scale(.98);
+@media (max-width: 550px) {
+    .discord-modal {
+        padding: 21px;
+        border-radius: 17px;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
+
+    .discord-modal-heading h2 {
+        font-size: 20px;
+    }
+
+    .discord-guild-list {
+        grid-template-columns: 1fr;
+        max-height: 340px;
+    }
+
+    .discord-guild-card {
+        min-height: 85px;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .discord-modal-footer {
+        flex-direction: column-reverse;
+    }
+
+    .discord-modal-footer button {
+        width: 100%;
+        min-height: 47px;
     }
 }
+
 
 @media (max-width: 550px) {
     .discord-modal-overlay {
