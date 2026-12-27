@@ -61,6 +61,7 @@ function openProductModal() {
     document.getElementById("saveProductBtn").textContent =
         "Cadastrar produto";
 
+    productModal.style.display = "flex";
     productModal.classList.add("show");
 }
 
@@ -100,7 +101,9 @@ function openEditProductModal(product) {
 // FECHAR MODAL
 
 function closeProductModal() {
+    productModal.style.display = "none";
     productModal.classList.remove("show");
+
     editingProductId = null;
     productForm.reset();
     productMessage.textContent = "";
