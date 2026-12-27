@@ -919,6 +919,15 @@ productStoreSelect?.addEventListener("change", async () => {
 
 let selectedBotStoreId = "";
 
+// Dados do retorno do Mercado Pago
+const mpReturnParams = new URLSearchParams(window.location.search);
+const mpReturnStatus = mpReturnParams.get("mp");
+const mpReturnedStoreId = mpReturnParams.get("storeId");
+
+if (mpReturnStatus === "connected" && mpReturnedStoreId) {
+    selectedBotStoreId = mpReturnedStoreId;
+}
+
 
 async function loadBotStores() {
     const botStoreSelect = document.getElementById("botStoreSelect");
@@ -954,6 +963,21 @@ async function loadBotStores() {
         }
 
         botStoreSelect.value = selectedBotStoreId;
+
+// Consultar automaticamente a conexão da loja selecionada
+await checkMercadoPagoStatus();
+
+if (mpReturnStatus === "cancelled" && mercadoPagoConnectionStatus) {
+    mercadoPagoConnectionStatus.textContent = "Conexão cancelada.";
+}
+
+if (
+    ["error", "invalid", "unauthorized"].includes(mpReturnStatus) &&
+    mercadoPagoConnectionStatus
+) {
+    mercadoPagoConnectionStatus.textContent =
+        "Não foi possível concluir a conexão. Tente novamente.";
+}
 
     } catch (error) {
         console.error("Erro ao carregar lojas do bot:", error);
@@ -1639,6 +1663,114 @@ document.getElementById("subscribeBtn")?.addEventListener("click", async () => {
     }
 });
 
+
+// ======================================
+// MERCADO PAGO - CONECTAR CONTA DO VENDEDOR
+// ======================================
+
+const connectMercadoPagoBtn = document.getElementById(
+    "connectMercadoPagoBtn"
+);
+
+const mercadoPagoConnectionStatus = document.getElementById(
+    "mercadoPagoConnectionStatus"
+);
+
+async function checkMercadoPagoStatus() {
+    if (!selectedBotStoreId) {
+        if (mercadoPagoConnectionStatus) {
+            mercadoPagoConnectionStatus.textContent =
+                "Selecione uma loja primeiro.";
+        }
+        return;
+    }
+
+    try {
+        const data = await apiRequest(
+            `/api/payments/mercadopago/status/${encodeURIComponent(selectedBotStoreId)}`
+        );
+
+        if (mercadoPagoConnectionStatus) {
+            mercadoPagoConnectionStatus.textContent = data.connected
+                ? "Mercado Pago conectado"
+                : "Mercado Pago não conectado";
+        }
+    } catch (error) {
+        console.error("Erro ao consultar Mercado Pago:", error);
+
+        if (mercadoPagoConnectionStatus) {
+            mercadoPagoConnectionStatus.textContent =
+                "Não foi possível verificar a conexão.";
+        }
+    }
+}
+
+connectMercadoPagoBtn?.addEventListener("click", async () => {
+    if (!selectedBotStoreId) {
+        if (mercadoPagoConnectionStatus) {
+            mercadoPagoConnectionStatus.textContent =
+                "Selecione uma loja antes de conectar.";
+        }
+        return;
+    }
+
+    connectMercadoPagoBtn.disabled = true;
+    connectMercadoPagoBtn.textContent = "Conectando...";
+
+    try {
+        const data = await apiRequest(
+            "/api/payments/mercadopago/connect",
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    storeId: selectedBotStoreId
+                })
+            }
+        );
+
+        if (!data.authorization_url) {
+            throw new Error("O servidor não retornou a URL de autorização.");
+        }
+
+        window.location.href = data.authorization_url;
+
+    } catch (error) {
+        console.error("Erro ao conectar Mercado Pago:", error);
+
+        if (mercadoPagoConnectionStatus) {
+            mercadoPagoConnectionStatus.textContent = error.message;
+        }
+
+        connectMercadoPagoBtn.disabled = false;
+        connectMercadoPagoBtn.textContent = "Conectar Mercado Pago";
+    }
+});
+
+document.getElementById("botStoreSelect")?.addEventListener(
+    "change",
+    checkMercadoPagoStatus
+);
+
+// ======================================
+// RETORNO DO MERCADO PAGO
+// ======================================
+
+if (mpReturnStatus) {
+    const botMenuLink = document.querySelector(
+        '.sidebar nav a[data-page="bot"]'
+    );
+
+    if (botMenuLink) {
+        botMenuLink.click();
+    }
+
+    window.history.replaceState(
+        {},
+        document.title,
+        window.location.pathname
+    );
+}
+
 // ======================================
 // INICIALIZAÇÃO
 // ======================================
@@ -1646,3 +1778,4 @@ document.getElementById("subscribeBtn")?.addEventListener("click", async () => {
 loadDashboard();
 loadSubscription();
 loadProfile();
+
