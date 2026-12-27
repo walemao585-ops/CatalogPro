@@ -1,4 +1,3 @@
-
 const token = localStorage.getItem("catalogpro_token");
 
 const params = new URLSearchParams(window.location.search);
@@ -95,6 +94,7 @@ function openEditProductModal(product) {
     document.getElementById("saveProductBtn").textContent =
         "Salvar alterações";
 
+    productModal.style.display = "flex";
     productModal.classList.add("show");
 }
 
@@ -295,9 +295,7 @@ productForm.addEventListener("submit", async (event) => {
     const wasEditing = Boolean(editingProductId);
 
     saveButton.disabled = true;
-
     saveButton.textContent = "Salvando...";
-
     productMessage.textContent = "";
 
     try {
@@ -320,7 +318,6 @@ productForm.addEventListener("submit", async (event) => {
                 `/api/products/${storeId}/${editingProductId}`,
                 {
                     method: "PUT",
-
                     body: JSON.stringify({
                         ...product,
                         active: existingProduct.active
@@ -351,7 +348,9 @@ productForm.addEventListener("submit", async (event) => {
 
         saveButton.disabled = false;
 
-        saveButton.textContent = "Cadastrar produto";
+        saveButton.textContent = editingProductId
+            ? "Salvar alterações"
+            : "Cadastrar produto";
     }
 });
 
@@ -385,72 +384,3 @@ async function deleteProduct(productId) {
 // INICIALIZAR
 
 loadProducts();
-
-// ======================================
-// MERCADO PAGO
-// ======================================
-
-const connectMercadoPagoBtn = document.getElementById(
-    "connectMercadoPagoBtn"
-);
-
-const mercadoPagoStatus = document.getElementById(
-    "mercadoPagoStatus"
-);
-
-// Verificar conexão
-async function checkMercadoPagoStatus() {
-    try {
-        const data = await apiRequest(
-            `/api/payments/mercadopago/status/${storeId}`
-        );
-
-        if (data.connected) {
-            mercadoPagoStatus.innerHTML =
-                '<span style="color: green;">● Mercado Pago conectado</span>';
-
-            connectMercadoPagoBtn.textContent = "Reconectar Mercado Pago";
-        } else {
-            mercadoPagoStatus.innerHTML =
-                '<span style="color: #d97706;">● Mercado Pago não conectado</span>';
-
-            connectMercadoPagoBtn.textContent = "Conectar Mercado Pago";
-        }
-
-    } catch (error) {
-        mercadoPagoStatus.innerHTML =
-            '<span style="color: #d97706;">● Configuração pendente</span>';
-
-        console.log("Status do Mercado Pago:", error.message);
-    }
-}
-
-// Iniciar conexão
-connectMercadoPagoBtn.addEventListener("click", async () => {
-    connectMercadoPagoBtn.disabled = true;
-    connectMercadoPagoBtn.textContent = "Conectando...";
-
-    try {
-        const data = await apiRequest(
-            "/api/payments/mercadopago/connect",
-            {
-                method: "POST",
-                body: JSON.stringify({ storeId })
-            }
-        );
-
-        if (!data.authorization_url) {
-            throw new Error("URL de autorização não recebida.");
-        }
-
-        window.location.href = data.authorization_url;
-
-    } catch (error) {
-        alert(error.message);
-        connectMercadoPagoBtn.disabled = false;
-        connectMercadoPagoBtn.textContent = "Conectar Mercado Pago";
-    }
-});
-
-// Inicializar
-checkMercadoPagoStatus();
