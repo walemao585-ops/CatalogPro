@@ -1,5 +1,3 @@
-
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -28,7 +26,7 @@
         <header>
             <div>
                 <h1 id="storeName">Minha loja</h1>
-                <p>Gerencie os produtos e pagamentos da sua loja.</p>
+                <p>Gerencie os produtos da sua loja.</p>
             </div>
 
             <button id="newProductBtn">+ Novo produto</button>
@@ -48,60 +46,17 @@
             </div>
 
         </section>
-
-        <!-- CONFIGURAÇÃO DE PAGAMENTOS -->
-        <section class="content" style="margin-top: 30px;">
-
-            <div class="section-header">
-                <div>
-                    <h2>Configuração de pagamentos</h2>
-                    <p>Receba diretamente na sua própria conta do Mercado Pago.</p>
-                </div>
-            </div>
-
-            <div class="payment-card" style="
-                background: white;
-                padding: 25px;
-                border-radius: 12px;
-                border: 1px solid #e5e5e5;
-                max-width: 650px;
-            ">
-
-                <h3>💳 Mercado Pago</h3>
-
-                <p style="color: #777; margin: 12px 0;">
-                    Conecte sua conta do Mercado Pago para receber os pagamentos
-                    realizados pelos clientes através do CatalogPro.
-                </p>
-
-                <div id="mercadoPagoStatus" style="margin: 18px 0;">
-                    <span style="color: #d97706;">
-                        ● Verificando conexão...
-                    </span>
-                </div>
-
-                <button id="connectMercadoPagoBtn" type="button">
-                    Conectar Mercado Pago
-                </button>
-
-                <p style="font-size: 12px; color: #888; margin-top: 15px;">
-                    Sua autorização será feita diretamente pelo Mercado Pago.
-                    Nunca compartilhe sua senha ou token de acesso.
-                </p>
-
-            </div>
-
-        </section>
     </main>
 
     <!-- MODAL DE CADASTRO -->
-    <div class="modal-overlay" id="productModal">
+    <div class="modal-overlay" id="productModal" style="display: none;">
         <div class="modal">
             <div class="modal-header">
                 <div>
                     <h2 id="modalTitle">Novo produto</h2>
                     <p id="modalSubtitle">Adicione um produto à sua loja.</p>
                 </div>
+
                 <button type="button" class="close-modal" id="closeModal">×</button>
             </div>
 
@@ -144,4 +99,3 @@
     <script src="js/store.js"></script>
 </body>
 </html>
-```
