@@ -178,7 +178,7 @@ router.get("/mercadopago/callback", async (req, res) => {
         );
 
         return res.redirect(
-            `/store.html?id=${encodeURIComponent(storeId)}&mp=connected`
+            `/?mp=connected&storeId=${encodeURIComponent(storeId)}`
         );
 
     } catch (error) {
