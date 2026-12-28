@@ -1773,7 +1773,6 @@ menuLinks.forEach(link => {
 
         if (pageName === "bot") {
             await loadBotStores();
-            await handleDiscordReturn();
         }
 
         if (pageName === "reports") {
@@ -1788,6 +1787,36 @@ menuLinks.forEach(link => {
         }
     });
 });
+
+// ======================================
+// RETORNO DO DISCORD OAUTH
+// ======================================
+
+(async function initializeDiscordReturn() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("discord") !== "authorized") return;
+
+    // Abrir automaticamente a página do bot
+    Object.values(pages).forEach(page => {
+        if (page) page.hidden = true;
+    });
+
+    if (pages.bot) {
+        pages.bot.hidden = false;
+    }
+
+    menuLinks.forEach(link => {
+        link.classList.toggle("active", link.dataset.page === "bot");
+    });
+
+    try {
+        await loadBotStores();
+        await handleDiscordReturn();
+    } catch (error) {
+        console.error("Erro ao inicializar conexão Discord:", error);
+    }
+})();
 
 // ======================================
 // SAIR DA CONTA
