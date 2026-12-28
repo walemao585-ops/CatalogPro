@@ -928,6 +928,7 @@ client.on("interactionCreate", async interaction => {
                 });
             }
 
+            
             // ==================================
             // AÇÕES DO PIX
             // ==================================
@@ -984,8 +985,9 @@ client.on("interactionCreate", async interaction => {
 
                     return interaction.editReply({
                         content:
-                            `📋 **Pix copia e cola:**\n\n` +
-                            `\`${order.pix_qr_code}\``
+                            "📋 **PIX COPIA E COLA**\n\n" +
+                            "Copie o código abaixo e cole no aplicativo do seu banco:\n\n" +
+                            `\`\`\`\n${order.pix_qr_code}\n\`\`\``
                     });
                 }
 
@@ -993,7 +995,7 @@ client.on("interactionCreate", async interaction => {
                 if (interaction.customId === "show_pix_qr") {
                     if (!order.pix_qr_code_base64) {
                         return interaction.editReply(
-                            "QR Code indisponível. Utilize o código Pix copia e cola."
+                            "❌ QR Code indisponível. Utilize o Pix copia e cola."
                         );
                     }
 
@@ -1004,11 +1006,30 @@ client.on("interactionCreate", async interaction => {
 
                     const attachment = new AttachmentBuilder(
                         imageBuffer,
-                        { name: "pix.png" }
+                        { name: "catalogpro-pix.png" }
                     );
 
+                    const qrEmbed = new EmbedBuilder()
+                        .setColor("#7C3AED")
+                        .setAuthor({
+                            name: "CATALOGPRO • PAGAMENTO"
+                        })
+                        .setTitle("📱 PAGAMENTO VIA QR CODE")
+                        .setDescription(
+                            `🛒 **Produto:** ${order.product_name}\n` +
+                            `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
+                            "Abra o aplicativo do seu banco e aponte a câmera para o QR Code abaixo.\n\n" +
+                            "Após realizar o pagamento, clique em **Verificar Pagamento**."
+                        )
+                        .setImage("attachment://catalogpro-pix.png")
+                        .setFooter({
+                            text: `CatalogPro • ${store.name}`
+                        })
+                        .setTimestamp();
+
                     return interaction.editReply({
-                        content: "📱 Escaneie o QR Code para realizar o pagamento.",
+                        content: "",
+                        embeds: [qrEmbed],
                         files: [attachment]
                     });
                 }
@@ -1044,7 +1065,6 @@ client.on("interactionCreate", async interaction => {
                         );
                     }
 
-                    // Aprovar pedido uma única vez
                     const updated = await pool.query(
                         `UPDATE orders
                          SET status = 'approved'
@@ -1060,7 +1080,6 @@ client.on("interactionCreate", async interaction => {
                         );
                     }
 
-                    // Baixar estoque
                     await pool.query(
                         `UPDATE products
                          SET stock = GREATEST(stock - 1, 0)
@@ -1068,13 +1087,12 @@ client.on("interactionCreate", async interaction => {
                         [order.product_id]
                     );
 
-                    // Entregar produto
                     if (order.download_url) {
                         await interaction.channel.send({
                             content:
-                                `✅ **Pagamento confirmado!**\n\n` +
-                                `📦 Produto: **${order.product_name}**\n` +
-                                `🔗 Link de acesso:\n${order.download_url}`,
+                                `✅ **PAGAMENTO CONFIRMADO!**\n\n` +
+                                `📦 **Produto:** ${order.product_name}\n` +
+                                `🔗 **Link de acesso:**\n${order.download_url}`,
                             allowedMentions: {
                                 parse: []
                             }
@@ -1090,6 +1108,7 @@ client.on("interactionCreate", async interaction => {
                     );
                 }
             }
+
 
             // CANCELAR COMPRA
             if (interaction.customId === "cancel_purchase") {
