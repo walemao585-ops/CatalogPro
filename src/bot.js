@@ -35,7 +35,7 @@ const client = new Client({
 });
 
 // ==========================================
-// CONFIGURAÇÕES
+// CONFIGURAÇÕES GERAIS
 // ==========================================
 
 function formatPrice(price) {
@@ -98,7 +98,7 @@ function productMenu(products, action) {
 }
 
 // ==========================================
-// CONFIGURAÇÕES DA LOJA
+// CONFIGURAÇÕES DOS TICKETS
 // ==========================================
 
 async function getBotSettings(storeId) {
@@ -118,6 +118,303 @@ async function getBotSettings(storeId) {
         admin_role_id: null
     };
 }
+
+// ==========================================
+// PERSONALIZAÇÃO DO CATÁLOGO
+// ==========================================
+
+const DEFAULT_CATALOG_SETTINGS = {
+    title: "🛒 LOJA OFICIAL - CONFIRA NOSSOS PRODUTOS",
+    description: "Selecione abaixo o produto que deseja adquirir para abrir um atendimento privado de compra.",
+    pix_message: "⚡ Entrega automática após o pagamento via Pix!",
+    color: "#7C3AED",
+    banner_url: null,
+    footer_text: "Loja oficial"
+};
+
+async function getCatalogSettings(storeId) {
+    const result = await pool.query(
+        `SELECT title, description, pix_message,
+                color, banner_url, footer_text
+         FROM catalog_settings
+         WHERE store_id = $1`,
+        [storeId]
+    );
+
+    return {
+        ...DEFAULT_CATALOG_SETTINGS,
+        ...(result.rows[0] || {})
+    };
+}
+
+async function saveCatalogSettings(storeId, settings) {
+    await pool.query(
+        `INSERT INTO catalog_settings (
+            store_id,
+            title,
+            description,
+            pix_message,
+            color,
+            banner_url,
+            footer_text,
+            updated_at
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)
+        ON CONFLICT (store_id)
+        DO UPDATE SET
+            title = EXCLUDED.title,
+            description = EXCLUDED.description,
+            pix_message = EXCLUDED.pix_message,
+            color = EXCLUDED.color,
+            banner_url = EXCLUDED.banner_url,
+            footer_text = EXCLUDED.footer_text,
+            updated_at = CURRENT_TIMESTAMP`,
+        [
+            storeId,
+            settings.title,
+            settings.description,
+            settings.pix_message,
+            settings.color,
+            settings.banner_url,
+            settings.footer_text
+        ]
+    );
+}
+
+// ==========================================
+// PAINEL DE PERSONALIZAÇÃO
+// ==========================================
+
+async function showStoreSettings(interaction) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Nenhuma loja está vinculada a este servidor.",
+            ephemeral: true
+        });
+    }
+
+    const settings = await getCatalogSettings(store.id);
+
+    const embed = new EmbedBuilder()
+        .setColor(settings.color)
+        .setAuthor({
+            name: "CATALOGPRO • CONFIGURAÇÕES"
+        })
+        .setTitle("⚙️ Personalização da loja")
+        .setDescription(
+            `Configure a aparência do catálogo de **${store.name}**.\n\n` +
+            "**🎨 Personalização do catálogo**\n" +
+            "Altere o título, descrição, mensagem Pix, cor e rodapé.\n\n" +
+            "**🖼️ Banner**\n" +
+            "Adicione uma imagem ao catálogo usando um link HTTPS.\n\n" +
+            "**👁️ Prévia**\n" +
+            "Visualize as alterações antes de publicar."
+        )
+        .addFields(
+            {
+                name: "🎨 Cor atual",
+                value: `\`${settings.color}\``,
+                inline: true
+            },
+            {
+                name: "🖼️ Banner",
+                value: settings.banner_url
+                    ? "Configurado"
+                    : "Não configurado",
+                inline: true
+            }
+        )
+        .setFooter({
+            text: `${store.name} • Configurações`
+        })
+        .setTimestamp();
+
+    const row1 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("catalog_edit_text")
+            .setLabel("Editar textos")
+            .setEmoji("✏️")
+            .setStyle(ButtonStyle.Primary),
+
+        new ButtonBuilder()
+            .setCustomId("catalog_edit_banner")
+            .setLabel("Configurar banner")
+            .setEmoji("🖼️")
+            .setStyle(ButtonStyle.Secondary)
+    );
+
+    const row2 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("catalog_preview")
+            .setLabel("Visualizar catálogo")
+            .setEmoji("👁️")
+            .setStyle(ButtonStyle.Success),
+
+        new ButtonBuilder()
+            .setCustomId("catalog_reset")
+            .setLabel("Restaurar padrão")
+            .setEmoji("🔄")
+            .setStyle(ButtonStyle.Danger)
+    );
+
+    return interaction.reply({
+        embeds: [embed],
+        components: [row1, row2],
+        ephemeral: true
+    });
+}
+
+// ==========================================
+// MODAL: EDITAR TEXTOS DO CATÁLOGO
+// ==========================================
+
+async function showCatalogTextModal(interaction) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Loja não encontrada.",
+            ephemeral: true
+        });
+    }
+
+    const settings = await getCatalogSettings(store.id);
+
+    const modal = new ModalBuilder()
+        .setCustomId("catalog_text_modal")
+        .setTitle("Personalizar catálogo");
+
+    const title = new TextInputBuilder()
+        .setCustomId("title")
+        .setLabel("Título do catálogo")
+        .setStyle(TextInputStyle.Short)
+        .setValue(String(settings.title).substring(0, 100))
+        .setMaxLength(100)
+        .setRequired(true);
+
+    const description = new TextInputBuilder()
+        .setCustomId("description")
+        .setLabel("Descrição do catálogo")
+        .setStyle(TextInputStyle.Paragraph)
+        .setValue(String(settings.description).substring(0, 4000))
+        .setMaxLength(4000)
+        .setRequired(true);
+
+    const pixMessage = new TextInputBuilder()
+        .setCustomId("pix_message")
+        .setLabel("Mensagem de entrega / Pix")
+        .setStyle(TextInputStyle.Short)
+        .setValue(String(settings.pix_message).substring(0, 500))
+        .setMaxLength(500)
+        .setRequired(true);
+
+    const color = new TextInputBuilder()
+        .setCustomId("color")
+        .setLabel("Cor hexadecimal (ex: #7C3AED)")
+        .setStyle(TextInputStyle.Short)
+        .setValue(String(settings.color))
+        .setMaxLength(7)
+        .setRequired(true);
+
+    const footer = new TextInputBuilder()
+        .setCustomId("footer_text")
+        .setLabel("Texto do rodapé")
+        .setStyle(TextInputStyle.Short)
+        .setValue(String(settings.footer_text).substring(0, 200))
+        .setMaxLength(200)
+        .setRequired(true);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(title),
+        new ActionRowBuilder().addComponents(description),
+        new ActionRowBuilder().addComponents(pixMessage),
+        new ActionRowBuilder().addComponents(color),
+        new ActionRowBuilder().addComponents(footer)
+    );
+
+    return interaction.showModal(modal);
+}
+
+// ==========================================
+// MODAL: BANNER DO CATÁLOGO
+// ==========================================
+
+async function showCatalogBannerModal(interaction) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Loja não encontrada.",
+            ephemeral: true
+        });
+    }
+
+    const settings = await getCatalogSettings(store.id);
+
+    const modal = new ModalBuilder()
+        .setCustomId("catalog_banner_modal")
+        .setTitle("Banner do catálogo");
+
+    const banner = new TextInputBuilder()
+        .setCustomId("banner_url")
+        .setLabel("URL HTTPS da imagem (vazio para remover)")
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder("https://exemplo.com/banner.png")
+        .setValue(String(settings.banner_url || "").substring(0, 4000))
+        .setMaxLength(4000)
+        .setRequired(false);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(banner)
+    );
+
+    return interaction.showModal(modal);
+}
+
+// ==========================================
+// PRÉVIA DO CATÁLOGO
+// ==========================================
+
+async function showCatalogPreview(interaction) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Loja não encontrada.",
+            ephemeral: true
+        });
+    }
+
+    const settings = await getCatalogSettings(store.id);
+
+    const embed = new EmbedBuilder()
+        .setColor(settings.color)
+        .setDescription(
+            `**${settings.title}**\n\n` +
+            `${settings.description}\n\n` +
+            `*${settings.pix_message}*`
+        )
+        .setFooter({
+            text: `${store.name} • ${settings.footer_text}`
+        })
+        .setTimestamp();
+
+    if (settings.banner_url) {
+        embed.setImage(settings.banner_url);
+    }
+
+    return interaction.reply({
+        content: "👁️ **Prévia do seu catálogo:**",
+        embeds: [embed],
+        ephemeral: true
+    });
+}
+
+// ==========================================
+// FUNÇÕES AUXILIARES
+// ==========================================
 
 function sanitizeChannelName(name) {
     return String(name)
@@ -474,7 +771,7 @@ async function showProductManager(interaction) {
 }
 
 // ==========================================
-// MODAL DE CADASTRO
+// MODAL DE CADASTRO DE PRODUTO
 // ==========================================
 
 async function showAddProductModal(interaction) {
@@ -524,7 +821,7 @@ async function showAddProductModal(interaction) {
 }
 
 // ==========================================
-// MODAL DE EDIÇÃO
+// MODAL DE EDIÇÃO DE PRODUTO
 // ==========================================
 
 async function showEditProductModal(interaction, productId) {
@@ -696,18 +993,25 @@ async function publishCatalog(interaction) {
         );
     }
 
+    // CARREGAR PERSONALIZAÇÃO
+    const settings = await getCatalogSettings(store.id);
+
     // MENSAGEM PRINCIPAL DO CATÁLOGO
     const embed = new EmbedBuilder()
-        .setColor("#7C3AED")
+        .setColor(settings.color)
         .setDescription(
-            "**🛒 LOJA OFICIAL - CONFIRA NOSSOS PRODUTOS**\n\n" +
-            "Selecione abaixo o produto que deseja adquirir para abrir um atendimento privado de compra.\n\n" +
-            "⚡ *Entrega automática após o pagamento via Pix!*"
+            `**${settings.title}**\n\n` +
+            `${settings.description}\n\n` +
+            `*${settings.pix_message}*`
         )
         .setFooter({
-            text: `${store.name} • Loja oficial`
+            text: `${store.name} • ${settings.footer_text}`
         })
         .setTimestamp();
+
+    if (settings.banner_url) {
+        embed.setImage(settings.banner_url);
+    }
 
     // MENU DE PRODUTOS
     const menu = new StringSelectMenuBuilder()
@@ -823,7 +1127,7 @@ client.on("interactionCreate", async interaction => {
                         },
                         {
                             name: "⚙️ Configurações",
-                            value: "Gerencie as opções da sua loja.",
+                            value: "Personalize a aparência do seu catálogo.",
                             inline: true
                         }
                     )
@@ -1025,10 +1329,44 @@ client.on("interactionCreate", async interaction => {
                 });
             }
 
-            // CONFIGURAÇÕES
+            // ==================================
+            // CONFIGURAÇÕES DO CATÁLOGO
+            // ==================================
+
             if (interaction.customId === "store_settings") {
+                return showStoreSettings(interaction);
+            }
+
+            if (interaction.customId === "catalog_edit_text") {
+                return showCatalogTextModal(interaction);
+            }
+
+            if (interaction.customId === "catalog_edit_banner") {
+                return showCatalogBannerModal(interaction);
+            }
+
+            if (interaction.customId === "catalog_preview") {
+                return showCatalogPreview(interaction);
+            }
+
+            if (interaction.customId === "catalog_reset") {
+                const store = await getStore(interaction.guildId);
+
+                if (!store) {
+                    return interaction.reply({
+                        content: "Loja não encontrada.",
+                        ephemeral: true
+                    });
+                }
+
+                await pool.query(
+                    `DELETE FROM catalog_settings
+                     WHERE store_id = $1`,
+                    [store.id]
+                );
+
                 return interaction.reply({
-                    content: "As configurações da loja ainda estão sendo desenvolvidas.",
+                    content: "✅ As configurações do catálogo foram restauradas para o padrão.",
                     ephemeral: true
                 });
             }
@@ -1381,6 +1719,117 @@ client.on("interactionCreate", async interaction => {
         // ==========================================
 
         if (interaction.isModalSubmit()) {
+
+            // SALVAR TEXTOS DO CATÁLOGO
+            if (interaction.customId === "catalog_text_modal") {
+                const store = await getStore(interaction.guildId);
+
+                if (!store) {
+                    return interaction.reply({
+                        content: "Loja não encontrada.",
+                        ephemeral: true
+                    });
+                }
+
+                const title = interaction.fields.getTextInputValue("title").trim();
+                const description = interaction.fields.getTextInputValue("description").trim();
+                const pixMessage = interaction.fields.getTextInputValue("pix_message").trim();
+                const color = interaction.fields.getTextInputValue("color").trim();
+                const footer = interaction.fields.getTextInputValue("footer_text").trim();
+
+                if (!title || !description || !pixMessage || !footer) {
+                    return interaction.reply({
+                        content: "Preencha todos os campos obrigatórios.",
+                        ephemeral: true
+                    });
+                }
+
+                if (!/^#[0-9A-Fa-f]{6}$/.test(color)) {
+                    return interaction.reply({
+                        content: "❌ Cor inválida. Utilize o formato hexadecimal, por exemplo: #7C3AED",
+                        ephemeral: true
+                    });
+                }
+
+                if (
+                    title.length +
+                    description.length +
+                    pixMessage.length +
+                    footer.length > 4096
+                ) {
+                    return interaction.reply({
+                        content: "❌ Os textos ficaram grandes demais para o Discord. Reduza um pouco a descrição ou os outros campos.",
+                        ephemeral: true
+                    });
+                }
+
+                const currentSettings = await getCatalogSettings(store.id);
+
+                await saveCatalogSettings(store.id, {
+                    ...currentSettings,
+                    title,
+                    description,
+                    pix_message: pixMessage,
+                    color,
+                    footer_text: footer
+                });
+
+                return interaction.reply({
+                    content: "✅ **Personalização salva!**\n\nAs alterações serão utilizadas na próxima publicação do catálogo.",
+                    ephemeral: true
+                });
+            }
+
+            // SALVAR BANNER
+            if (interaction.customId === "catalog_banner_modal") {
+                const store = await getStore(interaction.guildId);
+
+                if (!store) {
+                    return interaction.reply({
+                        content: "Loja não encontrada.",
+                        ephemeral: true
+                    });
+                }
+
+                const bannerUrl = interaction.fields
+                    .getTextInputValue("banner_url")
+                    .trim();
+
+                if (bannerUrl) {
+                    let validUrl = false;
+
+                    try {
+                        const parsedUrl = new URL(bannerUrl);
+
+                        validUrl =
+                            parsedUrl.protocol === "https:" &&
+                            /\.(png|jpe?g|gif|webp)$/i.test(parsedUrl.pathname);
+                    } catch {
+                        validUrl = false;
+                    }
+
+                    if (!validUrl) {
+                        return interaction.reply({
+                            content: "❌ Link inválido. Utilize uma URL HTTPS terminando em PNG, JPG, JPEG, GIF ou WEBP.",
+                            ephemeral: true
+                        });
+                    }
+                }
+
+                const currentSettings = await getCatalogSettings(store.id);
+
+                await saveCatalogSettings(store.id, {
+                    ...currentSettings,
+                    banner_url: bannerUrl || null
+                });
+
+                return interaction.reply({
+                    content: bannerUrl
+                        ? "✅ Banner salvo! Ele aparecerá na próxima publicação do catálogo."
+                        : "✅ Banner removido com sucesso!",
+                    ephemeral: true
+                });
+            }
 
             // CADASTRAR PRODUTO
             if (interaction.customId === "add_product_modal") {
