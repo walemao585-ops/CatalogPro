@@ -755,52 +755,56 @@
 
         </section>
 
-        <!-- ADMINISTRAÇÃO -->
-        <section id="adminPage" class="page" hidden>
+                <!-- ADMINISTRAÇÃO -->
+        <section id="adminPage" class="page admin-page" hidden>
 
-            <header>
+            <header class="admin-header">
                 <div>
-                    <h1>Painel administrativo</h1>
-                    <p>Controle geral da plataforma CatalogPro.</p>
+                    <span class="admin-eyebrow">CATALOGPRO CONTROL CENTER</span>
+                    <h1>Administração</h1>
+                    <p>Gerencie clientes, assinaturas e resultados da plataforma.</p>
                 </div>
 
-                <span class="stores-label">PROPRIETÁRIO</span>
+                <div class="admin-header-badge">
+                    <span class="admin-live-dot"></span>
+                    PAINEL DO PROPRIETÁRIO
+                </div>
             </header>
 
             <!-- INDICADORES -->
-            <section class="reports-stats">
+            <section class="admin-overview">
 
-                <div class="card report-stat-card">
-                    <div class="report-stat-top">
+                <div class="admin-metric-card">
+                    <div class="admin-metric-top">
                         <span>Clientes cadastrados</span>
-                        <span class="report-stat-icon">👥</span>
+                        <span class="admin-metric-icon purple">♙</span>
                     </div>
                     <h2 id="adminTotalClients">0</h2>
-                    <small>Total de contas na plataforma</small>
+                    <small>Total de contas registradas</small>
                 </div>
 
-                <div class="card report-stat-card">
-                    <div class="report-stat-top">
+                <div class="admin-metric-card">
+                    <div class="admin-metric-top">
                         <span>Usuários online</span>
-                        <span class="report-stat-icon">🟢</span>
+                        <span class="admin-metric-icon green">●</span>
                     </div>
                     <h2 id="adminOnlineUsers">0</h2>
                     <small>Atividade nos últimos 5 minutos</small>
                 </div>
 
-                <div class="card report-stat-card">
-                    <div class="report-stat-top">
+                <div class="admin-metric-card">
+                    <div class="admin-metric-top">
                         <span>Assinaturas ativas</span>
-                        <span class="report-stat-icon">✓</span>
+                        <span class="admin-metric-icon blue">✓</span>
                     </div>
                     <h2 id="adminActiveSubscriptions">0</h2>
                     <small>Planos em funcionamento</small>
                 </div>
 
-                <div class="card report-stat-card">
-                    <div class="report-stat-top">
-                        <span>Assinaturas pendentes</span>
-                        <span class="report-stat-icon">⌛</span>
+                <div class="admin-metric-card">
+                    <div class="admin-metric-top">
+                        <span>Pagamentos pendentes</span>
+                        <span class="admin-metric-icon orange">◷</span>
                     </div>
                     <h2 id="adminPendingSubscriptions">0</h2>
                     <small>Aguardando confirmação</small>
@@ -808,209 +812,98 @@
 
             </section>
 
-            <!-- VENCIMENTOS -->
-            <section class="content">
-                <div class="section-header">
-                    <div>
-                        <h2>Vencimentos próximos</h2>
-                        <p>Clientes com assinatura vencendo nos próximos 30 dias.</p>
-                    </div>
-                </div>
-
-                <div id="adminExpiringList">
-                    <p>Carregando vencimentos...</p>
-                </div>
-            </section>
-
-            <!-- CLIENTES -->
-            <section class="content">
-                <div class="section-header">
-                    <div>
-                        <h2>Todos os clientes</h2>
-                        <p>Consulte as contas cadastradas no CatalogPro.</p>
-                    </div>
-                </div>
-
-                <input
-                    type="search"
-                    id="adminClientSearch"
-                    placeholder="Pesquisar por nome ou e-mail..."
-                >
-
-                <div id="adminClientsList">
-                    <p>Carregando clientes...</p>
-                </div>
-            </section>
-
             <!-- FINANCEIRO -->
-            <section class="content">
-                <div class="section-header">
+            <section class="admin-panel admin-finance-panel">
+
+                <div class="admin-section-heading">
                     <div>
+                        <span class="admin-eyebrow">DESEMPENHO FINANCEIRO</span>
                         <h2>Financeiro da plataforma</h2>
-                        <p>Resumo das assinaturas do CatalogPro.</p>
+                        <p>Acompanhe os resultados das assinaturas.</p>
                     </div>
+                    <span class="admin-section-icon">↗</span>
                 </div>
 
-                <div class="reports-stats">
+                <div class="admin-finance-grid">
 
-                    <div class="card report-stat-card report-income">
-                        <div class="report-stat-top">
-                            <span>Receita do mês</span>
-                            <span class="report-stat-icon">↗</span>
-                        </div>
+                    <div class="admin-finance-card">
+                        <span>Receita deste mês</span>
                         <h2 id="adminMonthlyRevenue">R$ 0,00</h2>
                         <small>Pagamentos confirmados no mês</small>
                     </div>
 
-                    <div class="card report-stat-card">
-                        <div class="report-stat-top">
-                            <span>Assinaturas vencidas</span>
-                            <span class="report-stat-icon">⌛</span>
-                        </div>
+                    <div class="admin-finance-card">
+                        <span>Assinaturas vencidas</span>
                         <h2 id="adminExpiredSubscriptions">0</h2>
                         <small>Planos fora da validade</small>
                     </div>
 
                 </div>
+
             </section>
 
-            <!-- ÚLTIMAS ATIVIDADES -->
-            <section class="content">
-                <div class="section-header">
+            <!-- VENCIMENTOS -->
+            <section class="admin-panel">
+
+                <div class="admin-section-heading">
                     <div>
+                        <span class="admin-eyebrow">ACOMPANHAMENTO</span>
+                        <h2>Vencimentos próximos</h2>
+                        <p>Clientes que precisam de atenção nos próximos 30 dias.</p>
+                    </div>
+                    <span class="admin-section-icon">◷</span>
+                </div>
+
+                <div id="adminExpiringList" class="admin-data-container">
+                    <p>Carregando vencimentos...</p>
+                </div>
+
+            </section>
+
+            <!-- CLIENTES -->
+            <section class="admin-panel">
+
+                <div class="admin-section-heading admin-clients-heading">
+                    <div>
+                        <span class="admin-eyebrow">BASE DE CLIENTES</span>
+                        <h2>Todos os clientes</h2>
+                        <p>Consulte os usuários cadastrados na plataforma.</p>
+                    </div>
+
+                    <div class="admin-client-count">
+                        <span id="adminTotalClientsLabel">CLIENTES</span>
+                    </div>
+                </div>
+
+                <div class="admin-search-wrapper">
+                    <span>⌕</span>
+                    <input
+                        type="search"
+                        id="adminClientSearch"
+                        placeholder="Pesquisar por nome ou e-mail..."
+                    >
+                </div>
+
+                <div id="adminClientsList" class="admin-data-container">
+                    <p>Carregando clientes...</p>
+                </div>
+
+            </section>
+
+            <!-- ATIVIDADES -->
+            <section class="admin-panel">
+
+                <div class="admin-section-heading">
+                    <div>
+                        <span class="admin-eyebrow">MONITORAMENTO</span>
                         <h2>Atividades recentes</h2>
-                        <p>Últimos registros e movimentações da plataforma.</p>
+                        <p>Acompanhe os últimos acontecimentos da plataforma.</p>
                     </div>
+                    <span class="admin-section-icon">⌁</span>
                 </div>
 
-                <div id="adminRecentActivity">
+                <div id="adminRecentActivity" class="admin-data-container">
                     <p>Carregando atividades...</p>
-                </div>
-            </section>
-
-        </section>
-
-        <!-- CONFIGURAÇÕES -->
-        <section id="settingsPage" class="page" hidden>
-
-            <header>
-                <div>
-                    <h1>Configurações</h1>
-                    <p>Personalize sua conta e gerencie suas preferências.</p>
-                </div>
-            </header>
-
-            <section class="content settings-content">
-
-                <div class="settings-profile-card">
-
-                    <div class="settings-profile-cover">
-                        <span>CATALOGPRO ACCOUNT</span>
-                    </div>
-
-                    <div class="settings-profile-body">
-
-                        <div class="settings-avatar-area">
-
-                            <div class="settings-avatar">
-                                <img id="settingsProfileImage" src="" alt="Foto de perfil" hidden>
-                                <span id="settingsAvatarLetter">C</span>
-                            </div>
-
-                            <div class="settings-avatar-info">
-                                <h2 id="profileDisplayName">Carregando...</h2>
-                                <p>Perfil da sua conta CatalogPro</p>
-                            </div>
-
-                        </div>
-
-                        <label for="profileImageInput" class="upload-photo-btn">
-                            Alterar foto de perfil
-                        </label>
-
-                        <input
-                            type="file"
-                            id="profileImageInput"
-                            accept="image/png,image/jpeg,image/webp"
-                            hidden
-                        >
-
-                        <p class="photo-hint">
-                            JPG, PNG ou WEBP. Tamanho máximo: 3 MB.
-                        </p>
-
-                        <p id="profileUploadMessage"></p>
-
-                    </div>
-
-                </div>
-
-                <div class="settings-info-grid">
-
-                    <div class="card settings-card">
-
-                        <div class="settings-card-heading">
-                            <span class="settings-icon">👤</span>
-
-                            <div>
-                                <h2>Informações da conta</h2>
-                                <p>Dados cadastrados no CatalogPro.</p>
-                            </div>
-                        </div>
-
-                        <div class="settings-field">
-                            <label>Nome completo</label>
-                            <div id="settingsUserName">Carregando...</div>
-                        </div>
-
-                        <div class="settings-field">
-                            <label>E-mail da conta</label>
-                            <div id="settingsUserEmail">Carregando...</div>
-                        </div>
-
-                        <span class="account-status">
-                            <span></span>
-                            Conta cadastrada
-                        </span>
-
-                    </div>
-
-                    <div class="card settings-card">
-
-                        <div class="settings-card-heading">
-                            <span class="settings-icon">🔒</span>
-
-                            <div>
-                                <h2>Segurança</h2>
-                                <p>Controle o acesso à sua conta.</p>
-                            </div>
-                        </div>
-
-                        <p class="settings-description">
-                            Sua conta é protegida pelo sistema de autenticação
-                            do CatalogPro.
-                        </p>
-
-                        <button id="logoutBtn" class="logout-button">
-                            Sair da conta
-                        </button>
-
-                    </div>
-
-                </div>
-
-                <div class="card settings-about">
-
-                    <div>
-                        <h2>Sobre o CatalogPro</h2>
-                        <p>
-                            Plataforma de gerenciamento de lojas,
-                            produtos e vendas.
-                        </p>
-                    </div>
-
-                    <span class="version-tag">VERSION 1.0</span>
-
                 </div>
 
             </section>
