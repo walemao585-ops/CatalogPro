@@ -3721,3 +3721,343 @@ body {
         font-size: 12px;
     }
 }
+
+/* ======================================
+   CATALOGPRO - RELATÓRIOS
+====================================== */
+
+.reports-toolbar {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.reports-toolbar .form-group {
+    flex: 1;
+    min-width: 160px;
+    margin: 0;
+}
+
+.reports-toolbar input,
+.reports-toolbar select,
+.reports-expenses-section input,
+.reports-expenses-section select {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 13px;
+    color: #f5f3ff;
+    background: #171326;
+    border: 1px solid #39304f;
+    border-radius: 9px;
+    outline: none;
+}
+
+.reports-toolbar input:focus,
+.reports-toolbar select:focus,
+.reports-expenses-section input:focus,
+.reports-expenses-section select:focus {
+    border-color: #9565ff;
+}
+
+.reports-toolbar select option,
+.reports-expenses-section select option {
+    background: #171326;
+    color: #fff;
+}
+
+.report-custom-dates {
+    display: flex;
+    flex: 2;
+    gap: 12px;
+}
+
+.report-custom-dates[hidden] {
+    display: none !important;
+}
+
+.reports-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.report-stat-card {
+    padding: 23px;
+    min-width: 0;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 15px;
+    background: linear-gradient(145deg, #211a35, #171326);
+}
+
+.report-stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #b8b0ca;
+    font-size: 14px;
+}
+
+.report-stat-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 20px;
+    background: rgba(255,255,255,.06);
+}
+
+.report-stat-card h2 {
+    margin: 17px 0 7px;
+    color: #fff;
+    font-size: clamp(22px, 3vw, 30px);
+    overflow-wrap: anywhere;
+}
+
+.report-stat-card small {
+    color: #aaa2bd;
+}
+
+.report-income h2,
+.report-income .report-stat-icon {
+    color: #36d99a;
+}
+
+.report-expense h2,
+.report-expense .report-stat-icon {
+    color: #ff777f;
+}
+
+.report-balance h2,
+.report-balance .report-stat-icon {
+    color: #b18aff;
+}
+
+.reports-chart-section,
+.reports-expenses-section,
+.reports-history-section {
+    margin-bottom: 22px;
+}
+
+.report-chart {
+    min-height: 220px;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: 12px;
+    padding: 28px 10px 12px;
+    overflow-x: auto;
+}
+
+.report-chart-column {
+    flex: 1;
+    min-width: 38px;
+    max-width: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+}
+
+.report-chart-bars {
+    height: 155px;
+    width: 100%;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: 5px;
+}
+
+.report-chart-bar {
+    width: 35%;
+    min-height: 3px;
+    border-radius: 6px 6px 2px 2px;
+}
+
+.report-chart-bar.income {
+    background: linear-gradient(180deg, #42e3a2, #168e68);
+}
+
+.report-chart-bar.expense {
+    background: linear-gradient(180deg, #ff858b, #c94c62);
+}
+
+.report-chart-column small {
+    color: #aaa2bd;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.report-chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+    padding: 12px;
+    color: #c6bfd5;
+    font-size: 12px;
+}
+
+.report-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.report-legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.report-legend-dot.income {
+    background: #36d99a;
+}
+
+.report-legend-dot.expense {
+    background: #ff777f;
+}
+
+.report-expense-form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.reports-expenses-section .form-group {
+    margin-bottom: 0;
+}
+
+.reports-expenses-section label {
+    display: block;
+    margin-bottom: 8px;
+    color: #c9c1d8;
+    font-size: 13px;
+}
+
+#expenseFormMessage {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #36d99a;
+}
+
+.report-transactions {
+    display: flex;
+    flex-direction: column;
+}
+
+.report-transaction {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 4px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+}
+
+.report-transaction:last-child {
+    border-bottom: none;
+}
+
+.report-transaction-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: rgba(255,255,255,.06);
+    font-size: 18px;
+}
+
+.report-transaction-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.report-transaction-info strong {
+    display: block;
+    color: #f5f3ff;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.report-transaction-info small {
+    display: block;
+    margin-top: 5px;
+    color: #9f96b2;
+    font-size: 12px;
+}
+
+.report-transaction-amount {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.report-transaction-amount.income {
+    color: #36d99a;
+}
+
+.report-transaction-amount.expense {
+    color: #ff777f;
+}
+
+.report-empty {
+    width: 100%;
+    padding: 38px 15px;
+    text-align: center;
+    color: #aaa2bd;
+}
+
+.report-empty > span {
+    font-size: 32px;
+}
+
+.report-empty h3 {
+    margin: 12px 0 7px;
+    color: #f5f3ff;
+}
+
+.report-empty p {
+    margin: 0;
+    font-size: 13px;
+}
+
+@media (max-width: 800px) {
+    .reports-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .report-expense-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .report-custom-dates {
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 520px) {
+    .reports-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .reports-toolbar .form-group {
+        width: 100%;
+    }
+
+    .report-custom-dates {
+        flex-direction: column;
+    }
+
+    .report-transaction {
+        gap: 9px;
+    }
+
+    .report-transaction-amount {
+        font-size: 13px;
+    }
+}
