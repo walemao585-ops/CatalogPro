@@ -42,9 +42,9 @@ router.get("/dashboard", async (req, res) => {
                 ) AS expired_subscriptions,
 
                 (SELECT COUNT(*)::int
-                 FROM subscription_payments
+                 FROM subscriptions
                  WHERE status = 'pending'
-                ) AS pending_payments,
+                ) AS pending_payments
 
                 (SELECT COALESCE(SUM(amount), 0)
                  FROM subscription_payments
