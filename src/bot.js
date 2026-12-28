@@ -703,20 +703,26 @@ async function createTicket(guild, user, product, store) {
 // GERENCIAR PRODUTOS
 // ==========================================
 
-async function showProductManager(interaction) {
+
+async function showProductManager(interaction, edit = false) {
     const store = await getStore(interaction.guildId);
 
     if (!store) {
-        return interaction.reply({
+        const response = {
             content: "Nenhuma loja está vinculada a este servidor.",
-            ephemeral: true
-        });
+            embeds: [],
+            components: []
+        };
+
+        return edit
+            ? interaction.update(response)
+            : interaction.reply({ ...response, ephemeral: true });
     }
 
     const products = await getProducts(interaction.guildId);
 
     const description = products.length
-        ? products.map((p, i) =>
+        ? products.slice(0, 12).map((p, i) =>
             `**${i + 1}. ${p.name}**\n` +
             `💰 ${formatPrice(p.price)} • ` +
             `📦 Estoque: ${p.stock ?? 0} • ` +
@@ -725,49 +731,62 @@ async function showProductManager(interaction) {
         : "Nenhum produto cadastrado ainda.";
 
     const embed = new EmbedBuilder()
-        .setColor("#5865F2")
-        .setAuthor({ name: "CatalogPro • Gerenciamento" })
+        .setColor("#7C3AED")
+        .setAuthor({
+            name: "CatalogPro • Gerenciamento",
+            iconURL: client.user.displayAvatarURL()
+        })
         .setTitle("📦 Gerenciar produtos")
-        .setDescription(description.substring(0, 4000))
+        .setDescription(
+            `Gerencie os produtos da loja **${store.name}**.\n\n` +
+            description
+        )
         .addFields({
             name: "Total de produtos",
             value: `${products.length}/25`,
             inline: true
         })
         .setFooter({
-            text: `${store.name} • Painel administrativo`
+            text: "CatalogPro • Painel administrativo"
         })
         .setTimestamp();
 
     const actionRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
+            .setCustomId("add_product")
+            .setLabel("Adicionar")
+            .setEmoji("➕")
+            .setStyle(ButtonStyle.Success),
+
+        new ButtonBuilder()
             .setCustomId("edit_product_menu")
-            .setLabel("Editar produto")
+            .setLabel("Editar")
             .setEmoji("✏️")
             .setStyle(ButtonStyle.Primary)
             .setDisabled(products.length === 0),
 
         new ButtonBuilder()
             .setCustomId("delete_product_menu")
-            .setLabel("Excluir produto")
+            .setLabel("Excluir")
             .setEmoji("🗑️")
             .setStyle(ButtonStyle.Danger)
-            .setDisabled(products.length === 0)
-    );
+            .setDisabled(products.length === 0),
 
-    const addRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
-            .setCustomId("add_product")
-            .setLabel("Adicionar produto")
-            .setEmoji("➕")
-            .setStyle(ButtonStyle.Success)
+            .setCustomId("back_main")
+            .setLabel("Voltar")
+            .setEmoji("↩️")
+            .setStyle(ButtonStyle.Secondary)
     );
 
-    return interaction.reply({
+    const response = {
         embeds: [embed],
-        components: [actionRow, addRow],
-        ephemeral: true
-    });
+        components: [actionRow]
+    };
+
+    return edit
+        ? interaction.update(response)
+        : interaction.reply({ ...response, ephemeral: true });
 }
 
 // ==========================================
