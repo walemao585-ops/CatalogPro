@@ -21,21 +21,31 @@ function getDiscordConfig() {
     const {
         DISCORD_CLIENT_ID,
         DISCORD_CLIENT_SECRET,
-        DISCORD_REDIRECT_URI
+        DISCORD_REDIRECT_URI,
+        DISCORD_BOT_TOKEN
     } = process.env;
 
-    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET || !DISCORD_REDIRECT_URI) {
-        throw new Error("Configuração OAuth do Discord incompleta.");
+    if (
+        !DISCORD_CLIENT_ID ||
+        !DISCORD_CLIENT_SECRET ||
+        !DISCORD_REDIRECT_URI ||
+        !DISCORD_BOT_TOKEN
+    ) {
+        throw new Error("Configuração do Discord incompleta.");
     }
 
     return {
         clientId: DISCORD_CLIENT_ID,
         clientSecret: DISCORD_CLIENT_SECRET,
-        redirectUri: DISCORD_REDIRECT_URI
+        redirectUri: DISCORD_REDIRECT_URI,
+        botToken: DISCORD_BOT_TOKEN
     };
 }
 
-// Inicia a autorização do Discord
+// ======================================
+// INICIAR AUTORIZAÇÃO
+// ======================================
+
 router.post("/connect", authMiddleware, async (req, res) => {
     try {
         const { storeId } = req.body;
@@ -47,11 +57,13 @@ router.post("/connect", authMiddleware, async (req, res) => {
         }
 
         const storeResult = await pool.query(
-            "SELECT id FROM stores WHERE id = $1 AND user_id = $2",
+            `SELECT id
+             FROM stores
+             WHERE id = $1 AND user_id = $2`,
             [storeId, req.userId]
         );
 
-        if (storeResult.rows.length === 0) {
+        if (!storeResult.rows.length) {
             return res.status(404).json({
                 error: "Loja não encontrada."
             });
@@ -59,13 +71,12 @@ router.post("/connect", authMiddleware, async (req, res) => {
 
         const config = getDiscordConfig();
         const state = createRandomToken();
-        const stateHash = hash(state);
 
         await pool.query(
             `INSERT INTO discord_oauth_states
              (state_hash, user_id, store_id, expires_at)
              VALUES ($1, $2, $3, NOW() + INTERVAL '10 minutes')`,
-            [stateHash, req.userId, storeId]
+            [hash(state), req.userId, storeId]
         );
 
         const params = new URLSearchParams({
@@ -76,7 +87,7 @@ router.post("/connect", authMiddleware, async (req, res) => {
             permissions: "116752",
             integration_type: "0",
             state
-         });
+        });
 
         return res.json({
             authorizationUrl:
@@ -92,7 +103,10 @@ router.post("/connect", authMiddleware, async (req, res) => {
     }
 });
 
-// Retorno do Discord
+// ======================================
+// CALLBACK DO DISCORD
+// ======================================
+
 router.get("/callback", async (req, res) => {
     const frontendUrl = process.env.APP_URL;
 
@@ -103,29 +117,30 @@ router.get("/callback", async (req, res) => {
             return res.redirect(`${frontendUrl}/?discord=cancelled`);
         }
 
-        if (!code || !state || typeof state !== "string") {
+        if (
+            !code ||
+            typeof code !== "string" ||
+            !state ||
+            typeof state !== "string"
+        ) {
             return res.redirect(`${frontendUrl}/?discord=invalid`);
         }
 
-        const stateHash = hash(state);
-
-        // Consome o state uma única vez
         const stateResult = await pool.query(
             `DELETE FROM discord_oauth_states
              WHERE state_hash = $1
                AND expires_at > NOW()
              RETURNING user_id, store_id`,
-            [stateHash]
+            [hash(state)]
         );
 
-        if (stateResult.rows.length === 0) {
+        if (!stateResult.rows.length) {
             return res.redirect(`${frontendUrl}/?discord=expired`);
         }
 
         const { user_id, store_id } = stateResult.rows[0];
         const config = getDiscordConfig();
 
-        // Troca o código temporário pelo token OAuth
         const tokenResponse = await axios.post(
             `${DISCORD_API}/oauth2/token`,
             new URLSearchParams({
@@ -144,22 +159,25 @@ router.get("/callback", async (req, res) => {
 
         const accessToken = tokenResponse.data.access_token;
 
-        const [userResponse, guildResponse] = await Promise.all([
-            axios.get(`${DISCORD_API}/users/@me`, {
-                headers: { Authorization: `Bearer ${accessToken}` }
-            }),
-            axios.get(`${DISCORD_API}/users/@me/guilds`, {
-                headers: { Authorization: `Bearer ${accessToken}` }
-            })
-        ]);
+        const guildResponse = await axios.get(
+            `${DISCORD_API}/users/@me/guilds`,
+            {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`
+                }
+            }
+        );
 
         const manageableGuilds = guildResponse.data
             .filter(guild => {
                 const permissions = BigInt(guild.permissions || "0");
+
                 const manageGuild = (permissions & 0x20n) === 0x20n;
                 const administrator = (permissions & 0x8n) === 0x8n;
 
-                return manageGuild || administrator || guild.owner === true;
+                return manageGuild ||
+                    administrator ||
+                    guild.owner === true;
             })
             .map(guild => ({
                 id: guild.id,
@@ -178,8 +196,8 @@ router.get("/callback", async (req, res) => {
                 hash(session),
                 user_id,
                 store_id,
-                userResponse.data.id,
-                userResponse.data.username,
+                tokenResponse.data.user?.id || null,
+                tokenResponse.data.user?.username || null,
                 JSON.stringify(manageableGuilds)
             ]
         );
@@ -198,7 +216,10 @@ router.get("/callback", async (req, res) => {
     }
 });
 
-// Consulta os servidores encontrados
+// ======================================
+// LISTAR SERVIDORES
+// ======================================
+
 router.get("/guilds", authMiddleware, async (req, res) => {
     try {
         const { session } = req.query;
@@ -218,7 +239,7 @@ router.get("/guilds", authMiddleware, async (req, res) => {
             [hash(session), req.userId]
         );
 
-        if (result.rows.length === 0) {
+        if (!result.rows.length) {
             return res.status(404).json({
                 error: "Autorização expirada ou inválida."
             });
@@ -237,25 +258,31 @@ router.get("/guilds", authMiddleware, async (req, res) => {
     }
 });
 
-// Seleciona o servidor para a loja
+// ======================================
+// SELECIONAR E VINCULAR SERVIDOR
+// ======================================
+
 router.post("/select", authMiddleware, async (req, res) => {
     const client = await pool.connect();
+    let transactionStarted = false;
 
     try {
         const { session, guildId } = req.body;
 
         if (
-            !session ||
             typeof session !== "string" ||
-            !guildId ||
-            typeof guildId !== "string"
+            typeof guildId !== "string" ||
+            !/^\d{17,20}$/.test(guildId)
         ) {
             return res.status(400).json({
                 error: "Dados de seleção inválidos."
             });
         }
 
+        const config = getDiscordConfig();
+
         await client.query("BEGIN");
+        transactionStarted = true;
 
         const sessionResult = await client.query(
             `SELECT store_id, guilds
@@ -267,8 +294,9 @@ router.post("/select", authMiddleware, async (req, res) => {
             [hash(session), req.userId]
         );
 
-        if (sessionResult.rows.length === 0) {
+        if (!sessionResult.rows.length) {
             await client.query("ROLLBACK");
+            transactionStarted = false;
 
             return res.status(404).json({
                 error: "Autorização expirada ou inválida."
@@ -283,43 +311,62 @@ router.post("/select", authMiddleware, async (req, res) => {
 
         if (!selectedGuild) {
             await client.query("ROLLBACK");
+            transactionStarted = false;
 
             return res.status(403).json({
                 error: "Você não tem permissão para selecionar esse servidor."
             });
         }
 
-        // Confirma que a loja continua pertencendo ao usuário
         const storeResult = await client.query(
             `SELECT id
              FROM stores
-             WHERE id = $1 AND user_id = $2
+             WHERE id = $1
+               AND user_id = $2
              FOR UPDATE`,
             [oauthSession.store_id, req.userId]
         );
 
-        if (storeResult.rows.length === 0) {
+        if (!storeResult.rows.length) {
             await client.query("ROLLBACK");
+            transactionStarted = false;
 
             return res.status(404).json({
                 error: "Loja não encontrada."
             });
         }
 
-        // Confirma que o bot está instalado no servidor
-        console.log("Verificando servidor:", guildId);
-        console.log("Token do bot configurado:", !!process.env.DISCORD_BOT_TOKEN);
+        // Impede vincular um servidor que pertence a outra loja.
+        const existingGuild = await client.query(
+            `SELECT id
+             FROM stores
+             WHERE discord_guild_id = $1
+               AND id <> $2`,
+            [guildId, oauthSession.store_id]
+        );
+
+        if (existingGuild.rows.length) {
+            await client.query("ROLLBACK");
+            transactionStarted = false;
+
+            return res.status(409).json({
+                error: "Esse servidor já está conectado a outra loja."
+            });
+        }
+
+        // Confirma que o bot realmente está instalado no servidor.
         const botCheck = await axios.get(
-            `${DISCORD_API}/guilds/${encodeURIComponent(guildId)}`,
+            `${DISCORD_API}/guilds/${guildId}`,
             {
                 headers: {
-                    Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`
+                    Authorization: `Bot ${config.botToken}`
                 }
             }
         );
 
-        if (!botCheck.data?.id || botCheck.data.id !== guildId) {
+        if (botCheck.data?.id !== guildId) {
             await client.query("ROLLBACK");
+            transactionStarted = false;
 
             return res.status(400).json({
                 error: "Não foi possível confirmar o bot nesse servidor."
@@ -329,26 +376,30 @@ router.post("/select", authMiddleware, async (req, res) => {
         await client.query(
             `UPDATE stores
              SET discord_guild_id = $1
-             WHERE id = $2 AND user_id = $3`,
+             WHERE id = $2
+               AND user_id = $3`,
             [guildId, oauthSession.store_id, req.userId]
         );
 
-        // Sessão de seleção consumida
         await client.query(
-            "DELETE FROM discord_oauth_sessions WHERE session_hash = $1",
+            `DELETE FROM discord_oauth_sessions
+             WHERE session_hash = $1`,
             [hash(session)]
         );
 
         await client.query("COMMIT");
+        transactionStarted = false;
 
         return res.json({
             success: true,
-            message: `Servidor ${selectedGuild.name} conectado com sucesso.`,
+            message: `Servidor ${selectedGuild.name} conectado com sucesso!`,
             guild: selectedGuild
         });
 
     } catch (error) {
-        await client.query("ROLLBACK");
+        if (transactionStarted) {
+            await client.query("ROLLBACK");
+        }
 
         console.error(
             "Discord select error:",
@@ -361,19 +412,14 @@ router.post("/select", authMiddleware, async (req, res) => {
             });
         }
 
-        if (error.response?.status === 403 || error.response?.status === 404) {
-    console.error("RESPOSTA ORIGINAL DO DISCORD:", {
-        status: error.response.status,
-        data: error.response.data,
-        guildId: req.body.guildId
-    });
-
-    return res.status(400).json({
-        error: "Falha ao verificar o acesso do bot.",
-        discordStatus: error.response.status,
-        discordError: error.response.data
-    });
-}
+        if (
+            error.response?.status === 403 ||
+            error.response?.status === 404
+        ) {
+            return res.status(400).json({
+                error: "O bot não está instalado nesse servidor ou não tem acesso."
+            });
+        }
 
         return res.status(500).json({
             error: "Não foi possível conectar o servidor."
