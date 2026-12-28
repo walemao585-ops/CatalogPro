@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -7,6 +8,7 @@ const fs = require("fs");
 const cookieParser = require("cookie-parser");
 
 const pool = require("./database/connection");
+const authMiddleware = require("./middleware/authMiddleware");
 
 const app = express();
 
@@ -44,6 +46,7 @@ const discordRoutes = require("./routes/discord");
 const paymentRoutes = require("./routes/payments");
 const botSettingsRoutes = require("./routes/botSettings");
 const reportRoutes = require("./routes/reports");
+
 require("./bot");
 
 // ROTAS DA API
@@ -58,6 +61,32 @@ app.use("/api/discord", discordRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/bot-settings", botSettingsRoutes);
 app.use("/api/reports", reportRoutes);
+
+// ======================================
+// ATIVIDADE / USUÁRIOS ONLINE
+// ======================================
+
+app.post("/api/activity/heartbeat", authMiddleware, async (req, res) => {
+    try {
+        await pool.query(
+            `UPDATE users
+             SET last_seen_at = NOW()
+             WHERE id = $1`,
+            [req.userId]
+        );
+
+        return res.json({
+            success: true
+        });
+
+    } catch (error) {
+        console.error("Erro ao atualizar atividade:", error.message);
+
+        return res.status(500).json({
+            error: "Não foi possível atualizar sua atividade."
+        });
+    }
+});
 
 // TESTE DO ENDPOINT DO WEBHOOK
 app.get("/api/subscriptions/webhook", (req, res) => {
