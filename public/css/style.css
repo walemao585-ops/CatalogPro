@@ -2466,3 +2466,365 @@ tr:last-child td {
         font-size: 18px;
     }
 }
+
+/* ==========================================
+   CATALOGPRO - MINHAS LOJAS PREMIUM
+========================================== */
+
+#storesPage[hidden],
+#productsPage[hidden] {
+    display: none !important;
+}
+
+#storesPage {
+    animation: storesFadeIn .3s ease;
+}
+
+@keyframes storesFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Cabeçalho */
+
+#storesPage > header,
+#productsPage > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+}
+
+#storesPage > header h1,
+#productsPage > header h1 {
+    color: #fff;
+    font-size: 28px;
+    margin: 0 0 7px;
+}
+
+#storesPage > header p,
+#productsPage > header p {
+    color: #9690a5;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Banner de lojas */
+
+.stores-overview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 26px;
+    margin-bottom: 34px;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(139,92,246,.2), transparent 35%),
+        linear-gradient(120deg, #211a35, #171421);
+    border: 1px solid rgba(167,139,250,.2);
+    border-radius: 17px;
+}
+
+.stores-overview-info {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+}
+
+.stores-overview-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: rgba(139,92,246,.17);
+    border: 1px solid rgba(167,139,250,.2);
+    border-radius: 15px;
+    font-size: 26px;
+}
+
+.stores-overview-info h2 {
+    color: #fff;
+    font-size: 18px;
+    margin: 0 0 7px;
+}
+
+.stores-overview-info p {
+    color: #aaa4b8;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.new-store-button,
+.new-product-button {
+    min-height: 45px;
+    padding: 0 20px;
+    color: #fff;
+    background: linear-gradient(135deg, #9b7aff, #7042d8);
+    border: 0;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.new-store-button:hover,
+.new-product-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(139,92,246,.25);
+}
+
+/* Título da lista */
+
+.stores-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.stores-section-heading h2 {
+    color: #fff;
+    font-size: 17px;
+    margin: 0 0 6px;
+}
+
+.stores-section-heading p {
+    color: #9690a5;
+    font-size: 12px;
+    margin: 0;
+}
+
+.stores-label {
+    color: #b9a0ff;
+    background: rgba(139,92,246,.1);
+    border: 1px solid rgba(139,92,246,.2);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+/* Lista de cartões */
+
+#storesPage .stores-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+}
+
+#storesPage .store-card {
+    min-width: 0;
+    padding: 22px;
+    background: linear-gradient(145deg, #1c1929, #14121d);
+    border: 1px solid rgba(167,139,250,.13);
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.13);
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+#storesPage .store-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(167,139,250,.38);
+    box-shadow: 0 14px 32px rgba(0,0,0,.22);
+}
+
+.store-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.store-icon {
+    width: 47px;
+    height: 47px;
+    display: grid;
+    place-items: center;
+    background: rgba(139,92,246,.14);
+    border: 1px solid rgba(167,139,250,.15);
+    border-radius: 13px;
+    font-size: 22px;
+}
+
+.store-status {
+    color: #65dca4;
+    background: rgba(52,211,153,.09);
+    border: 1px solid rgba(52,211,153,.17);
+    border-radius: 20px;
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.store-card-title {
+    color: #fff;
+    font-size: 19px;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+.store-card-description {
+    color: #9690a5;
+    font-size: 12px;
+    margin: 0;
+}
+
+.store-card-divider {
+    height: 1px;
+    background: rgba(255,255,255,.07);
+    margin: 20px 0;
+}
+
+.store-card-stats {
+    display: grid;
+    grid-template-columns: .7fr 1.3fr;
+    gap: 12px;
+    margin-bottom: 21px;
+}
+
+.store-stat {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.055);
+    border-radius: 10px;
+}
+
+.store-stat span {
+    color: #9690a5;
+    font-size: 10px;
+}
+
+.store-stat strong {
+    color: #eeeaf6;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.store-stat:first-child strong {
+    color: #b9a0ff;
+    font-size: 21px;
+}
+
+.store-card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+.store-card-actions button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.store-manage-button {
+    color: #fff;
+    background: linear-gradient(135deg, #8b5cf6, #7042d8);
+    border: 1px solid transparent;
+}
+
+.store-manage-button:hover {
+    filter: brightness(1.13);
+}
+
+.store-copy-button {
+    color: #c4b5fd;
+    background: rgba(139,92,246,.09);
+    border: 1px solid rgba(167,139,250,.2);
+}
+
+.store-copy-button:hover {
+    background: rgba(139,92,246,.19);
+}
+
+/* Estado vazio */
+
+#storesPage .stores-empty {
+    grid-column: 1 / -1;
+    padding: 48px 20px;
+    text-align: center;
+    background: linear-gradient(145deg, #1b1828, #13111c);
+    border: 1px dashed rgba(167,139,250,.25);
+    border-radius: 16px;
+}
+
+.stores-empty-icon {
+    font-size: 38px;
+    margin-bottom: 14px;
+}
+
+.stores-empty h3 {
+    color: #fff;
+    font-size: 17px;
+    margin: 0 0 8px;
+}
+
+.stores-empty p {
+    color: #9690a5;
+    font-size: 13px;
+    margin: 0 0 20px;
+}
+
+.stores-empty button {
+    min-height: 42px;
+    padding: 0 20px;
+    color: #fff;
+    background: linear-gradient(135deg, #9b7aff, #7042d8);
+    border: 0;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Responsividade */
+
+@media (max-width: 650px) {
+    .stores-overview {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 20px;
+    }
+
+    .stores-overview-info {
+        align-items: flex-start;
+    }
+
+    .stores-overview-info h2 {
+        font-size: 16px;
+    }
+
+    .stores-overview .new-store-button {
+        width: 100%;
+    }
+
+    #storesPage .stores-list {
+        grid-template-columns: 1fr;
+    }
+
+    .stores-section-heading {
+        align-items: flex-start;
+    }
+}
