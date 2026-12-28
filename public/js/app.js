@@ -1010,9 +1010,13 @@ productStoreSelect?.addEventListener("change", async () => {
 // LOJAS DA PÁGINA DO BOT
 // ======================================
 
+
 let selectedBotStoreId = "";
 
-// Dados do retorno do Mercado Pago
+// ======================================
+// RETORNO DO MERCADO PAGO
+// ======================================
+
 const mpReturnParams = new URLSearchParams(window.location.search);
 const mpReturnStatus = mpReturnParams.get("mp");
 const mpReturnedStoreId = mpReturnParams.get("storeId");
@@ -1021,11 +1025,14 @@ if (mpReturnStatus === "connected" && mpReturnedStoreId) {
     selectedBotStoreId = mpReturnedStoreId;
 }
 
+// ======================================
+// CARREGAR LOJAS
+// ======================================
 
 async function loadBotStores() {
-       await loadBotSettings();
+    await loadBotSettings();
+
     const botStoreSelect = document.getElementById("botStoreSelect");
-   
 
     if (!botStoreSelect) return;
 
@@ -1058,22 +1065,30 @@ async function loadBotStores() {
         }
 
         botStoreSelect.value = selectedBotStoreId;
+
         await loadBotSettings();
 
-// Consultar automaticamente a conexão da loja selecionada
-await checkMercadoPagoStatus();
+        // Mercado Pago
+        await checkMercadoPagoStatus();
 
-if (mpReturnStatus === "cancelled" && mercadoPagoConnectionStatus) {
-    mercadoPagoConnectionStatus.textContent = "Conexão cancelada.";
-}
+        if (
+            mpReturnStatus === "cancelled" &&
+            mercadoPagoConnectionStatus
+        ) {
+            mercadoPagoConnectionStatus.textContent =
+                "Conexão cancelada.";
+        }
 
-if (
-    ["error", "invalid", "unauthorized"].includes(mpReturnStatus) &&
-    mercadoPagoConnectionStatus
-) {
-    mercadoPagoConnectionStatus.textContent =
-        "Não foi possível concluir a conexão. Tente novamente.";
-}
+        if (
+            ["error", "invalid", "unauthorized"].includes(mpReturnStatus) &&
+            mercadoPagoConnectionStatus
+        ) {
+            mercadoPagoConnectionStatus.textContent =
+                "Não foi possível concluir a conexão. Tente novamente.";
+        }
+
+        // Discord
+        await loadDiscordConnectionStatus();
 
     } catch (error) {
         console.error("Erro ao carregar lojas do bot:", error);
@@ -1082,6 +1097,134 @@ if (
             '<option value="">Erro ao carregar lojas</option>';
     }
 }
+
+// ======================================
+// RETORNO DA AUTORIZAÇÃO DISCORD
+// ======================================
+
+async function handleDiscordReturn() {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("discord") !== "authorized") return;
+
+    const session = params.get("session");
+
+    if (!session) {
+        alert("Sessão do Discord não encontrada.");
+        return;
+    }
+
+    try {
+        const data = await apiRequest(
+            `/api/discord/guilds?session=${encodeURIComponent(session)}`
+        );
+
+        const guilds = data.guilds || [];
+
+        if (!guilds.length) {
+            alert("Nenhum servidor com permissão de gerenciamento foi encontrado.");
+            return;
+        }
+
+        const guildList = guilds
+            .map((guild, index) =>
+                `${index + 1}. ${guild.name}`
+            )
+            .join("\n");
+
+        const choice = prompt(
+            "Digite o número do servidor Discord que deseja conectar:\n\n" +
+            guildList
+        );
+
+        if (choice === null) return;
+
+        const selectedIndex = Number(choice) - 1;
+
+        if (
+            !Number.isInteger(selectedIndex) ||
+            selectedIndex < 0 ||
+            selectedIndex >= guilds.length
+        ) {
+            alert("Número de servidor inválido.");
+            return;
+        }
+
+        const selectedGuild = guilds[selectedIndex];
+
+        const result = await apiRequest("/api/discord/select", {
+            method: "POST",
+            body: JSON.stringify({
+                session,
+                guildId: selectedGuild.id
+            })
+        });
+
+        alert(result.message || "Servidor conectado com sucesso!");
+
+        window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+        );
+
+        await loadDiscordConnectionStatus();
+
+    } catch (error) {
+        console.error("Erro ao selecionar servidor Discord:", error);
+
+        alert(
+            error.message ||
+            "Não foi possível conectar o servidor Discord."
+        );
+    }
+}
+
+// ======================================
+// CONSULTAR STATUS DO DISCORD
+// ======================================
+
+async function loadDiscordConnectionStatus() {
+    const status = document.getElementById("discordConnectionStatus");
+
+    if (!status || !selectedBotStoreId) return;
+
+    try {
+        const data = await apiRequest("/api/stores");
+
+        const store = (data.stores || []).find(
+            item => item.id === selectedBotStoreId
+        );
+
+        if (store && store.discord_guild_id) {
+            status.textContent =
+                `Conectado ao servidor (${store.discord_guild_id})`;
+
+            status.style.color = "#43d69b";
+        } else {
+            status.textContent = "Não conectado";
+            status.style.color = "#f0b429";
+        }
+
+    } catch (error) {
+        console.error("Erro ao consultar conexão Discord:", error);
+    }
+}
+
+// ======================================
+// TROCAR LOJA SELECIONADA
+// ======================================
+
+document.getElementById("botStoreSelect")?.addEventListener(
+    "change",
+    async (event) => {
+        selectedBotStoreId = event.target.value;
+
+        await loadBotSettings();
+        await checkMercadoPagoStatus();
+        await loadDiscordConnectionStatus();
+    }
+);
 
 // ======================================
 // CONFIGURAÇÕES DO BOT
@@ -1630,6 +1773,7 @@ menuLinks.forEach(link => {
 
         if (pageName === "bot") {
             await loadBotStores();
+            await handleDiscordReturn();
         }
 
         if (pageName === "reports") {
