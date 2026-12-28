@@ -447,6 +447,7 @@ header button {
     font-weight: 500;
 }
 
+
 .subscription-status {
     display: flex;
     align-items: center;
@@ -469,15 +470,14 @@ header button {
     box-shadow: 0 0 10px rgba(255,180,92,.5);
 }
 
-.subscription-status.active,
-.subscription-status.paid {
+/* ASSINATURA ATIVA */
+.subscription-status.is-active {
     color: var(--green);
     background: rgba(67,214,155,.09);
     border-color: rgba(67,214,155,.2);
 }
 
-.subscription-status.active .subscription-status-dot,
-.subscription-status.paid .subscription-status-dot {
+.subscription-status.is-active .subscription-status-dot {
     background: var(--green);
     box-shadow: 0 0 10px rgba(67,214,155,.5);
 }
