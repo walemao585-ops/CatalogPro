@@ -1628,6 +1628,9 @@ menuLinks.forEach(link => {
         if (pageName === "admin") {
             await loadAdminData();
         }
+        if (pageName === "settings") {
+            await loadProfile();
+        }
     });
 });
 
