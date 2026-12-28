@@ -1,50 +1,17 @@
+
 const express = require("express");
 const router = express.Router();
 
 const pool = require("../database/connection");
 const authMiddleware = require("../middleware/authMiddleware");
 
-const TIMEZONE = "America/Sao_Paulo";
+// ======================================
+// VALIDAR ACESSO À LOJA
+// ======================================
 
-// Converte uma data para YYYY-MM-DD no horário de São Paulo.
-function getSaoPauloDate() {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: TIMEZONE,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    }).formatToParts(new Date());
-
-    const values = {};
-
-    for (const part of parts) {
-        values[part.type] = part.value;
-    }
-
-    return `${values.year}-${values.month}-${values.day}`;
-}
-
-function addDays(dateString, amount) {
-    const date = new Date(`${dateString}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + amount);
-    return date.toISOString().slice(0, 10);
-}
-
-function isValidDate(value) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return false;
-    }
-
-    const date = new Date(`${value}T00:00:00Z`);
-
-    return !Number.isNaN(date.getTime()) &&
-        date.toISOString().slice(0, 10) === value;
-}
-
-// Confere se a loja pertence ao usuário autenticado.
-async function getUserStore(storeId, userId) {
+async function validateStore(storeId, userId) {
     const result = await pool.query(
-        `SELECT id
+        `SELECT id, name
          FROM stores
          WHERE id = $1 AND user_id = $2`,
         [storeId, userId]
@@ -54,13 +21,50 @@ async function getUserStore(storeId, userId) {
 }
 
 // ======================================
-// RELATÓRIO FINANCEIRO
-// GET /api/reports?storeId=UUID&period=today
+// CALCULAR PERÍODO
+// ======================================
+
+function getDateRange(period, startDate, endDate) {
+    const today = new Date().toLocaleDateString("en-CA", {
+        timeZone: "America/Sao_Paulo"
+    });
+
+    if (period === "custom") {
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(startDate || "") ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(endDate || "")
+        ) {
+            throw new Error("Informe datas válidas.");
+        }
+
+        if (startDate > endDate) {
+            throw new Error("Data inicial inválida.");
+        }
+
+        return {
+            startDate,
+            endDate
+        };
+    }
+
+    const days = period === "7d" ? 7 : period === "30d" ? 30 : 1;
+
+    const start = new Date(`${today}T12:00:00Z`);
+    start.setUTCDate(start.getUTCDate() - (days - 1));
+
+    return {
+        startDate: start.toISOString().slice(0, 10),
+        endDate: today
+    };
+}
+
+// ======================================
+// BUSCAR RELATÓRIO
 // ======================================
 
 router.get("/", authMiddleware, async (req, res) => {
     try {
-        const { storeId, period = "today" } = req.query;
+        const { storeId, period = "today", startDate, endDate } = req.query;
 
         if (!storeId) {
             return res.status(400).json({
@@ -68,7 +72,13 @@ router.get("/", authMiddleware, async (req, res) => {
             });
         }
 
-        const store = await getUserStore(storeId, req.userId);
+        if (!["today", "7d", "30d", "custom"].includes(period)) {
+            return res.status(400).json({
+                error: "Período inválido."
+            });
+        }
+
+        const store = await validateStore(storeId, req.userId);
 
         if (!store) {
             return res.status(404).json({
@@ -76,206 +86,145 @@ router.get("/", authMiddleware, async (req, res) => {
             });
         }
 
-        const today = getSaoPauloDate();
+        const range = getDateRange(period, startDate, endDate);
 
-        let startDate;
-        let endDate = today;
+        const startTimestamp = `${range.startDate} 00:00:00`;
+        const endTimestamp = `${range.endDate} 23:59:59.999`;
 
-        if (period === "today") {
-            startDate = today;
-        } else if (period === "7d") {
-            startDate = addDays(today, -6);
-        } else if (period === "30d") {
-            startDate = addDays(today, -29);
-        } else if (period === "custom") {
-            startDate = req.query.startDate;
-            endDate = req.query.endDate;
+        // Vendas aprovadas
+        const salesResult = await pool.query(
+            `SELECT
+                id,
+                product_name,
+                price,
+                created_at
+             FROM orders
+             WHERE store_id = $1
+               AND status = 'approved'
+               AND created_at >=
+                   ($2::timestamp AT TIME ZONE 'America/Sao_Paulo')
+               AND created_at <=
+                   ($3::timestamp AT TIME ZONE 'America/Sao_Paulo')
+             ORDER BY created_at DESC`,
+            [storeId, startTimestamp, endTimestamp]
+        );
 
-            if (
-                !isValidDate(startDate || "") ||
-                !isValidDate(endDate || "") ||
-                startDate > endDate
-            ) {
-                return res.status(400).json({
-                    error: "Informe um período personalizado válido."
+        // Despesas
+        const expensesResult = await pool.query(
+            `SELECT
+                id,
+                description,
+                amount,
+                category,
+                created_at
+             FROM expenses
+             WHERE store_id = $1
+               AND created_at >=
+                   ($2::timestamp AT TIME ZONE 'America/Sao_Paulo')
+               AND created_at <=
+                   ($3::timestamp AT TIME ZONE 'America/Sao_Paulo')
+             ORDER BY created_at DESC`,
+            [storeId, startTimestamp, endTimestamp]
+        );
+
+        const sales = salesResult.rows;
+        const expenses = expensesResult.rows;
+
+        const income = sales.reduce(
+            (total, sale) => total + Number(sale.price),
+            0
+        );
+
+        const totalExpenses = expenses.reduce(
+            (total, expense) => total + Number(expense.amount),
+            0
+        );
+
+        const transactions = [
+            ...sales.map(sale => ({
+                type: "income",
+                description: sale.product_name,
+                category: "Venda",
+                amount: Number(sale.price),
+                created_at: sale.created_at
+            })),
+
+            ...expenses.map(expense => ({
+                type: "expense",
+                description: expense.description,
+                category: expense.category,
+                amount: Number(expense.amount),
+                created_at: expense.created_at
+            }))
+        ].sort(
+            (a, b) =>
+                new Date(b.created_at) - new Date(a.created_at)
+        );
+
+        // Agrupar movimentações por dia
+        const chartMap = new Map();
+
+        for (const transaction of transactions) {
+            const date = new Date(transaction.created_at)
+                .toLocaleDateString("en-CA", {
+                    timeZone: "America/Sao_Paulo"
+                });
+
+            if (!chartMap.has(date)) {
+                chartMap.set(date, {
+                    date,
+                    income: 0,
+                    expenses: 0
                 });
             }
-        } else {
-            return res.status(400).json({
-                error: "Período inválido."
-            });
+
+            const item = chartMap.get(date);
+
+            if (transaction.type === "income") {
+                item.income += transaction.amount;
+            } else {
+                item.expenses += transaction.amount;
+            }
         }
 
-        const params = [storeId, startDate, endDate];
+        const chart = [...chartMap.values()]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(item => ({
+                ...item,
+                date: item.date.slice(5).split("-").reverse().join("/")
+            }));
 
-        // Datas dos registros convertidas de UTC para São Paulo.
-        const orderDate = `
-            ((created_at AT TIME ZONE 'UTC')
-            AT TIME ZONE 'America/Sao_Paulo')::date
-        `;
-
-        const expenseDate = `
-            ((created_at AT TIME ZONE 'UTC')
-            AT TIME ZONE 'America/Sao_Paulo')::date
-        `;
-
-        // Indicadores financeiros.
-        const totalsResult = await pool.query(
-            `
-            SELECT
-                COALESCE((
-                    SELECT SUM(price)
-                    FROM orders
-                    WHERE store_id = $1
-                      AND LOWER(status) = 'approved'
-                      AND ${orderDate} BETWEEN $2::date AND $3::date
-                ), 0) AS income,
-
-                (
-                    SELECT COUNT(*)
-                    FROM orders
-                    WHERE store_id = $1
-                      AND LOWER(status) = 'approved'
-                      AND ${orderDate} BETWEEN $2::date AND $3::date
-                ) AS sales_count,
-
-                COALESCE((
-                    SELECT SUM(amount)
-                    FROM expenses
-                    WHERE store_id = $1
-                      AND ${expenseDate} BETWEEN $2::date AND $3::date
-                ), 0) AS expenses,
-
-                (
-                    SELECT COUNT(*)
-                    FROM expenses
-                    WHERE store_id = $1
-                      AND ${expenseDate} BETWEEN $2::date AND $3::date
-                ) AS expenses_count
-            `,
-            params
-        );
-
-        const totals = totalsResult.rows[0];
-
-        const income = Number(totals.income);
-        const expenses = Number(totals.expenses);
-
-        // Dados para o gráfico.
-        const chartResult = await pool.query(
-            `
-            WITH days AS (
-                SELECT generate_series(
-                    $2::date,
-                    $3::date,
-                    INTERVAL '1 day'
-                )::date AS day
-            ),
-            movements AS (
-                SELECT
-                    ${orderDate} AS day,
-                    SUM(price) AS income,
-                    0::numeric AS expenses
-                FROM orders
-                WHERE store_id = $1
-                  AND LOWER(status) = 'approved'
-                  AND ${orderDate} BETWEEN $2::date AND $3::date
-                GROUP BY ${orderDate}
-
-                UNION ALL
-
-                SELECT
-                    ${expenseDate} AS day,
-                    0::numeric AS income,
-                    SUM(amount) AS expenses
-                FROM expenses
-                WHERE store_id = $1
-                  AND ${expenseDate} BETWEEN $2::date AND $3::date
-                GROUP BY ${expenseDate}
-            )
-            SELECT
-                TO_CHAR(days.day, 'DD/MM') AS date,
-                COALESCE(SUM(movements.income), 0) AS income,
-                COALESCE(SUM(movements.expenses), 0) AS expenses
-            FROM days
-            LEFT JOIN movements ON movements.day = days.day
-            GROUP BY days.day
-            ORDER BY days.day
-            `,
-            params
-        );
-
-        // Histórico de entradas e saídas.
-        const transactionsResult = await pool.query(
-            `
-            SELECT *
-            FROM (
-                SELECT
-                    id::text AS id,
-                    product_name AS description,
-                    price AS amount,
-                    'income' AS type,
-                    'Venda' AS category,
-                    created_at
-                FROM orders
-                WHERE store_id = $1
-                  AND LOWER(status) = 'approved'
-                  AND ${orderDate} BETWEEN $2::date AND $3::date
-
-                UNION ALL
-
-                SELECT
-                    id::text AS id,
-                    description,
-                    amount,
-                    'expense' AS type,
-                    category,
-                    created_at
-                FROM expenses
-                WHERE store_id = $1
-                  AND ${expenseDate} BETWEEN $2::date AND $3::date
-            ) AS transactions
-            ORDER BY created_at DESC
-            LIMIT 100
-            `,
-            params
-        );
-
-        return res.json({
-            period: {
-                startDate,
-                endDate
+        res.json({
+            store: {
+                id: store.id,
+                name: store.name
             },
+
+            period: range,
+
             summary: {
                 income,
-                expenses,
-                balance: income - expenses,
-                salesCount: Number(totals.sales_count),
-                expensesCount: Number(totals.expenses_count)
+                expenses: totalExpenses,
+                balance: income - totalExpenses,
+                salesCount: sales.length,
+                expensesCount: expenses.length
             },
-            chart: chartResult.rows.map(item => ({
-                date: item.date,
-                income: Number(item.income),
-                expenses: Number(item.expenses)
-            })),
-            transactions: transactionsResult.rows.map(item => ({
-                ...item,
-                amount: Number(item.amount)
-            }))
+
+            chart,
+            transactions
         });
 
     } catch (error) {
         console.error("Erro ao gerar relatório:", error);
 
-        return res.status(500).json({
-            error: "Erro ao gerar relatório financeiro."
+        res.status(500).json({
+            error: error.message || "Erro ao gerar relatório."
         });
     }
 });
 
 // ======================================
 // REGISTRAR DESPESA
-// POST /api/reports/expenses
 // ======================================
 
 router.post("/expenses", authMiddleware, async (req, res) => {
@@ -287,43 +236,21 @@ router.post("/expenses", authMiddleware, async (req, res) => {
             category = "Geral"
         } = req.body;
 
-        if (!storeId) {
+        if (!storeId || !description || description.trim().length < 2) {
             return res.status(400).json({
-                error: "Selecione uma loja."
-            });
-        }
-
-        if (
-            typeof description !== "string" ||
-            description.trim().length < 2
-        ) {
-            return res.status(400).json({
-                error: "Informe uma descrição válida."
+                error: "Informe a loja e uma descrição válida."
             });
         }
 
         const numericAmount = Number(amount);
 
-        if (
-            !Number.isFinite(numericAmount) ||
-            numericAmount <= 0
-        ) {
+        if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
             return res.status(400).json({
-                error: "Informe um valor válido para a despesa."
+                error: "Informe um valor válido."
             });
         }
 
-        if (
-            typeof category !== "string" ||
-            category.trim().length === 0 ||
-            category.trim().length > 100
-        ) {
-            return res.status(400).json({
-                error: "Categoria inválida."
-            });
-        }
-
-        const store = await getUserStore(storeId, req.userId);
+        const store = await validateStore(storeId, req.userId);
 
         if (!store) {
             return res.status(404).json({
@@ -332,25 +259,19 @@ router.post("/expenses", authMiddleware, async (req, res) => {
         }
 
         const result = await pool.query(
-            `
-            INSERT INTO expenses (
-                store_id,
-                description,
-                amount,
-                category
-            )
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, store_id, description, amount, category, created_at
-            `,
+            `INSERT INTO expenses
+                (store_id, description, amount, category)
+             VALUES ($1, $2, $3, $4)
+             RETURNING id, description, amount, category, created_at`,
             [
                 storeId,
                 description.trim(),
                 numericAmount,
-                category.trim()
+                String(category).slice(0, 80)
             ]
         );
 
-        return res.status(201).json({
+        res.status(201).json({
             message: "Despesa registrada com sucesso!",
             expense: result.rows[0]
         });
@@ -358,7 +279,7 @@ router.post("/expenses", authMiddleware, async (req, res) => {
     } catch (error) {
         console.error("Erro ao registrar despesa:", error);
 
-        return res.status(500).json({
+        res.status(500).json({
             error: "Erro ao registrar despesa."
         });
     }
