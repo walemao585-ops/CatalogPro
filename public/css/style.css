@@ -3394,3 +3394,198 @@ tr:last-child td {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* ======================================
+   MODAL PREMIUM - GERENCIAR LOJA
+====================================== */
+
+#manageStoreModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background: rgba(5, 4, 15, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    animation: storeModalFade .2s ease;
+}
+
+#manageStoreModal[hidden] {
+    display: none !important;
+}
+
+.store-manage-modal {
+    width: 100%;
+    max-width: 510px;
+    padding: 30px;
+
+    background: linear-gradient(145deg, #19152b, #100e1d);
+    border: 1px solid rgba(151, 111, 255, .25);
+    border-radius: 20px;
+
+    box-shadow:
+        0 25px 80px rgba(0, 0, 0, .55),
+        0 0 40px rgba(123, 75, 255, .10);
+
+    animation: storeModalEnter .25s ease;
+}
+
+.store-manage-modal .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 28px;
+}
+
+.store-manage-modal .modal-header h2 {
+    color: #fff;
+    font-size: 25px;
+    margin: 9px 0 6px;
+}
+
+.store-manage-modal .modal-header p {
+    color: #9993ad;
+    font-size: 13px;
+    margin: 0;
+}
+
+.store-manage-modal .modal-close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px;
+    background: rgba(255,255,255,.05);
+    color: #aaa3bd;
+    font-size: 23px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.store-manage-modal .modal-close:hover {
+    background: rgba(255, 75, 100, .15);
+    color: #ff7188;
+}
+
+.store-manage-modal .form-group {
+    margin-bottom: 22px;
+}
+
+.store-manage-modal .form-group label {
+    display: block;
+    color: #d8d2e8;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.store-manage-modal .form-group input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 0 14px;
+
+    color: #fff;
+    background: #100e1c;
+    border: 1px solid #302944;
+    border-radius: 11px;
+    outline: none;
+
+    transition: .2s;
+}
+
+.store-manage-modal .form-group input:focus {
+    border-color: #9565ff;
+    box-shadow: 0 0 0 3px rgba(149, 101, 255, .13);
+}
+
+.store-public-address {
+    padding: 14px;
+    background: rgba(145, 105, 255, .08);
+    border: 1px solid rgba(145, 105, 255, .18);
+    border-radius: 11px;
+    color: #bba1ff;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.store-manage-modal .product-form-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.store-manage-modal .product-form-actions button {
+    min-height: 45px;
+    border-radius: 11px;
+    padding: 0 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.store-manage-modal #deleteStoreBtn {
+    color: #ff8193;
+    background: rgba(255, 75, 100, .08);
+    border: 1px solid rgba(255, 75, 100, .2);
+}
+
+.store-manage-modal #deleteStoreBtn:hover {
+    background: rgba(255, 75, 100, .16);
+}
+
+.store-manage-modal #saveStoreBtn {
+    color: #fff;
+    background: linear-gradient(135deg, #8855f7, #6635d6);
+    border: none;
+    box-shadow: 0 5px 18px rgba(112, 65, 225, .25);
+}
+
+.store-manage-modal #saveStoreBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(112, 65, 225, .35);
+}
+
+.store-manage-modal button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@keyframes storeModalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes storeModalEnter {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 520px) {
+    .store-manage-modal {
+        padding: 22px;
+    }
+
+    .store-manage-modal .product-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .store-manage-modal .product-form-actions button {
+        width: 100%;
+    }
+}
