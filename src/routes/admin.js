@@ -44,7 +44,7 @@ router.get("/dashboard", async (req, res) => {
                 (SELECT COUNT(*)::int
                  FROM subscriptions
                  WHERE status = 'pending'
-                ) AS pending_payments
+                ) AS pending_payments,
 
                 (SELECT COALESCE(SUM(amount), 0)
                  FROM subscription_payments
@@ -58,6 +58,10 @@ router.get("/dashboard", async (req, res) => {
                  WHERE status = 'approved'
                 ) AS total_revenue
         `);
+
+        // ======================================
+        // CLIENTES
+        // ======================================
 
         const clientsQuery = await pool.query(`
             SELECT
@@ -97,6 +101,10 @@ router.get("/dashboard", async (req, res) => {
 
             ORDER BY u.created_at DESC
         `);
+
+        // ======================================
+        // ATIVIDADES RECENTES
+        // ======================================
 
         const activityQuery = await pool.query(`
             SELECT *
