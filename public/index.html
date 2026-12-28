@@ -758,38 +758,89 @@
                 
 <!-- CONFIGURAÇÕES -->
 
+
 <section id="settingsPage" class="page" hidden>
+
     <header class="settings-header">
         <div>
-            <span>CATALOGPRO ACCOUNT</span>
-            <h1>Configurações</h1>
+            <span class="settings-eyebrow">CATALOGPRO / ACCOUNT</span>
+            <h1>Meu perfil</h1>
             <p>Gerencie as informações da sua conta.</p>
         </div>
     </header>
 
-    <div class="settings-account-card">
-        <div class="settings-card-heading">
-            <div class="settings-icon">👤</div>
-            <div>
-                <h2>Informações da conta</h2>
-                <p>Dados cadastrados na sua conta CatalogPro.</p>
+    <div class="settings-profile-card">
+
+        <div class="settings-profile-top">
+            <div class="settings-avatar-wrapper">
+                <div class="settings-avatar">
+                    <img id="settingsProfileImage"
+                         src=""
+                         alt="Foto de perfil"
+                         hidden>
+                    <span id="settingsAvatarLetter">C</span>
+                </div>
+
+                <label for="profileImageInput"
+                       class="settings-camera-button"
+                       title="Alterar foto">
+                    <span>📷</span>
+                </label>
+            </div>
+
+            <div class="settings-user-details">
+                <span class="settings-label">PERFIL DA CONTA</span>
+                <h2 id="settingsProfileName">Carregando...</h2>
+                <p id="settingsProfileEmail">Carregando...</p>
             </div>
         </div>
 
-        <div class="settings-info-item">
-            <span>Nome de usuário</span>
-            <strong id="settingsProfileName">Carregando...</strong>
+        <div class="settings-divider"></div>
+
+        <div class="settings-information">
+            <div class="settings-info-heading">
+                <div>
+                    <h3>Informações pessoais</h3>
+                    <p>Dados cadastrados no CatalogPro.</p>
+                </div>
+                <span class="settings-info-icon">👤</span>
+            </div>
+
+            <div class="settings-info-row">
+                <div class="settings-info-symbol">♙</div>
+                <div>
+                    <span>Nome de usuário</span>
+                    <strong id="settingsAccountName">Carregando...</strong>
+                </div>
+            </div>
+
+            <div class="settings-info-row">
+                <div class="settings-info-symbol">✉</div>
+                <div>
+                    <span>Endereço de e-mail</span>
+                    <strong id="settingsAccountEmail">Carregando...</strong>
+                </div>
+            </div>
         </div>
 
-        <div class="settings-info-item">
-            <span>E-mail</span>
-            <strong id="settingsProfileEmail">Carregando...</strong>
-        </div>
+        <input
+            type="file"
+            id="profileImageInput"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+        >
 
-        <button type="button" id="logoutAccountBtn" class="settings-logout-btn">
+        <p id="profileUploadMessage" class="settings-upload-message"></p>
+
+        <div class="settings-divider"></div>
+
+        <button type="button"
+                id="logoutAccountBtn"
+                class="settings-logout-btn">
             <span>↪</span>
             Sair da conta
         </button>
+
     </div>
 </section>
 
