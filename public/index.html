@@ -756,159 +756,208 @@
         </section>
 
                 <!-- ADMINISTRAÇÃO -->
-        <section id="adminPage" class="page admin-page" hidden>
+        
+<section id="adminPage" class="page admin-page" hidden>
 
-            <header class="admin-header">
+    <!-- CABEÇALHO -->
+    <header class="admin-header">
+        <div>
+            <span class="admin-eyebrow">CATALOGPRO CONTROL CENTER</span>
+            <h1>Administração</h1>
+            <p>Gerencie clientes, assinaturas e resultados da plataforma.</p>
+        </div>
+
+        <div class="admin-header-badge">
+            <span class="admin-live-dot"></span>
+            PAINEL DO PROPRIETÁRIO
+        </div>
+    </header>
+
+    <!-- INDICADORES -->
+    <section class="admin-overview">
+
+        <div class="admin-metric-card">
+            <div class="admin-metric-top">
+                <span>Clientes cadastrados</span>
+                <span class="admin-metric-icon purple">♙</span>
+            </div>
+            <h2 id="adminTotalClients">0</h2>
+            <small>Total de contas registradas</small>
+        </div>
+
+        <div class="admin-metric-card">
+            <div class="admin-metric-top">
+                <span>Usuários online</span>
+                <span class="admin-metric-icon green">●</span>
+            </div>
+            <h2 id="adminOnlineUsers">0</h2>
+            <small>Atividade nos últimos 5 minutos</small>
+        </div>
+
+        <div class="admin-metric-card">
+            <div class="admin-metric-top">
+                <span>Assinaturas ativas</span>
+                <span class="admin-metric-icon blue">✓</span>
+            </div>
+            <h2 id="adminActiveSubscriptions">0</h2>
+            <small>Planos em funcionamento</small>
+        </div>
+
+        <div class="admin-metric-card">
+            <div class="admin-metric-top">
+                <span>Pagamentos pendentes</span>
+                <span class="admin-metric-icon orange">◷</span>
+            </div>
+            <h2 id="adminPendingSubscriptions">0</h2>
+            <small>Aguardando confirmação</small>
+        </div>
+
+    </section>
+
+    <!-- FINANCEIRO -->
+    <section class="admin-panel admin-finance-panel">
+
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">DESEMPENHO FINANCEIRO</span>
+                <h2>Financeiro da plataforma</h2>
+                <p>Acompanhe os resultados das assinaturas.</p>
+            </div>
+            <span class="admin-section-icon">↗</span>
+        </div>
+
+        <div class="admin-finance-grid">
+
+            <div class="admin-finance-card">
+                <span>Receita deste mês</span>
+                <h2 id="adminMonthlyRevenue">R$ 0,00</h2>
+                <small>Pagamentos confirmados no mês</small>
+            </div>
+
+            <div class="admin-finance-card">
+                <span>Assinaturas vencidas</span>
+                <h2 id="adminExpiredSubscriptions">0</h2>
+                <small>Planos fora da validade</small>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- VENCIMENTOS -->
+    <section class="admin-panel">
+
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">ACOMPANHAMENTO</span>
+                <h2>Vencimentos próximos</h2>
+                <p>Clientes que precisam de atenção nos próximos 30 dias.</p>
+            </div>
+            <span class="admin-section-icon">◷</span>
+        </div>
+
+        <div id="adminExpiringList" class="admin-data-container">
+            <p>Carregando vencimentos...</p>
+        </div>
+
+    </section>
+
+    <!-- CLIENTES -->
+    <section class="admin-panel">
+
+        <div class="admin-section-heading admin-clients-heading">
+            <div>
+                <span class="admin-eyebrow">BASE DE CLIENTES</span>
+                <h2>Todos os clientes</h2>
+                <p>Consulte usuários, pagamentos e assinaturas.</p>
+            </div>
+
+            <div class="admin-client-count">
+                <span id="adminTotalClientsLabel">CLIENTES</span>
+            </div>
+        </div>
+
+        <!-- PESQUISA E FILTROS -->
+        <div class="admin-client-toolbar">
+
+            <div class="admin-search-wrapper">
+                <span>⌕</span>
+                <input
+                    type="search"
+                    id="adminClientSearch"
+                    placeholder="Pesquisar por nome ou e-mail..."
+                >
+            </div>
+
+            <select id="adminClientFilter" class="admin-client-filter">
+                <option value="all">Todos os clientes</option>
+                <option value="active">Assinaturas ativas</option>
+                <option value="pending">Pendentes</option>
+                <option value="expired">Vencidas</option>
+                <option value="none">Sem assinatura</option>
+            </select>
+
+        </div>
+
+        <!-- LISTA DE CLIENTES -->
+        <div id="adminClientsList" class="admin-data-container">
+            <p>Carregando clientes...</p>
+        </div>
+
+    </section>
+
+    <!-- DETALHES DO CLIENTE -->
+    <section id="adminClientDetails" class="admin-panel admin-client-details-panel" hidden>
+
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">INFORMAÇÕES DA CONTA</span>
+                <h2>Detalhes do cliente</h2>
+                <p>Dados da assinatura e histórico financeiro.</p>
+            </div>
+
+            <button type="button" id="adminCloseClientDetails" class="admin-close-details">
+                Fechar
+            </button>
+        </div>
+
+        <div id="adminClientDetailsContent">
+            <p>Selecione um cliente para consultar os detalhes.</p>
+        </div>
+
+        <div class="admin-payment-history">
+            <div class="admin-section-heading">
                 <div>
-                    <span class="admin-eyebrow">CATALOGPRO CONTROL CENTER</span>
-                    <h1>Administração</h1>
-                    <p>Gerencie clientes, assinaturas e resultados da plataforma.</p>
+                    <span class="admin-eyebrow">HISTÓRICO</span>
+                    <h3>Pagamentos do cliente</h3>
                 </div>
+            </div>
 
-                <div class="admin-header-badge">
-                    <span class="admin-live-dot"></span>
-                    PAINEL DO PROPRIETÁRIO
-                </div>
-            </header>
+            <div id="adminClientPaymentHistory" class="admin-data-container">
+                <p>Selecione um cliente para consultar os pagamentos.</p>
+            </div>
+        </div>
 
-            <!-- INDICADORES -->
-            <section class="admin-overview">
+    </section>
 
-                <div class="admin-metric-card">
-                    <div class="admin-metric-top">
-                        <span>Clientes cadastrados</span>
-                        <span class="admin-metric-icon purple">♙</span>
-                    </div>
-                    <h2 id="adminTotalClients">0</h2>
-                    <small>Total de contas registradas</small>
-                </div>
+    <!-- ATIVIDADES -->
+    <section class="admin-panel">
 
-                <div class="admin-metric-card">
-                    <div class="admin-metric-top">
-                        <span>Usuários online</span>
-                        <span class="admin-metric-icon green">●</span>
-                    </div>
-                    <h2 id="adminOnlineUsers">0</h2>
-                    <small>Atividade nos últimos 5 minutos</small>
-                </div>
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">MONITORAMENTO</span>
+                <h2>Atividades recentes</h2>
+                <p>Acompanhe os últimos acontecimentos da plataforma.</p>
+            </div>
+            <span class="admin-section-icon">⌁</span>
+        </div>
 
-                <div class="admin-metric-card">
-                    <div class="admin-metric-top">
-                        <span>Assinaturas ativas</span>
-                        <span class="admin-metric-icon blue">✓</span>
-                    </div>
-                    <h2 id="adminActiveSubscriptions">0</h2>
-                    <small>Planos em funcionamento</small>
-                </div>
+        <div id="adminRecentActivity" class="admin-data-container">
+            <p>Carregando atividades...</p>
+        </div>
 
-                <div class="admin-metric-card">
-                    <div class="admin-metric-top">
-                        <span>Pagamentos pendentes</span>
-                        <span class="admin-metric-icon orange">◷</span>
-                    </div>
-                    <h2 id="adminPendingSubscriptions">0</h2>
-                    <small>Aguardando confirmação</small>
-                </div>
+    </section>
 
-            </section>
-
-            <!-- FINANCEIRO -->
-            <section class="admin-panel admin-finance-panel">
-
-                <div class="admin-section-heading">
-                    <div>
-                        <span class="admin-eyebrow">DESEMPENHO FINANCEIRO</span>
-                        <h2>Financeiro da plataforma</h2>
-                        <p>Acompanhe os resultados das assinaturas.</p>
-                    </div>
-                    <span class="admin-section-icon">↗</span>
-                </div>
-
-                <div class="admin-finance-grid">
-
-                    <div class="admin-finance-card">
-                        <span>Receita deste mês</span>
-                        <h2 id="adminMonthlyRevenue">R$ 0,00</h2>
-                        <small>Pagamentos confirmados no mês</small>
-                    </div>
-
-                    <div class="admin-finance-card">
-                        <span>Assinaturas vencidas</span>
-                        <h2 id="adminExpiredSubscriptions">0</h2>
-                        <small>Planos fora da validade</small>
-                    </div>
-
-                </div>
-
-            </section>
-
-            <!-- VENCIMENTOS -->
-            <section class="admin-panel">
-
-                <div class="admin-section-heading">
-                    <div>
-                        <span class="admin-eyebrow">ACOMPANHAMENTO</span>
-                        <h2>Vencimentos próximos</h2>
-                        <p>Clientes que precisam de atenção nos próximos 30 dias.</p>
-                    </div>
-                    <span class="admin-section-icon">◷</span>
-                </div>
-
-                <div id="adminExpiringList" class="admin-data-container">
-                    <p>Carregando vencimentos...</p>
-                </div>
-
-            </section>
-
-            <!-- CLIENTES -->
-            <section class="admin-panel">
-
-                <div class="admin-section-heading admin-clients-heading">
-                    <div>
-                        <span class="admin-eyebrow">BASE DE CLIENTES</span>
-                        <h2>Todos os clientes</h2>
-                        <p>Consulte os usuários cadastrados na plataforma.</p>
-                    </div>
-
-                    <div class="admin-client-count">
-                        <span id="adminTotalClientsLabel">CLIENTES</span>
-                    </div>
-                </div>
-
-                <div class="admin-search-wrapper">
-                    <span>⌕</span>
-                    <input
-                        type="search"
-                        id="adminClientSearch"
-                        placeholder="Pesquisar por nome ou e-mail..."
-                    >
-                </div>
-
-                <div id="adminClientsList" class="admin-data-container">
-                    <p>Carregando clientes...</p>
-                </div>
-
-            </section>
-
-            <!-- ATIVIDADES -->
-            <section class="admin-panel">
-
-                <div class="admin-section-heading">
-                    <div>
-                        <span class="admin-eyebrow">MONITORAMENTO</span>
-                        <h2>Atividades recentes</h2>
-                        <p>Acompanhe os últimos acontecimentos da plataforma.</p>
-                    </div>
-                    <span class="admin-section-icon">⌁</span>
-                </div>
-
-                <div id="adminRecentActivity" class="admin-data-container">
-                    <p>Carregando atividades...</p>
-                </div>
-
-            </section>
-
-        </section>
+</section>
 
     </main>
 
