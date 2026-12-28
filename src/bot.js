@@ -64,6 +64,57 @@ async function getStore(guildId) {
 }
 
 // ==========================================
+// VERIFICAR ASSINATURA DO CATALOGPRO
+// ==========================================
+
+async function checkStoreSubscription(guildId) {
+    const result = await pool.query(
+        `SELECT
+            sub.status,
+            sub.expires_at
+         FROM stores s
+         LEFT JOIN subscriptions sub
+            ON sub.user_id = s.user_id
+         WHERE s.discord_guild_id = $1
+         LIMIT 1`,
+        [guildId]
+    );
+
+    if (!result.rows.length) {
+        return {
+            active: false,
+            reason: "store_not_found"
+        };
+    }
+
+    const subscription = result.rows[0];
+
+    if (
+        !subscription.status ||
+        subscription.status !== "active"
+    ) {
+        return {
+            active: false,
+            reason: "inactive"
+        };
+    }
+
+    if (
+        !subscription.expires_at ||
+        new Date(subscription.expires_at).getTime() <= Date.now()
+    ) {
+        return {
+            active: false,
+            reason: "expired"
+        };
+    }
+
+    return {
+        active: true
+    };
+}
+
+// ==========================================
 // PRODUTOS
 // ==========================================
 
@@ -1259,6 +1310,35 @@ async function showProductManager(interaction, edit = false) {
 
 client.on("interactionCreate", async interaction => {
     try {
+
+        // ==========================================
+        // BLOQUEIO DE ASSINATURA
+        // ==========================================
+
+        if (interaction.guildId) {
+            const subscription = await checkStoreSubscription(
+                interaction.guildId
+            );
+
+            if (!subscription.active) {
+                const message =
+                    "🔒 **CatalogPro bloqueado**\n\n" +
+                    "A assinatura desta loja não está ativa ou venceu.\n\n" +
+                    "Regularize a assinatura pelo painel do CatalogPro para liberar novamente o bot.";
+
+                if (interaction.deferred || interaction.replied) {
+                    return interaction.followUp({
+                        content: message,
+                        ephemeral: true
+                    });
+                }
+
+                return interaction.reply({
+                    content: message,
+                    ephemeral: true
+                });
+            }
+        }
         const isCustomerPurchase =
             interaction.isStringSelectMenu() &&
             interaction.customId === "buy_product_select";
