@@ -431,7 +431,7 @@ async function showProductManager(interaction) {
         .setColor("#5865F2")
         .setAuthor({ name: "CatalogPro • Gerenciamento" })
         .setTitle("📦 Gerenciar produtos")
-        .setDescription(description)
+        .setDescription(description.substring(0, 4000))
         .addFields({
             name: "Total de produtos",
             value: `${products.length}/25`,
@@ -554,14 +554,14 @@ async function showEditProductModal(interaction, productId) {
         .setCustomId("name")
         .setLabel("Nome do produto")
         .setStyle(TextInputStyle.Short)
-        .setValue(product.name)
+        .setValue(String(product.name).substring(0, 100))
         .setRequired(true);
 
     const description = new TextInputBuilder()
         .setCustomId("description")
         .setLabel("Descrição")
         .setStyle(TextInputStyle.Paragraph)
-        .setValue(product.description || "")
+        .setValue(String(product.description || "").substring(0, 4000))
         .setRequired(false);
 
     const price = new TextInputBuilder()
@@ -582,7 +582,7 @@ async function showEditProductModal(interaction, productId) {
         .setCustomId("download_url")
         .setLabel("Link de entrega")
         .setStyle(TextInputStyle.Short)
-        .setValue(product.download_url || "")
+        .setValue(String(product.download_url || "").substring(0, 4000))
         .setRequired(false);
 
     modal.addComponents(
@@ -612,9 +612,13 @@ async function showCatalogChannelSelector(interaction) {
 
     const products = await getProducts(interaction.guildId);
 
-    if (!products.length) {
+    const availableProducts = products.filter(product =>
+        product.active && Number(product.stock) > 0
+    );
+
+    if (!availableProducts.length) {
         return interaction.reply({
-            content: "Você ainda não cadastrou produtos nesta loja.",
+            content: "Você ainda não possui produtos ativos com estoque disponível para publicar.",
             ephemeral: true
         });
     }
@@ -638,6 +642,10 @@ async function showCatalogChannelSelector(interaction) {
     });
 }
 
+// ==========================================
+// PUBLICAR CATÁLOGO
+// ==========================================
+
 async function publishCatalog(interaction) {
     await interaction.deferReply({
         ephemeral: true
@@ -646,11 +654,16 @@ async function publishCatalog(interaction) {
     const store = await getStore(interaction.guildId);
 
     if (!store) {
-        return interaction.editReply("Nenhuma loja vinculada a este servidor.");
+        return interaction.editReply(
+            "Nenhuma loja vinculada a este servidor."
+        );
     }
 
     const channelId = interaction.values[0];
-    const channel = await interaction.guild.channels.fetch(channelId);
+
+    const channel = await interaction.guild.channels
+        .fetch(channelId)
+        .catch(() => null);
 
     if (!channel || channel.type !== ChannelType.GuildText) {
         return interaction.editReply("Canal inválido.");
@@ -673,90 +686,48 @@ async function publishCatalog(interaction) {
 
     const products = await getProducts(interaction.guildId);
 
-    if (!products.length) {
-        return interaction.editReply(
-            "Você ainda não cadastrou produtos nesta loja."
-        );
-    }
-
     const availableProducts = products.filter(product =>
         product.active && Number(product.stock) > 0
     );
 
-    const productDescription = products.map((product, index) => {
-        const stock = Number(product.stock) || 0;
-
-        const status = !product.active
-            ? "⚫ Inativo"
-            : stock > 0
-                ? "🟢 Disponível"
-                : "🟠 Esgotado";
-
-        const description = product.description
-            ? `\n${String(product.description).slice(0, 100)}`
-            : "";
-
-        return (
-            `**${index + 1}. ${product.name}**\n` +
-            `💰 ${formatPrice(product.price)}\n` +
-            `📦 Estoque: ${stock}\n` +
-            `${status}${description}`
-        );
-    }).join("\n\n");
-
-    const safeDescription = productDescription.length > 3800
-        ? productDescription.substring(0, 3750) +
-          "\n\n*Catálogo resumido devido ao limite do Discord.*"
-        : productDescription;
-
-    const embed = new EmbedBuilder()
-        .setColor("#7C3AED")
-        .setAuthor({
-            name: "CATALOGPRO • LOJA OFICIAL",
-            iconURL: client.user.displayAvatarURL()
-        })
-        .setTitle(`🛍️ ${store.name}`)
-        .setDescription(
-            safeDescription +
-            "\n\n━━━━━━━━━━━━━━━━━━━━\n" +
-            "**🛒 COMO COMPRAR**\n" +
-            "Selecione um produto no menu abaixo para iniciar seu pedido."
-        )
-        .addFields({
-            name: "📊 RESUMO",
-            value:
-                `Produtos cadastrados: **${products.length}**\n` +
-                `Disponíveis para compra: **${availableProducts.length}**`
-        })
-        .setFooter({
-            text: "CatalogPro • Catálogo de produtos"
-        })
-        .setTimestamp();
-
-    const components = [];
-
-    if (availableProducts.length > 0) {
-        const menu = new StringSelectMenuBuilder()
-            .setCustomId("buy_product_select")
-            .setPlaceholder("🛒 Escolha um produto para comprar")
-            .addOptions(
-                availableProducts.map(product => ({
-                    label: String(product.name).substring(0, 100),
-                    description:
-                        `${formatPrice(product.price)} | Estoque: ${product.stock}`
-                            .substring(0, 100),
-                    value: String(product.id)
-                }))
-            );
-
-        components.push(
-            new ActionRowBuilder().addComponents(menu)
+    if (!availableProducts.length) {
+        return interaction.editReply(
+            "Não existem produtos ativos com estoque disponível para compra."
         );
     }
 
+    // MENSAGEM PRINCIPAL DO CATÁLOGO
+    const embed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setDescription(
+            "**🛒 LOJA OFICIAL - CONFIRA NOSSOS PRODUTOS**\n\n" +
+            "Selecione abaixo o produto que deseja adquirir para abrir um atendimento privado de compra.\n\n" +
+            "⚡ *Entrega automática após o pagamento via Pix!*"
+        )
+        .setFooter({
+            text: `${store.name} • Loja oficial`
+        })
+        .setTimestamp();
+
+    // MENU DE PRODUTOS
+    const menu = new StringSelectMenuBuilder()
+        .setCustomId("buy_product_select")
+        .setPlaceholder("🛒 Escolha um produto para comprar")
+        .addOptions(
+            availableProducts.map(product => ({
+                label: String(product.name).substring(0, 100),
+                description:
+                    `${formatPrice(product.price)} | Estoque: ${product.stock}`
+                        .substring(0, 100),
+                value: String(product.id)
+            }))
+        );
+
+    const row = new ActionRowBuilder().addComponents(menu);
+
     await channel.send({
         embeds: [embed],
-        components,
+        components: [row],
         allowedMentions: {
             parse: []
         }
@@ -766,8 +737,7 @@ async function publishCatalog(interaction) {
         `✅ **Catálogo publicado com sucesso!**\n\n` +
         `🏪 Loja: ${store.name}\n` +
         `📍 Canal: ${channel}\n` +
-        `📦 Produtos cadastrados: ${products.length}\n` +
-        `🟢 Disponíveis: ${availableProducts.length}`
+        `📦 Produtos disponíveis: ${availableProducts.length}`
     );
 }
 
@@ -802,16 +772,15 @@ client.on("interactionCreate", async interaction => {
             interaction.isChannelSelectMenu() ||
             interaction.isModalSubmit();
 
-        // Proteção administrativa
+        // PROTEÇÃO ADMINISTRATIVA
         if (
             (interaction.isChatInputCommand() || isComponent) &&
             !isCustomerPurchase &&
             !isTicketAction &&
-            !isCatalogChannelSelection &&
             !isAdmin(interaction)
         ) {
             return interaction.reply({
-                content: "Você precisa ter permissão de Gerenciar Servidor para usar essa função.",
+                content: "Você precisa ter permissão de Gerenciar Servidor para usar esta função.",
                 ephemeral: true
             });
         }
@@ -967,7 +936,7 @@ client.on("interactionCreate", async interaction => {
                 const embed = new EmbedBuilder()
                     .setColor("#5865F2")
                     .setTitle("🛒 Pedidos da loja")
-                    .setDescription(description)
+                    .setDescription(description.substring(0, 4000))
                     .setFooter({
                         text: "CatalogPro • Últimos 10 pedidos"
                     })
@@ -1572,6 +1541,12 @@ client.on("guildDelete", async guild => {
 // ==========================================
 
 async function startBot() {
+    if (!process.env.DISCORD_BOT_TOKEN || !process.env.DISCORD_CLIENT_ID) {
+        throw new Error(
+            "DISCORD_BOT_TOKEN ou DISCORD_CLIENT_ID não configurado no .env"
+        );
+    }
+
     const commands = [
         new SlashCommandBuilder()
             .setName("painel")
