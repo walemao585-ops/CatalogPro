@@ -1885,3 +1885,214 @@ tr:last-child td {
         width: 100%;
     }
 }
+
+/* ==========================================
+   CATALOGPRO — CONFIGURAÇÕES
+========================================== */
+
+#settingsPage {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    animation: settingsFadeIn .35s ease;
+}
+
+#settingsPage[hidden] {
+    display: none !important;
+}
+
+#settingsPage .admin-header {
+    margin-bottom: 4px;
+}
+
+.settings-panel {
+    background: linear-gradient(145deg, #171522, #11101a);
+    border: 1px solid rgba(167, 139, 250, .15);
+    border-radius: 18px;
+    padding: 26px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .16);
+}
+
+.settings-panel .admin-section-heading {
+    margin-bottom: 24px;
+}
+
+.settings-profile-preview {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 20px;
+    margin-bottom: 25px;
+    border: 1px solid rgba(167, 139, 250, .13);
+    border-radius: 15px;
+    background: rgba(139, 92, 246, .055);
+}
+
+.settings-avatar {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8b5cf6, #5b21b6);
+    color: #fff;
+    font-size: 25px;
+    font-weight: 700;
+    box-shadow: 0 0 25px rgba(139, 92, 246, .2);
+}
+
+.settings-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.settings-profile-preview strong {
+    display: block;
+    color: #fff;
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.settings-profile-preview p {
+    color: #aaa4b8;
+    font-size: 13px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#settingsProfileForm {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.settings-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+#settingsPage .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+#settingsPage .form-group label {
+    color: #d8d2e5;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#settingsPage .form-group input {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    color: #fff;
+    background: #211e2d;
+    border: 1px solid rgba(167, 139, 250, .17);
+    border-radius: 10px;
+    outline: none;
+    transition: .2s ease;
+}
+
+#settingsPage .form-group input:focus {
+    border-color: #9b7aff;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
+}
+
+#settingsPage .form-group input[readonly] {
+    opacity: .65;
+    cursor: not-allowed;
+}
+
+#settingsPage .form-group small {
+    color: #928ba1;
+    font-size: 12px;
+}
+
+#saveSettingsProfileBtn {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 23px;
+    color: #fff;
+    font-weight: 700;
+    background: linear-gradient(135deg, #9b7aff, #7042d8);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .2s;
+}
+
+#saveSettingsProfileBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(139, 92, 246, .25);
+}
+
+#settingsProfileMessage {
+    font-size: 13px;
+    color: #b9a0ff;
+    margin: 0;
+}
+
+.settings-account-info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.settings-account-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 17px;
+    min-width: 0;
+    background: rgba(139, 92, 246, .055);
+    border: 1px solid rgba(167, 139, 250, .12);
+    border-radius: 12px;
+}
+
+.settings-account-info span {
+    color: #928ba1;
+    font-size: 12px;
+}
+
+.settings-account-info strong {
+    color: #eeeaf6;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+@keyframes settingsFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 700px) {
+    .settings-panel {
+        padding: 18px;
+    }
+
+    .settings-form-grid,
+    .settings-account-info {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-profile-preview {
+        padding: 15px;
+    }
+
+    #saveSettingsProfileBtn {
+        width: 100%;
+    }
+}
