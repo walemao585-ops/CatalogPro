@@ -72,9 +72,11 @@ router.post("/connect", authMiddleware, async (req, res) => {
             client_id: config.clientId,
             redirect_uri: config.redirectUri,
             response_type: "code",
-            scope: "identify guilds",
+            scope: "identify guilds bot applications.commands",
+            permissions: "116752",
+            integration_type: "0",
             state
-        });
+         });
 
         return res.json({
             authorizationUrl:
