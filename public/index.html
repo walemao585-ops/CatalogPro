@@ -1,3 +1,4 @@
+**Arquivo: `public/dashboard.html`**
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -18,6 +19,12 @@
             <a href="#" data-page="products">Produtos</a>
             <a href="#" data-page="reports">Relatórios</a>
             <a href="#" data-page="bot">Bot</a>
+
+            <!-- ADMINISTRAÇÃO: aparece somente para o administrador -->
+            <a href="#" data-page="admin" id="adminMenuLink" hidden>
+                Administração
+            </a>
+
             <a href="#" data-page="settings">Configurações</a>
         </nav>
 
@@ -253,7 +260,6 @@
 
             </section>
 
-            <!-- SELEÇÃO DA LOJA -->
             <section class="products-toolbar">
 
                 <div class="products-store-selector">
@@ -276,7 +282,6 @@
 
             </section>
 
-            <!-- INDICADORES -->
             <section class="products-stats">
 
                 <div class="card product-stat-card">
@@ -305,7 +310,6 @@
 
             </section>
 
-            <!-- LISTAGEM -->
             <section class="products-list-section">
 
                 <div class="products-list-heading">
@@ -462,341 +466,431 @@
 
         </div>
 
-<!-- PÁGINA DO BOT -->
-<section id="botPage" class="page" hidden>
+        <!-- PÁGINA DO BOT -->
+        <section id="botPage" class="page" hidden>
 
-    <header>
-        <div>
-            <h1>Configuração do Bot</h1>
-            <p>Configure seu bot de vendas e suas integrações.</p>
-        </div>
-    </header>
-
-    <!-- SELEÇÃO DA LOJA -->
-    <div class="card bot-store-selector">
-        <label for="botStoreSelect">Selecione sua loja</label>
-        <select id="botStoreSelect">
-            <option value="">Carregando lojas...</option>
-        </select>
-    </div>
-
-    <!-- DISCORD -->
-    <div class="content">
-        <div class="section-header">
-            <h2>Integração com Discord</h2>
-            <p>Conecte seu servidor Discord ao CatalogPro.</p>
-        </div>
-
-        <div class="card bot-integration-card">
-            <div class="bot-integration-info">
-                <div class="bot-integration-icon">💬</div>
+            <header>
                 <div>
-                    <h3>Bot do Discord</h3>
-                    <p id="discordConnectionStatus">Não conectado</p>
+                    <h1>Configuração do Bot</h1>
+                    <p>Configure seu bot de vendas e suas integrações.</p>
+                </div>
+            </header>
+
+            <div class="card bot-store-selector">
+                <label for="botStoreSelect">Selecione sua loja</label>
+                <select id="botStoreSelect">
+                    <option value="">Carregando lojas...</option>
+                </select>
+            </div>
+
+            <div class="content">
+                <div class="section-header">
+                    <h2>Integração com Discord</h2>
+                    <p>Conecte seu servidor Discord ao CatalogPro.</p>
+                </div>
+
+                <div class="card bot-integration-card">
+                    <div class="bot-integration-info">
+                        <div class="bot-integration-icon">💬</div>
+                        <div>
+                            <h3>Bot do Discord</h3>
+                            <p id="discordConnectionStatus">Não conectado</p>
+                        </div>
+                    </div>
+
+                    <button id="connectDiscordBtn">
+                        Conectar Discord
+                    </button>
                 </div>
             </div>
 
-            <button id="connectDiscordBtn">
-                Conectar Discord
-            </button>
-        </div>
-    </div>
+            <div class="content">
+                <div class="section-header">
+                    <h2>Configurações básicas</h2>
+                    <p>Configure as principais funções do seu bot.</p>
+                </div>
 
-    <!-- CONFIGURAÇÕES BÁSICAS -->
-    <div class="content">
-        <div class="section-header">
-            <h2>Configurações básicas</h2>
-            <p>Configure as principais funções do seu bot.</p>
-        </div>
+                <div class="card bot-settings-card">
 
-        <div class="card bot-settings-card">
+                    <div class="form-group">
+                        <label for="botTicketName">Nome dos tickets</label>
+                        <input type="text" id="botTicketName" placeholder="compra">
+                    </div>
 
-            <div class="form-group">
-                <label for="botTicketName">Nome dos tickets</label>
-                <input
-                    type="text"
-                    id="botTicketName"
-                    placeholder="compra"
-                >
+                    <div class="form-group">
+                        <label for="botWelcomeMessage">Mensagem de boas-vindas</label>
+                        <textarea id="botWelcomeMessage" rows="3" placeholder="Bem-vindo! Como podemos ajudar?"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="botSupportChannel">ID do canal de suporte</label>
+                        <input type="text" id="botSupportChannel" placeholder="Digite o ID do canal">
+                    </div>
+
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="botWelcomeMessage">Mensagem de boas-vindas</label>
-                <textarea
-                    id="botWelcomeMessage"
-                    rows="3"
-                    placeholder="Bem-vindo! Como podemos ajudar?"
-                ></textarea>
+            <div class="content">
+                <div class="section-header">
+                    <h2>Integração de pagamentos</h2>
+                    <p>Conecte sua conta do Mercado Pago para receber suas vendas.</p>
+                </div>
+
+                <div class="card bot-integration-card">
+                    <div class="bot-integration-info">
+                        <div class="bot-integration-icon">💳</div>
+                        <div>
+                            <h3>Mercado Pago</h3>
+                            <p id="mercadoPagoConnectionStatus">Não conectado</p>
+                        </div>
+                    </div>
+
+                    <button id="connectMercadoPagoBtn">
+                        Conectar Mercado Pago
+                    </button>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="botSupportChannel">ID do canal de suporte</label>
-                <input
-                    type="text"
-                    id="botSupportChannel"
-                    placeholder="Digite o ID do canal"
-                >
+            <div class="content">
+                <div class="section-header">
+                    <h2>Configurações avançadas</h2>
+                    <p>Opções adicionais para personalizar seu bot.</p>
+                </div>
+
+                <div class="card bot-settings-card">
+
+                    <div class="form-group">
+                        <label for="botLogChannel">ID do canal de registros</label>
+                        <input type="text" id="botLogChannel" placeholder="Digite o ID do canal">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="botAdminRole">ID do cargo de administrador</label>
+                        <input type="text" id="botAdminRole" placeholder="Digite o ID do cargo">
+                    </div>
+
+                </div>
             </div>
 
-        </div>
-    </div>
+            <div class="bot-save-area">
+                <button id="saveBotSettingsBtn">
+                    Salvar configurações
+                </button>
 
-    <!-- MERCADO PAGO -->
-    <div class="content">
-        <div class="section-header">
-            <h2>Integração de pagamentos</h2>
-            <p>Conecte sua conta do Mercado Pago para receber suas vendas.</p>
-        </div>
+                <p id="botSettingsMessage"></p>
+            </div>
 
-        <div class="card bot-integration-card">
-            <div class="bot-integration-info">
-                <div class="bot-integration-icon">💳</div>
+        </section>
+
+        <!-- RELATÓRIOS -->
+        <section id="reportsPage" class="page" hidden>
+
+            <header>
                 <div>
-                    <h3>Mercado Pago</h3>
-                    <p id="mercadoPagoConnectionStatus">Não conectado</p>
-                </div>
-            </div>
-
-            <button id="connectMercadoPagoBtn">
-                Conectar Mercado Pago
-            </button>
-        </div>
-    </div>
-
-    <!-- CONFIGURAÇÕES AVANÇADAS -->
-    <div class="content">
-        <div class="section-header">
-            <h2>Configurações avançadas</h2>
-            <p>Opções adicionais para personalizar seu bot.</p>
-        </div>
-
-        <div class="card bot-settings-card">
-
-            <div class="form-group">
-                <label for="botLogChannel">ID do canal de registros</label>
-                <input
-                    type="text"
-                    id="botLogChannel"
-                    placeholder="Digite o ID do canal"
-                >
-            </div>
-
-            <div class="form-group">
-                <label for="botAdminRole">ID do cargo de administrador</label>
-                <input
-                    type="text"
-                    id="botAdminRole"
-                    placeholder="Digite o ID do cargo"
-                >
-            </div>
-
-        </div>
-    </div>
-
-    <div class="bot-save-area">
-        <button id="saveBotSettingsBtn">
-            Salvar configurações
-        </button>
-
-        <p id="botSettingsMessage"></p>
-    </div>
-
-</section>
-
-
-<!-- RELATÓRIOS -->
-<section id="reportsPage" class="page" hidden>
-
-    <header>
-        <div>
-            <h1>Relatórios financeiros</h1>
-            <p>Acompanhe as entradas, saídas e resultados das suas lojas.</p>
-        </div>
-
-        <button id="exportReportBtn" class="new-product-button">
-            ↓ Exportar relatório
-        </button>
-    </header>
-
-    <!-- FILTROS -->
-    <section class="content reports-toolbar">
-
-        <div class="form-group">
-            <label for="reportStoreSelect">Loja</label>
-            <select id="reportStoreSelect">
-                <option value="">Selecione uma loja</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="reportPeriod">Período</label>
-            <select id="reportPeriod">
-                <option value="today">Hoje</option>
-                <option value="7d">Últimos 7 dias</option>
-                <option value="30d">Últimos 30 dias</option>
-                <option value="custom">Personalizado</option>
-            </select>
-        </div>
-
-        <div id="reportCustomDates" class="report-custom-dates" hidden>
-            <div class="form-group">
-                <label for="reportStartDate">Data inicial</label>
-                <input type="date" id="reportStartDate">
-            </div>
-
-            <div class="form-group">
-                <label for="reportEndDate">Data final</label>
-                <input type="date" id="reportEndDate">
-            </div>
-        </div>
-
-        <button id="filterReportBtn" class="new-store-button">
-            Aplicar filtros
-        </button>
-
-    </section>
-
-    <!-- INDICADORES FINANCEIROS -->
-    <section class="reports-stats">
-
-        <div class="card report-stat-card report-income">
-            <div class="report-stat-top">
-                <span>Entradas</span>
-                <span class="report-stat-icon">↗</span>
-            </div>
-
-            <h2 id="reportIncome">R$ 0,00</h2>
-            <small id="reportSalesCount">0 vendas aprovadas</small>
-        </div>
-
-        <div class="card report-stat-card report-expense">
-            <div class="report-stat-top">
-                <span>Saídas</span>
-                <span class="report-stat-icon">↘</span>
-            </div>
-
-            <h2 id="reportExpenses">R$ 0,00</h2>
-            <small id="reportExpensesCount">0 despesas registradas</small>
-        </div>
-
-        <div class="card report-stat-card report-balance">
-            <div class="report-stat-top">
-                <span>Resultado</span>
-                <span class="report-stat-icon">◈</span>
-            </div>
-
-            <h2 id="reportBalance">R$ 0,00</h2>
-            <small>Entradas menos saídas</small>
-        </div>
-
-    </section>
-
-    <!-- MOVIMENTAÇÃO FINANCEIRA -->
-    <section class="content reports-chart-section">
-
-        <div class="section-header">
-            <div>
-                <h2>Movimentação financeira</h2>
-                <p>Acompanhe a evolução das entradas e saídas.</p>
-            </div>
-
-            <span class="stores-label">FINANCEIRO</span>
-        </div>
-
-        <div id="reportChart" class="report-chart">
-            <div class="report-empty">
-                <span>📊</span>
-                <h3>Seu gráfico aparecerá aqui</h3>
-                <p>Selecione uma loja para visualizar as movimentações.</p>
-            </div>
-        </div>
-
-    </section>
-
-    <!-- DESPESAS -->
-    <section class="content reports-expenses-section">
-
-        <div class="section-header">
-            <div>
-                <h2>Registrar despesa</h2>
-                <p>Adicione gastos para acompanhar o resultado do seu negócio.</p>
-            </div>
-        </div>
-
-        <form id="reportExpenseForm">
-
-            <div class="report-expense-form-grid">
-
-                <div class="form-group">
-                    <label for="expenseDescription">Descrição</label>
-                    <input
-                        type="text"
-                        id="expenseDescription"
-                        placeholder="Ex: Compra de produtos"
-                        maxlength="255"
-                        required
-                    >
+                    <h1>Relatórios financeiros</h1>
+                    <p>Acompanhe as entradas, saídas e resultados das suas lojas.</p>
                 </div>
 
-                <div class="form-group">
-                    <label for="expenseAmount">Valor (R$)</label>
-                    <input
-                        type="number"
-                        id="expenseAmount"
-                        placeholder="0,00"
-                        min="0.01"
-                        step="0.01"
-                        required
-                    >
-                </div>
+                <button id="exportReportBtn" class="new-product-button">
+                    ↓ Exportar relatório
+                </button>
+            </header>
+
+            <section class="content reports-toolbar">
 
                 <div class="form-group">
-                    <label for="expenseCategory">Categoria</label>
-                    <select id="expenseCategory">
-                        <option value="Geral">Geral</option>
-                        <option value="Estoque">Estoque</option>
-                        <option value="Marketing">Marketing</option>
-                        <option value="Ferramentas">Ferramentas</option>
-                        <option value="Outros">Outros</option>
+                    <label for="reportStoreSelect">Loja</label>
+                    <select id="reportStoreSelect">
+                        <option value="">Selecione uma loja</option>
                     </select>
                 </div>
 
-            </div>
+                <div class="form-group">
+                    <label for="reportPeriod">Período</label>
+                    <select id="reportPeriod">
+                        <option value="today">Hoje</option>
+                        <option value="7d">Últimos 7 dias</option>
+                        <option value="30d">Últimos 30 dias</option>
+                        <option value="custom">Personalizado</option>
+                    </select>
+                </div>
 
-            <button type="submit" id="saveExpenseBtn" class="new-store-button">
-                + Registrar despesa
-            </button>
+                <div id="reportCustomDates" class="report-custom-dates" hidden>
+                    <div class="form-group">
+                        <label for="reportStartDate">Data inicial</label>
+                        <input type="date" id="reportStartDate">
+                    </div>
 
-            <p id="expenseFormMessage"></p>
+                    <div class="form-group">
+                        <label for="reportEndDate">Data final</label>
+                        <input type="date" id="reportEndDate">
+                    </div>
+                </div>
 
-        </form>
+                <button id="filterReportBtn" class="new-store-button">
+                    Aplicar filtros
+                </button>
 
-    </section>
+            </section>
 
-    <!-- HISTÓRICO -->
-    <section class="content reports-history-section">
+            <section class="reports-stats">
 
-        <div class="section-header">
-            <div>
-                <h2>Histórico financeiro</h2>
-                <p>Confira as últimas movimentações da sua loja.</p>
-            </div>
-        </div>
+                <div class="card report-stat-card report-income">
+                    <div class="report-stat-top">
+                        <span>Entradas</span>
+                        <span class="report-stat-icon">↗</span>
+                    </div>
 
-        <div id="reportTransactions" class="report-transactions">
+                    <h2 id="reportIncome">R$ 0,00</h2>
+                    <small id="reportSalesCount">0 vendas aprovadas</small>
+                </div>
 
-            <div class="report-empty">
-                <span>💰</span>
-                <h3>Nenhuma movimentação encontrada</h3>
-                <p>As vendas e despesas aparecerão aqui.</p>
-            </div>
+                <div class="card report-stat-card report-expense">
+                    <div class="report-stat-top">
+                        <span>Saídas</span>
+                        <span class="report-stat-icon">↘</span>
+                    </div>
 
-        </div>
+                    <h2 id="reportExpenses">R$ 0,00</h2>
+                    <small id="reportExpensesCount">0 despesas registradas</small>
+                </div>
 
-    </section>
+                <div class="card report-stat-card report-balance">
+                    <div class="report-stat-top">
+                        <span>Resultado</span>
+                        <span class="report-stat-icon">◈</span>
+                    </div>
 
-</section>
+                    <h2 id="reportBalance">R$ 0,00</h2>
+                    <small>Entradas menos saídas</small>
+                </div>
 
+            </section>
+
+            <section class="content reports-chart-section">
+
+                <div class="section-header">
+                    <div>
+                        <h2>Movimentação financeira</h2>
+                        <p>Acompanhe a evolução das entradas e saídas.</p>
+                    </div>
+
+                    <span class="stores-label">FINANCEIRO</span>
+                </div>
+
+                <div id="reportChart" class="report-chart">
+                    <div class="report-empty">
+                        <span>📊</span>
+                        <h3>Seu gráfico aparecerá aqui</h3>
+                        <p>Selecione uma loja para visualizar as movimentações.</p>
+                    </div>
+                </div>
+
+            </section>
+
+            <section class="content reports-expenses-section">
+
+                <div class="section-header">
+                    <div>
+                        <h2>Registrar despesa</h2>
+                        <p>Adicione gastos para acompanhar o resultado do seu negócio.</p>
+                    </div>
+                </div>
+
+                <form id="reportExpenseForm">
+
+                    <div class="report-expense-form-grid">
+
+                        <div class="form-group">
+                            <label for="expenseDescription">Descrição</label>
+                            <input type="text" id="expenseDescription" placeholder="Ex: Compra de produtos" maxlength="255" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expenseAmount">Valor (R$)</label>
+                            <input type="number" id="expenseAmount" placeholder="0,00" min="0.01" step="0.01" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="expenseCategory">Categoria</label>
+                            <select id="expenseCategory">
+                                <option value="Geral">Geral</option>
+                                <option value="Estoque">Estoque</option>
+                                <option value="Marketing">Marketing</option>
+                                <option value="Ferramentas">Ferramentas</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" id="saveExpenseBtn" class="new-store-button">
+                        + Registrar despesa
+                    </button>
+
+                    <p id="expenseFormMessage"></p>
+
+                </form>
+
+            </section>
+
+            <section class="content reports-history-section">
+
+                <div class="section-header">
+                    <div>
+                        <h2>Histórico financeiro</h2>
+                        <p>Confira as últimas movimentações da sua loja.</p>
+                    </div>
+                </div>
+
+                <div id="reportTransactions" class="report-transactions">
+
+                    <div class="report-empty">
+                        <span>💰</span>
+                        <h3>Nenhuma movimentação encontrada</h3>
+                        <p>As vendas e despesas aparecerão aqui.</p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </section>
+
+        <!-- ADMINISTRAÇÃO -->
+        <section id="adminPage" class="page" hidden>
+
+            <header>
+                <div>
+                    <h1>Painel administrativo</h1>
+                    <p>Controle geral da plataforma CatalogPro.</p>
+                </div>
+
+                <span class="stores-label">PROPRIETÁRIO</span>
+            </header>
+
+            <!-- INDICADORES -->
+            <section class="reports-stats">
+
+                <div class="card report-stat-card">
+                    <div class="report-stat-top">
+                        <span>Clientes cadastrados</span>
+                        <span class="report-stat-icon">👥</span>
+                    </div>
+                    <h2 id="adminTotalClients">0</h2>
+                    <small>Total de contas na plataforma</small>
+                </div>
+
+                <div class="card report-stat-card">
+                    <div class="report-stat-top">
+                        <span>Usuários online</span>
+                        <span class="report-stat-icon">🟢</span>
+                    </div>
+                    <h2 id="adminOnlineUsers">0</h2>
+                    <small>Atividade nos últimos 5 minutos</small>
+                </div>
+
+                <div class="card report-stat-card">
+                    <div class="report-stat-top">
+                        <span>Assinaturas ativas</span>
+                        <span class="report-stat-icon">✓</span>
+                    </div>
+                    <h2 id="adminActiveSubscriptions">0</h2>
+                    <small>Planos em funcionamento</small>
+                </div>
+
+                <div class="card report-stat-card">
+                    <div class="report-stat-top">
+                        <span>Assinaturas pendentes</span>
+                        <span class="report-stat-icon">⌛</span>
+                    </div>
+                    <h2 id="adminPendingSubscriptions">0</h2>
+                    <small>Aguardando confirmação</small>
+                </div>
+
+            </section>
+
+            <!-- VENCIMENTOS -->
+            <section class="content">
+                <div class="section-header">
+                    <div>
+                        <h2>Vencimentos próximos</h2>
+                        <p>Clientes com assinatura vencendo nos próximos 30 dias.</p>
+                    </div>
+                </div>
+
+                <div id="adminExpiringList">
+                    <p>Carregando vencimentos...</p>
+                </div>
+            </section>
+
+            <!-- CLIENTES -->
+            <section class="content">
+                <div class="section-header">
+                    <div>
+                        <h2>Todos os clientes</h2>
+                        <p>Consulte as contas cadastradas no CatalogPro.</p>
+                    </div>
+                </div>
+
+                <input
+                    type="search"
+                    id="adminClientSearch"
+                    placeholder="Pesquisar por nome ou e-mail..."
+                >
+
+                <div id="adminClientsList">
+                    <p>Carregando clientes...</p>
+                </div>
+            </section>
+
+            <!-- FINANCEIRO -->
+            <section class="content">
+                <div class="section-header">
+                    <div>
+                        <h2>Financeiro da plataforma</h2>
+                        <p>Resumo das assinaturas do CatalogPro.</p>
+                    </div>
+                </div>
+
+                <div class="reports-stats">
+
+                    <div class="card report-stat-card report-income">
+                        <div class="report-stat-top">
+                            <span>Receita do mês</span>
+                            <span class="report-stat-icon">↗</span>
+                        </div>
+                        <h2 id="adminMonthlyRevenue">R$ 0,00</h2>
+                        <small>Pagamentos confirmados no mês</small>
+                    </div>
+
+                    <div class="card report-stat-card">
+                        <div class="report-stat-top">
+                            <span>Assinaturas vencidas</span>
+                            <span class="report-stat-icon">⌛</span>
+                        </div>
+                        <h2 id="adminExpiredSubscriptions">0</h2>
+                        <small>Planos fora da validade</small>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ÚLTIMAS ATIVIDADES -->
+            <section class="content">
+                <div class="section-header">
+                    <div>
+                        <h2>Atividades recentes</h2>
+                        <p>Últimos registros e movimentações da plataforma.</p>
+                    </div>
+                </div>
+
+                <div id="adminRecentActivity">
+                    <p>Carregando atividades...</p>
+                </div>
+            </section>
+
+        </section>
 
         <!-- CONFIGURAÇÕES -->
         <section id="settingsPage" class="page" hidden>
@@ -927,7 +1021,7 @@
 
     </main>
 
-    <script src="js/app.js?v=20261227"></script>
+    <script src="js/app.js?v=20261228"></script>
 
 </body>
 </html>
