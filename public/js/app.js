@@ -3209,3 +3209,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     checkAdminAccess();
 });
+
+// ======================================
+// SAIR DA CONTA
+// ======================================
+
+const logoutAccountBtn = document.getElementById("logoutAccountBtn");
+
+if (logoutAccountBtn) {
+    logoutAccountBtn.addEventListener("click", () => {
+        const confirmar = confirm("Deseja realmente sair da sua conta?");
+
+        if (!confirmar) return;
+
+        localStorage.removeItem("catalogpro_token");
+        window.location.href = "/login.html";
+    });
+}
