@@ -1123,26 +1123,47 @@ document.getElementById("saveBotSettingsBtn")?.addEventListener(
 // DISCORD - CONECTAR
 // ======================================
 
-document.getElementById("connectDiscordBtn")?.addEventListener("click", () => {
-    const status = document.getElementById("discordConnectionStatus");
 
-    const inviteUrl =
-        "https://discord.com/oauth2/authorize?client_id=1585148973180788859&permissions=116752&integration_type=0&scope=bot+applications.commands";
+document.getElementById("connectDiscordBtn")?.addEventListener("click", async () => {
+    const status = document.getElementById("discordConnectionStatus");
 
     if (!selectedBotStoreId) {
         if (status) {
             status.textContent = "Selecione uma loja primeiro.";
+            status.style.color = "#f0b429";
         }
         return;
     }
 
-    window.open(inviteUrl, "_blank", "noopener,noreferrer");
+    try {
+        if (status) {
+            status.textContent = "Conectando ao Discord...";
+            status.style.color = "#a78bfa";
+        }
 
-    if (status) {
-        status.textContent = "Convite do CatalogPro aberto. Adicione o bot ao seu servidor!";
-        status.style.color = "#43d69b";
+        const data = await apiRequest("/api/discord/connect", {
+            method: "POST",
+            body: JSON.stringify({
+                storeId: selectedBotStoreId
+            })
+        });
+
+        if (!data.authorizationUrl) {
+            throw new Error(data.error || "URL de autorização não recebida.");
+        }
+
+        window.location.href = data.authorizationUrl;
+
+    } catch (error) {
+        console.error("Erro ao conectar Discord:", error);
+
+        if (status) {
+            status.textContent = error.message || "Não foi possível conectar ao Discord.";
+            status.style.color = "#ef4444";
+        }
     }
 });
+
 
 // ======================================
 // DISCORD - MODAL DE SELEÇÃO DE SERVIDOR
