@@ -244,7 +244,7 @@ router.post("/checkout", authMiddleware, async (req, res) => {
 
         const existing = await pool.query(
             `SELECT status, mp_payment_id, pix_qr_code,
-                    pix_qr_code_base64, pix_ticket_url
+                    pix_qr_code_base64, pix_ticket_url, expires_at
              FROM subscriptions
              WHERE user_id = $1`,
             [req.userId]
