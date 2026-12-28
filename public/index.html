@@ -757,93 +757,41 @@
 
                 
 <!-- CONFIGURAÇÕES -->
-<section id="settingsPage" class="page" hidden>
 
-    <header class="admin-header">
+<section id="settingsPage" class="page" hidden>
+    <header class="settings-header">
         <div>
-            <span class="admin-eyebrow">CATALOGPRO ACCOUNT</span>
+            <span>CATALOGPRO ACCOUNT</span>
             <h1>Configurações</h1>
             <p>Gerencie as informações da sua conta.</p>
         </div>
     </header>
 
-    <section class="admin-panel settings-panel">
-        <div class="admin-section-heading">
+    <div class="settings-account-card">
+        <div class="settings-card-heading">
+            <div class="settings-icon">👤</div>
             <div>
-                <span class="admin-eyebrow">PERFIL</span>
-                <h2>Meu perfil</h2>
-                <p>Consulte suas informações pessoais.</p>
-            </div>
-        </div>
-
-        <div class="settings-profile-preview">
-            <div class="settings-avatar">
-                <img id="settingsProfileImage" src="" alt="Foto do perfil" hidden>
-                <span id="settingsAvatarLetter">C</span>
-            </div>
-
-            <div>
-                <strong id="settingsProfileName">Carregando...</strong>
-                <p id="settingsProfileEmail">Carregando...</p>
-            </div>
-        </div>
-
-        <form id="settingsProfileForm">
-            <div class="settings-form-grid">
-                <div class="form-group">
-                    <label for="settingsName">Nome</label>
-                    <input id="settingsName" type="text" maxlength="100" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="settingsEmail">E-mail</label>
-                    <input id="settingsEmail" type="email" readonly>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="settingsImageInput">Foto de perfil</label>
-                <input
-                    id="settingsImageInput"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                >
-                <small>JPG, PNG ou WEBP. Máximo de 3 MB.</small>
-            </div>
-
-            <button type="submit" id="saveSettingsProfileBtn">
-                Salvar alterações
-            </button>
-
-            <p id="settingsProfileMessage" role="status"></p>
-        </form>
-    </section>
-
-    <section class="admin-panel settings-panel">
-        <div class="admin-section-heading">
-            <div>
-                <span class="admin-eyebrow">SUA CONTA</span>
                 <h2>Informações da conta</h2>
+                <p>Dados cadastrados na sua conta CatalogPro.</p>
             </div>
         </div>
 
-        <div class="settings-account-info">
-            <div>
-                <span>Nome</span>
-                <strong id="settingsAccountName">Carregando...</strong>
-            </div>
-
-            <div>
-                <span>E-mail</span>
-                <strong id="settingsAccountEmail">Carregando...</strong>
-            </div>
-
-            <div>
-                <span>Assinatura</span>
-                <strong id="settingsAccountSubscription">Consultando...</strong>
-            </div>
+        <div class="settings-info-item">
+            <span>Nome de usuário</span>
+            <strong id="settingsProfileName">Carregando...</strong>
         </div>
-    </section>
+
+        <div class="settings-info-item">
+            <span>E-mail</span>
+            <strong id="settingsProfileEmail">Carregando...</strong>
+        </div>
+
+        <button type="button" id="logoutAccountBtn" class="settings-logout-btn">
+            <span>↪</span>
+            Sair da conta
+        </button>
+    </div>
+</section>
 
 </section>
 
