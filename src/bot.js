@@ -1324,7 +1324,8 @@ client.on("interactionCreate", async interaction => {
                 const message =
                     "🔒 **CatalogPro bloqueado**\n\n" +
                     "A assinatura desta loja não está ativa ou venceu.\n\n" +
-                    "Regularize a assinatura pelo painel do CatalogPro para liberar novamente o bot.";
+                    "🌐 **Entre no site para ativar ou renovar o bot:**\n" +
+                    "https://catalogpro-production.up.railway.app/login.html";
 
                 if (interaction.deferred || interaction.replied) {
                     return interaction.followUp({
