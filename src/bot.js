@@ -1478,7 +1478,7 @@ client.on("interactionCreate", async interaction => {
                         ? "edit"
                         : "delete";
 
-                return interaction.editReply({
+                                return interaction.editReply({
                     content: action === "edit"
                         ? "✏️ Selecione o produto que deseja editar:"
                         : "🗑️ Selecione o produto que deseja excluir:",
@@ -1487,8 +1487,6 @@ client.on("interactionCreate", async interaction => {
                     ]
                 });
             }
-
-        }
 
             // CONFIRMAR EXCLUSÃO
             if (interaction.customId.startsWith("confirm_delete_")) {
