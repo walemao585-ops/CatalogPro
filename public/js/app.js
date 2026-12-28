@@ -2633,11 +2633,20 @@ exportReportBtn?.addEventListener("click", () => {
 // ADMINISTRAÇÃO CATALOGPRO
 // ======================================
 
+
+// ======================================
+// ADMINISTRAÇÃO CATALOGPRO
+// ======================================
+
 const adminMenuLink = document.getElementById("adminMenuLink");
 const adminClientSearch = document.getElementById("adminClientSearch");
 
 let adminClients = [];
 let adminAuthorized = false;
+
+// ======================================
+// FORMATAR DATA
+// ======================================
 
 function formatAdminDate(value) {
     if (!value) return "Não informado";
@@ -2656,10 +2665,21 @@ function formatAdminDate(value) {
     });
 }
 
+// ======================================
+// ATUALIZAR TEXTOS
+// ======================================
+
 function setAdminText(id, value) {
     const element = document.getElementById(id);
-    if (element) element.textContent = value;
+
+    if (element) {
+        element.textContent = value;
+    }
 }
+
+// ======================================
+// VERIFICAR ACESSO ADMINISTRATIVO
+// ======================================
 
 async function checkAdminAccess() {
     if (!adminMenuLink) return;
@@ -2670,6 +2690,51 @@ async function checkAdminAccess() {
         adminAuthorized = true;
         adminMenuLink.hidden = false;
 
+        renderAdminDashboard(data);
+
+    } catch (error) {
+        adminAuthorized = false;
+        adminMenuLink.hidden = true;
+
+        if (error.message !== "Acesso restrito ao administrador.") {
+            console.warn(
+                "Administração indisponível:",
+                error.message
+            );
+        }
+    }
+}
+
+// ======================================
+// CARREGAR DADOS ADMINISTRATIVOS
+// ======================================
+
+async function loadAdminData() {
+    if (!adminAuthorized) return;
+
+    const clientsList = document.getElementById("adminClientsList");
+
+    if (clientsList) {
+        clientsList.textContent = "Carregando clientes...";
+    }
+
+    try {
+        const data = await apiRequest("/api/admin/dashboard");
+
+        renderAdminDashboard(data);
+
+    } catch (error) {
+        console.error("Erro ao carregar administração:", error);
+
+        if (clientsList) {
+            clientsList.textContent = error.message;
+        }
+    }
+}
+
+// ======================================
+// RENDERIZAR CLIENTES
+// ======================================
 
 function renderAdminClients() {
     const container = document.getElementById("adminClientsList");
@@ -2681,8 +2746,8 @@ function renderAdminClients() {
     ).trim().toLowerCase();
 
     const filteredClients = adminClients.filter(client => {
-        const name = (client.name || "").toLowerCase();
-        const email = (client.email || "").toLowerCase();
+        const name = String(client.name || "").toLowerCase();
+        const email = String(client.email || "").toLowerCase();
 
         return name.includes(search) || email.includes(search);
     });
@@ -2724,6 +2789,7 @@ function renderAdminClients() {
 
         const details = document.createElement("div");
         details.className = "admin-client-details";
+
         details.append(subscription, expiry);
 
         item.append(info, details);
@@ -2731,43 +2797,70 @@ function renderAdminClients() {
     });
 }
 
-        renderAdminDashboard(data);
+// ======================================
+// RENDERIZAR VENCIMENTOS
+// ======================================
 
-    } catch (error) {
-        adminAuthorized = false;
-        adminMenuLink.hidden = true;
+function renderAdminExpiring() {
+    const container = document.getElementById("adminExpiringList");
 
-        // Usuários sem permissão não recebem acesso à aba.
-        if (error.message !== "Acesso restrito ao administrador.") {
-            console.warn("Administração indisponível:", error.message);
-        }
+    if (!container) return;
+
+    const now = Date.now();
+    const next30Days = now + (30 * 24 * 60 * 60 * 1000);
+
+    const expiring = adminClients.filter(client => {
+        if (client.subscription_status !== "active") return false;
+        if (!client.expires_at) return false;
+
+        const expiry = new Date(client.expires_at).getTime();
+
+        return expiry >= now && expiry <= next30Days;
+    });
+
+    container.innerHTML = "";
+
+    if (expiring.length === 0) {
+        container.textContent =
+            "Nenhuma assinatura vencendo nos próximos 30 dias.";
+
+        return;
     }
+
+    expiring.sort((a, b) =>
+        new Date(a.expires_at) - new Date(b.expires_at)
+    );
+
+    expiring.forEach(client => {
+        const item = document.createElement("article");
+        item.className = "card admin-expiring-card";
+
+        const name = document.createElement("strong");
+        name.textContent = client.name || client.email || "Cliente";
+
+        const date = document.createElement("p");
+        date.textContent =
+            `Vence em: ${formatAdminDate(client.expires_at)}`;
+
+        const days = document.createElement("p");
+        days.textContent =
+            `Dias restantes: ${client.days_remaining ?? "—"}`;
+
+        item.append(name, date, days);
+        container.appendChild(item);
+    });
 }
 
-async function loadAdminData() {
-    if (!adminAuthorized) return;
-
-    const clientsList = document.getElementById("adminClientsList");
-
-    if (clientsList) {
-        clientsList.textContent = "Carregando clientes...";
-    }
-
-    try {
-        const data = await apiRequest("/api/admin/dashboard");
-        renderAdminDashboard(data);
-
-    } catch (error) {
-        if (clientsList) {
-            clientsList.textContent = error.message;
-        }
-    }
-}
+// ======================================
+// RENDERIZAR PAINEL ADMINISTRATIVO
+// ======================================
 
 function renderAdminDashboard(data) {
     const stats = data.stats || {};
 
-    adminClients = data.clients || [];
+    adminClients = Array.isArray(data.clients)
+        ? data.clients
+        : [];
 
     setAdminText("adminTotalClients", stats.total_clients ?? 0);
     setAdminText("adminOnlineUsers", stats.online_users ?? 0);
@@ -2788,34 +2881,43 @@ function renderAdminDashboard(data) {
     renderAdminClients();
     renderAdminExpiring();
 
-    const activityContainer = document.getElementById("adminRecentActivity");
+    const activityContainer =
+        document.getElementById("adminRecentActivity");
 
-    if (activityContainer) {
-        activityContainer.innerHTML = "";
+    if (!activityContainer) return;
 
-        const activities = data.activities || [];
+    activityContainer.innerHTML = "";
 
-        if (activities.length === 0) {
-            activityContainer.textContent = "Nenhuma atividade registrada.";
-        } else {
-            activities.forEach(activity => {
-                const item = document.createElement("article");
-                item.className = "admin-activity-item";
+    const activities = Array.isArray(data.activities)
+        ? data.activities
+        : [];
 
-                const name = document.createElement("strong");
-                name.textContent = activity.name || activity.email || "Cliente";
+    if (activities.length === 0) {
+        activityContainer.textContent =
+            "Nenhuma atividade registrada.";
 
-                const description = document.createElement("p");
-                description.textContent = activity.description || "Atividade registrada";
-
-                const date = document.createElement("small");
-                date.textContent = formatAdminDate(activity.activity_date);
-
-                item.append(name, description, date);
-                activityContainer.appendChild(item);
-            });
-        }
+        return;
     }
+
+    activities.forEach(activity => {
+        const item = document.createElement("article");
+        item.className = "admin-activity-item";
+
+        const name = document.createElement("strong");
+        name.textContent =
+            activity.name || activity.email || "Cliente";
+
+        const description = document.createElement("p");
+        description.textContent =
+            activity.description || "Atividade registrada";
+
+        const date = document.createElement("small");
+        date.textContent =
+            formatAdminDate(activity.activity_date);
+
+        item.append(name, description, date);
+        activityContainer.appendChild(item);
+    });
 }
 
 function renderAdminExpiring() {
