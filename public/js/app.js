@@ -1537,6 +1537,7 @@ const pages = {
     dashboard: document.getElementById("dashboardPage"),
     stores: document.getElementById("storesPage"),
     products: document.getElementById("productsPage"),
+    reports: document.getElementById("reportsPage"),
     bot: document.getElementById("botPage"),
     settings: document.getElementById("settingsPage")
 };
