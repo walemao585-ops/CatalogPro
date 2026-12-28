@@ -253,7 +253,7 @@ if (profileImageInput) {
 
             updateProfileImages(
                 data.profileImage,
-                document.getElementById("settingsUserName")?.textContent || "Minha conta"
+                document.getElementById("settingsProfileName")?.textContent || "Minha conta"
             );
 
             if (message) {
