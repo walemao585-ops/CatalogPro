@@ -84,63 +84,132 @@ function productMenu(products, action) {
     return new ActionRowBuilder().addComponents(menu);
 }
 
+
 // ==========================================
-// TICKETS
+// TICKETS E CONFIGURAÇÕES DA LOJA
 // ==========================================
 
+async function getBotSettings(storeId) {
+    const result = await pool.query(
+        `SELECT ticket_name, welcome_message,
+                support_channel_id, log_channel_id, admin_role_id
+         FROM bot_settings
+         WHERE store_id = $1`,
+        [storeId]
+    );
+
+    return result.rows[0] || {
+        ticket_name: "compra",
+        welcome_message: "Bem-vindo! Como podemos ajudar?",
+        support_channel_id: null,
+        log_channel_id: null,
+        admin_role_id: null
+    };
+}
+
+function sanitizeChannelName(name) {
+    return String(name)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .substring(0, 70) || "compra";
+}
+
+async function sendChannelNotification(guild, channelId, content) {
+    if (!channelId) return;
+
+    try {
+        const channel = await guild.channels.fetch(channelId);
+
+        if (channel && channel.type === ChannelType.GuildText) {
+            await channel.send({
+                content,
+                allowedMentions: { parse: [] }
+            });
+        }
+    } catch (error) {
+        console.error("Erro ao enviar notificação:", error.message);
+    }
+}
+
 async function createTicket(guild, user, product, store) {
+    const settings = await getBotSettings(store.id);
+
+    const ticketPrefix = sanitizeChannelName(settings.ticket_name);
+    const ticketName = `${ticketPrefix}-${user.id}`;
+
     let channel = guild.channels.cache.find(channel =>
-        channel.name === `pedido-${user.id}` &&
+        channel.name === ticketName &&
         channel.type === ChannelType.GuildText
     );
 
-    // Cria o canal caso ainda não exista
     if (!channel) {
+        const permissionOverwrites = [
+            {
+                id: guild.roles.everyone.id,
+                deny: ["ViewChannel"]
+            },
+            {
+                id: user.id,
+                allow: [
+                    "ViewChannel",
+                    "SendMessages",
+                    "ReadMessageHistory",
+                    "AttachFiles",
+                    "EmbedLinks"
+                ]
+            },
+            {
+                id: guild.ownerId,
+                allow: [
+                    "ViewChannel",
+                    "SendMessages",
+                    "ReadMessageHistory"
+                ]
+            },
+            {
+                id: client.user.id,
+                allow: [
+                    "ViewChannel",
+                    "SendMessages",
+                    "ReadMessageHistory",
+                    "ManageChannels"
+                ]
+            }
+        ];
+
+        // Permissão do cargo de administrador configurado
+        if (
+            settings.admin_role_id &&
+            guild.roles.cache.has(settings.admin_role_id)
+        ) {
+            permissionOverwrites.push({
+                id: settings.admin_role_id,
+                allow: [
+                    "ViewChannel",
+                    "SendMessages",
+                    "ReadMessageHistory",
+                    "ManageChannels"
+                ]
+            });
+        }
+
         channel = await guild.channels.create({
-            name: `pedido-${user.id}`,
+            name: ticketName,
             type: ChannelType.GuildText,
             topic: `Pedido de ${user.username} | Loja: ${store.name}`,
-            permissionOverwrites: [
-                {
-                    id: guild.roles.everyone.id,
-                    deny: ["ViewChannel"]
-                },
-                {
-                    id: user.id,
-                    allow: [
-                        "ViewChannel",
-                        "SendMessages",
-                        "ReadMessageHistory",
-                        "AttachFiles",
-                        "EmbedLinks"
-                    ]
-                },
-                {
-                    id: guild.ownerId,
-                    allow: [
-                        "ViewChannel",
-                        "SendMessages",
-                        "ReadMessageHistory"
-                    ]
-                },
-                {
-                    id: client.user.id,
-                    allow: [
-                        "ViewChannel",
-                        "SendMessages",
-                        "ReadMessageHistory",
-                        "ManageChannels"
-                    ]
-                }
-            ]
+            permissionOverwrites
         });
     }
 
-    // Embed do pedido
     const embed = new EmbedBuilder()
         .setColor("#5865F2")
         .setTitle(`🛒 Pedido: ${product.name}`)
         .setDescription(
+            `${settings.welcome_message}\n\n` +
             `Olá ${user}, seu ticket foi iniciado!\n\n` +
             "Confira os detalhes do seu pedido abaixo.\n\n" +
             "Utilize os botões abaixo para escolher a forma de pagamento."
@@ -178,7 +247,6 @@ async function createTicket(guild, user, product, store) {
         })
         .setTimestamp();
 
-    // Botões do ticket
     const paymentRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("copy_pix_code")
@@ -199,11 +267,34 @@ async function createTicket(guild, user, product, store) {
             .setStyle(ButtonStyle.Danger)
     );
 
+    const adminMention = settings.admin_role_id &&
+        guild.roles.cache.has(settings.admin_role_id)
+        ? `<@&${settings.admin_role_id}> `
+        : "";
+
     await channel.send({
-        content: `${user}`,
+        content: `${user} ${adminMention}`,
         embeds: [embed],
-        components: [paymentRow]
+        components: [paymentRow],
+        allowedMentions: {
+            users: [user.id],
+            roles: settings.admin_role_id ? [settings.admin_role_id] : []
+        }
     });
+
+    // Avisar o canal de suporte configurado
+    await sendChannelNotification(
+        guild,
+        settings.support_channel_id,
+        `🛒 Novo atendimento: ${channel}\nCliente: ${user.username}\nProduto: ${product.name}`
+    );
+
+    // Registrar no canal de logs configurado
+    await sendChannelNotification(
+        guild,
+        settings.log_channel_id,
+        `📋 Novo ticket criado: ${channel.name}\nLoja: ${store.name}\nCliente: ${user.username}\nProduto: ${product.name}`
+    );
 
     return channel;
 }
