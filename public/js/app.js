@@ -1642,9 +1642,12 @@ function renderPixPayment(data) {
 // CONSULTAR ASSINATURA
 // ======================================
 
+
 async function loadSubscription() {
     const message = document.getElementById("subscriptionMessage");
     const button = document.getElementById("subscribeBtn");
+    const statusCard = document.querySelector(".subscription-status");
+    const statusLabel = document.getElementById("subscriptionStatusLabel");
 
     if (!message || !button) return;
 
@@ -1654,19 +1657,37 @@ async function loadSubscription() {
         const data = await apiRequest("/api/subscriptions/me");
 
         if (data.subscribed) {
+            // ASSINATURA ATIVA
+            if (statusCard) {
+                statusCard.classList.add("is-active");
+            }
+
+            if (statusLabel) {
+                statusLabel.textContent = "Assinatura ativa";
+            }
+
             message.textContent = "Sua assinatura está ativa!";
             message.style.color = "#36d399";
 
             button.textContent = "Assinatura ativa";
             button.disabled = true;
-            return;
+
+        } else {
+            // AGUARDANDO PAGAMENTO
+            if (statusCard) {
+                statusCard.classList.remove("is-active");
+            }
+
+            if (statusLabel) {
+                statusLabel.textContent = "Aguardando assinatura";
+            }
+
+            message.textContent = "Clique em Assinar CatalogPro para continuar.";
+            message.style.color = "";
+
+            button.textContent = "Assinar CatalogPro";
+            button.disabled = false;
         }
-
-        button.textContent = "Assinar CatalogPro";
-        button.disabled = false;
-
-        message.textContent = "Clique em Assinar CatalogPro para continuar.";
-        message.style.color = "";
 
     } catch (error) {
         console.error("Erro ao consultar assinatura:", error);
