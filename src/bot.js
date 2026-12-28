@@ -1732,7 +1732,7 @@ client.on("interactionCreate", async interaction => {
 
                     if (paymentStatus !== "approved") {
                         return interaction.editReply(
-                            `⏳ Pagamento ainda não aprovado.\nStatus atual: **${paymentStatus}**`
+                            `⏳ Pagamento ainda não aprovado.`
                         );
                     }
 
