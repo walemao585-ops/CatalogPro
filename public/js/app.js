@@ -407,8 +407,8 @@ async function loadDashboard() {
             manageButton.textContent = "Gerenciar loja";
 
             manageButton.addEventListener("click", () => {
-                window.location.href = `/store.html?id=${encodeURIComponent(store.id)}`;
-            });
+                openManageStoreModal(store);
+             });
 
             const copyButton = document.createElement("button");
             copyButton.className = "store-copy-button";
@@ -435,6 +435,94 @@ async function loadDashboard() {
         alert(error.message || "Erro ao carregar dashboard.");
     }
 }
+
+
+// ======================================
+// GERENCIAR LOJA
+// ======================================
+
+function openManageStoreModal(store) {
+    const modal = document.getElementById("manageStoreModal");
+    const idInput = document.getElementById("manageStoreId");
+    const nameInput = document.getElementById("manageStoreName");
+    const slugElement = document.getElementById("manageStoreSlug");
+    const message = document.getElementById("manageStoreMessage");
+
+    if (!modal || !idInput || !nameInput || !slugElement) {
+        alert("Não foi possível abrir o gerenciamento da loja.");
+        return;
+    }
+
+    idInput.value = store.id;
+    nameInput.value = store.name;
+    slugElement.textContent = store.slug;
+    message.textContent = "";
+
+    modal.hidden = false;
+}
+
+function closeManageStoreModal() {
+    const modal = document.getElementById("manageStoreModal");
+
+    if (modal) {
+        modal.hidden = true;
+    }
+}
+
+// Fechar modal
+document.getElementById("closeManageStoreModal")
+    ?.addEventListener("click", closeManageStoreModal);
+
+// Fechar clicando fora
+document.getElementById("manageStoreModal")
+    ?.addEventListener("click", event => {
+        if (event.target.id === "manageStoreModal") {
+            closeManageStoreModal();
+        }
+    });
+
+// Salvar alterações
+document.getElementById("manageStoreForm")
+    ?.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const id = document.getElementById("manageStoreId").value;
+        const name = document.getElementById("manageStoreName").value.trim();
+        const message = document.getElementById("manageStoreMessage");
+        const button = document.getElementById("saveStoreBtn");
+
+        if (name.length < 2) {
+            message.textContent = "O nome precisa ter pelo menos 2 caracteres.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Salvando...";
+
+        try {
+            const result = await apiRequest(`/api/stores/${encodeURIComponent(id)}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ name })
+            });
+
+            message.textContent = "Loja atualizada com sucesso!";
+
+            await loadDashboard();
+
+            setTimeout(() => {
+                closeManageStoreModal();
+            }, 700);
+
+        } catch (error) {
+            message.textContent = error.message || "Erro ao atualizar loja.";
+        } finally {
+            button.disabled = false;
+            button.textContent = "Salvar alterações";
+        }
+    });
 
 // ======================================
 // CRIAR LOJA
