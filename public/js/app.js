@@ -619,6 +619,7 @@ function formatPrice(price) {
 // RENDERIZAR PRODUTOS
 // ======================================
 
+
 function renderProducts() {
     if (!productsList) return;
 
@@ -645,7 +646,9 @@ function renderProducts() {
 
     if (products.length === 0) {
         renderProductsEmpty(
-            currentProducts.length === 0 ? "Nenhum produto cadastrado" : "Nenhum resultado encontrado",
+            currentProducts.length === 0
+                ? "Nenhum produto cadastrado"
+                : "Nenhum resultado encontrado",
             currentProducts.length === 0
                 ? "Clique em Novo produto para cadastrar seu primeiro item."
                 : "Tente pesquisar outro nome ou alterar o filtro."
@@ -657,22 +660,7 @@ function renderProducts() {
         const card = document.createElement("article");
         card.className = "product-card";
 
-        imageArea.className = "product-card-image";
-
-        if (product.image_url) {
-            const image = document.createElement("img");
-            image.src = product.image_url;
-            image.alt = product.name;
-
-            image.onerror = () => {
-                imageArea.innerHTML = "<span>📦</span>";
-            };
-
-            imageArea.appendChild(image);
-        } else {
-            imageArea.innerHTML = "<span>📦</span>";
-        }
-
+        const body = document.createElement("div");
         body.className = "product-card-body";
 
         const top = document.createElement("div");
@@ -689,7 +677,8 @@ function renderProducts() {
 
         const description = document.createElement("p");
         description.className = "product-card-description";
-        description.textContent = product.description || "Sem descrição cadastrada.";
+        description.textContent =
+            product.description || "Sem descrição cadastrada.";
 
         const price = document.createElement("div");
         price.className = "product-card-price";
@@ -729,8 +718,8 @@ function renderProducts() {
         actions.append(editButton, statusButton, deleteButton);
 
         body.append(top, title, description, price, stock, actions);
-        card.appendChild(body);
 
+        card.appendChild(body);
         productsList.appendChild(card);
     });
 }
@@ -880,7 +869,6 @@ async function toggleProductStatus(product) {
                 name: product.name,
                 description: product.description || "",
                 price: Number(product.price),
-                image_url: product.image_url || null,
                 download_url: product.download_url || null,
                 stock: Number(product.stock || 0),
                 active: newStatus
