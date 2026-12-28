@@ -2670,6 +2670,67 @@ async function checkAdminAccess() {
         adminAuthorized = true;
         adminMenuLink.hidden = false;
 
+
+function renderAdminClients() {
+    const container = document.getElementById("adminClientsList");
+
+    if (!container) return;
+
+    const search = (
+        adminClientSearch?.value || ""
+    ).trim().toLowerCase();
+
+    const filteredClients = adminClients.filter(client => {
+        const name = (client.name || "").toLowerCase();
+        const email = (client.email || "").toLowerCase();
+
+        return name.includes(search) || email.includes(search);
+    });
+
+    container.innerHTML = "";
+
+    if (filteredClients.length === 0) {
+        container.textContent = search
+            ? "Nenhum cliente encontrado."
+            : "Nenhum cliente cadastrado.";
+
+        return;
+    }
+
+    filteredClients.forEach(client => {
+        const item = document.createElement("article");
+        item.className = "admin-client-item";
+
+        const info = document.createElement("div");
+        info.className = "admin-client-info";
+
+        const name = document.createElement("strong");
+        name.textContent = client.name || "Cliente";
+
+        const email = document.createElement("span");
+        email.textContent = client.email || "E-mail não informado";
+
+        info.append(name, email);
+
+        const subscription = document.createElement("span");
+        subscription.className = "admin-client-status";
+        subscription.textContent =
+            client.subscription_status || "Sem assinatura";
+
+        const expiry = document.createElement("small");
+        expiry.textContent = client.expires_at
+            ? `Vencimento: ${formatAdminDate(client.expires_at)}`
+            : "Sem vencimento registrado";
+
+        const details = document.createElement("div");
+        details.className = "admin-client-details";
+        details.append(subscription, expiry);
+
+        item.append(info, details);
+        container.appendChild(item);
+    });
+}
+
         renderAdminDashboard(data);
 
     } catch (error) {
