@@ -9,6 +9,10 @@ const router = express.Router();
 
 const DISCORD_API = "https://discord.com/api/v10";
 
+// ======================================
+// FUNÇÕES AUXILIARES
+// ======================================
+
 function hash(value) {
     return crypto.createHash("sha256").update(value).digest("hex");
 }
@@ -40,6 +44,14 @@ function getDiscordConfig() {
         redirectUri: DISCORD_REDIRECT_URI,
         botToken: DISCORD_BOT_TOKEN
     };
+}
+
+function getFrontendUrl() {
+    if (!process.env.APP_URL) {
+        throw new Error("APP_URL não configurada.");
+    }
+
+    return process.env.APP_URL.replace(/\/$/, "");
 }
 
 // ======================================
@@ -108,9 +120,11 @@ router.post("/connect", authMiddleware, async (req, res) => {
 // ======================================
 
 router.get("/callback", async (req, res) => {
-    const frontendUrl = process.env.APP_URL;
+    let frontendUrl;
 
     try {
+        frontendUrl = getFrontendUrl();
+
         const { code, state, error } = req.query;
 
         if (error) {
@@ -126,6 +140,7 @@ router.get("/callback", async (req, res) => {
             return res.redirect(`${frontendUrl}/?discord=invalid`);
         }
 
+        // Validar e consumir o state OAuth.
         const stateResult = await pool.query(
             `DELETE FROM discord_oauth_states
              WHERE state_hash = $1
@@ -141,6 +156,7 @@ router.get("/callback", async (req, res) => {
         const { user_id, store_id } = stateResult.rows[0];
         const config = getDiscordConfig();
 
+        // Trocar o código OAuth pelo access token.
         const tokenResponse = await axios.post(
             `${DISCORD_API}/oauth2/token`,
             new URLSearchParams({
@@ -159,6 +175,28 @@ router.get("/callback", async (req, res) => {
 
         const accessToken = tokenResponse.data.access_token;
 
+        if (!accessToken) {
+            throw new Error("Discord não retornou access token.");
+        }
+
+        // Buscar os dados reais do usuário autenticado.
+        const userResponse = await axios.get(
+            `${DISCORD_API}/users/@me`,
+            {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`
+                }
+            }
+        );
+
+        const discordUserId = userResponse.data.id;
+        const discordUsername = userResponse.data.username;
+
+        if (!discordUserId || !discordUsername) {
+            throw new Error("Não foi possível identificar o usuário Discord.");
+        }
+
+        // Buscar os servidores do usuário.
         const guildResponse = await axios.get(
             `${DISCORD_API}/users/@me/guilds`,
             {
@@ -168,6 +206,7 @@ router.get("/callback", async (req, res) => {
             }
         );
 
+        // Manter apenas servidores que o usuário pode administrar.
         const manageableGuilds = guildResponse.data
             .filter(guild => {
                 const permissions = BigInt(guild.permissions || "0");
@@ -175,9 +214,11 @@ router.get("/callback", async (req, res) => {
                 const manageGuild = (permissions & 0x20n) === 0x20n;
                 const administrator = (permissions & 0x8n) === 0x8n;
 
-                return manageGuild ||
+                return (
+                    manageGuild ||
                     administrator ||
-                    guild.owner === true;
+                    guild.owner === true
+                );
             })
             .map(guild => ({
                 id: guild.id,
@@ -185,21 +226,36 @@ router.get("/callback", async (req, res) => {
                 icon: guild.icon
             }));
 
+        // Criar sessão temporária para a seleção do servidor.
         const session = createRandomToken();
 
         await pool.query(
             `INSERT INTO discord_oauth_sessions
-             (session_hash, user_id, store_id, discord_user_id,
-              discord_username, guilds, expires_at)
+             (
+                session_hash,
+                user_id,
+                store_id,
+                discord_user_id,
+                discord_username,
+                guilds,
+                expires_at
+             )
              VALUES ($1, $2, $3, $4, $5, $6, NOW() + INTERVAL '10 minutes')`,
             [
                 hash(session),
                 user_id,
                 store_id,
-                tokenResponse.data.user?.id || null,
-                tokenResponse.data.user?.username || null,
+                discordUserId,
+                discordUsername,
                 JSON.stringify(manageableGuilds)
             ]
+        );
+
+        console.log(
+            "Discord OAuth concluído:",
+            discordUsername,
+            "- Servidores disponíveis:",
+            manageableGuilds.length
         );
 
         return res.redirect(
@@ -212,12 +268,18 @@ router.get("/callback", async (req, res) => {
             error.response?.data || error.message
         );
 
-        return res.redirect(`${frontendUrl}/?discord=error`);
+        if (frontendUrl) {
+            return res.redirect(`${frontendUrl}/?discord=error`);
+        }
+
+        return res.status(500).send(
+            "Não foi possível concluir a autorização do Discord."
+        );
     }
 });
 
 // ======================================
-// LISTAR SERVIDORES
+// LISTAR SERVIDORES DISPONÍVEIS
 // ======================================
 
 router.get("/guilds", authMiddleware, async (req, res) => {
@@ -263,7 +325,7 @@ router.get("/guilds", authMiddleware, async (req, res) => {
 // ======================================
 
 router.post("/select", authMiddleware, async (req, res) => {
-    const client = await pool.connect();
+    let client;
     let transactionStarted = false;
 
     try {
@@ -281,9 +343,12 @@ router.post("/select", authMiddleware, async (req, res) => {
 
         const config = getDiscordConfig();
 
+        client = await pool.connect();
+
         await client.query("BEGIN");
         transactionStarted = true;
 
+        // Validar a sessão OAuth.
         const sessionResult = await client.query(
             `SELECT store_id, guilds
              FROM discord_oauth_sessions
@@ -318,6 +383,7 @@ router.post("/select", authMiddleware, async (req, res) => {
             });
         }
 
+        // Confirmar que a loja pertence ao usuário.
         const storeResult = await client.query(
             `SELECT id
              FROM stores
@@ -336,7 +402,7 @@ router.post("/select", authMiddleware, async (req, res) => {
             });
         }
 
-        // Impede vincular um servidor que pertence a outra loja.
+        // Impedir que o mesmo servidor seja vinculado a outra loja.
         const existingGuild = await client.query(
             `SELECT id
              FROM stores
@@ -354,7 +420,7 @@ router.post("/select", authMiddleware, async (req, res) => {
             });
         }
 
-        // Confirma que o bot realmente está instalado no servidor.
+        // Confirmar que o bot está instalado no servidor.
         const botCheck = await axios.get(
             `${DISCORD_API}/guilds/${guildId}`,
             {
@@ -373,6 +439,7 @@ router.post("/select", authMiddleware, async (req, res) => {
             });
         }
 
+        // Salvar o vínculo entre loja e servidor Discord.
         await client.query(
             `UPDATE stores
              SET discord_guild_id = $1
@@ -381,6 +448,7 @@ router.post("/select", authMiddleware, async (req, res) => {
             [guildId, oauthSession.store_id, req.userId]
         );
 
+        // Apagar a sessão temporária após o vínculo.
         await client.query(
             `DELETE FROM discord_oauth_sessions
              WHERE session_hash = $1`,
@@ -390,6 +458,12 @@ router.post("/select", authMiddleware, async (req, res) => {
         await client.query("COMMIT");
         transactionStarted = false;
 
+        console.log(
+            "Servidor Discord vinculado:",
+            selectedGuild.name,
+            guildId
+        );
+
         return res.json({
             success: true,
             message: `Servidor ${selectedGuild.name} conectado com sucesso!`,
@@ -397,8 +471,12 @@ router.post("/select", authMiddleware, async (req, res) => {
         });
 
     } catch (error) {
-        if (transactionStarted) {
-            await client.query("ROLLBACK");
+        if (client && transactionStarted) {
+            try {
+                await client.query("ROLLBACK");
+            } catch (rollbackError) {
+                console.error("Erro no rollback:", rollbackError.message);
+            }
         }
 
         console.error(
@@ -426,7 +504,9 @@ router.post("/select", authMiddleware, async (req, res) => {
         });
 
     } finally {
-        client.release();
+        if (client) {
+            client.release();
+        }
     }
 });
 
