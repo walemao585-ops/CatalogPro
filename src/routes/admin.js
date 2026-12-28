@@ -38,18 +38,22 @@ router.get("/dashboard", async (req, res) => {
                 (SELECT COUNT(*)::int
                  FROM subscriptions
                  WHERE status = 'active'
-                   AND expires_at IS NOT NULL
                    AND expires_at <= NOW()
                 ) AS expired_subscriptions,
 
-                (SELECT COALESCE(SUM(amount), 0)::numeric(12,2)
+                (SELECT COUNT(*)::int
+                 FROM subscription_payments
+                 WHERE status = 'pending'
+                ) AS pending_payments,
+
+                (SELECT COALESCE(SUM(amount), 0)
                  FROM subscription_payments
                  WHERE status = 'approved'
-                   AND paid_at >= date_trunc('month', NOW())
-                   AND paid_at < date_trunc('month', NOW()) + INTERVAL '1 month'
+                   AND paid_at >= DATE_TRUNC('month', NOW())
+                   AND paid_at < DATE_TRUNC('month', NOW()) + INTERVAL '1 month'
                 ) AS monthly_revenue,
 
-                (SELECT COALESCE(SUM(amount), 0)::numeric(12,2)
+                (SELECT COALESCE(SUM(amount), 0)
                  FROM subscription_payments
                  WHERE status = 'approved'
                 ) AS total_revenue
@@ -62,7 +66,6 @@ router.get("/dashboard", async (req, res) => {
                 u.email,
                 u.created_at AS registered_at,
                 u.last_seen_at,
-                (u.last_seen_at >= NOW() - INTERVAL '5 minutes') AS is_online,
 
                 s.plan,
                 s.price,
@@ -89,14 +92,8 @@ router.get("/dashboard", async (req, res) => {
                 END AS days_remaining
 
             FROM users u
-
-            LEFT JOIN LATERAL (
-                SELECT *
-                FROM subscriptions
-                WHERE user_id = u.id
-                ORDER BY created_at DESC
-                LIMIT 1
-            ) s ON TRUE
+            LEFT JOIN subscriptions s
+                ON s.user_id = u.id
 
             ORDER BY u.created_at DESC
         `);
@@ -105,26 +102,32 @@ router.get("/dashboard", async (req, res) => {
             SELECT *
             FROM (
                 SELECT
-                    'registration' AS event_type,
-                    u.name AS client_name,
-                    u.email AS client_email,
-                    'Novo cadastro no CatalogPro' AS description,
-                    u.created_at AS created_at
+                    'registration' AS type,
+                    u.name,
+                    u.email,
+                    'Novo cliente cadastrado' AS description,
+                    u.created_at AS activity_date
                 FROM users u
 
                 UNION ALL
 
                 SELECT
-                    a.event_type,
-                    u.name AS client_name,
-                    u.email AS client_email,
-                    a.description,
-                    a.created_at
-                FROM admin_activity_logs a
-                LEFT JOIN users u ON u.id = a.user_id
-            ) activity
+                    'payment' AS type,
+                    u.name,
+                    u.email,
+                    CASE
+                        WHEN p.status = 'approved'
+                            THEN 'Pagamento confirmado'
+                        WHEN p.status = 'pending'
+                            THEN 'Pagamento pendente'
+                        ELSE 'Pagamento: ' || p.status
+                    END AS description,
+                    COALESCE(p.paid_at, p.created_at) AS activity_date
+                FROM subscription_payments p
+                JOIN users u ON u.id = p.user_id
+            ) AS activities
 
-            ORDER BY created_at DESC
+            ORDER BY activity_date DESC
             LIMIT 20
         `);
 
@@ -132,7 +135,7 @@ router.get("/dashboard", async (req, res) => {
             success: true,
             stats: statsQuery.rows[0],
             clients: clientsQuery.rows,
-            recent_activity: activityQuery.rows
+            activities: activityQuery.rows
         });
 
     } catch (error) {
@@ -145,12 +148,12 @@ router.get("/dashboard", async (req, res) => {
 });
 
 // ======================================
-// DETALHES DE UM CLIENTE
+// DETALHES DO CLIENTE
 // ======================================
 
 router.get("/clients/:id", async (req, res) => {
     try {
-        const result = await pool.query(`
+        const clientQuery = await pool.query(`
             SELECT
                 u.id,
                 u.name,
@@ -162,29 +165,22 @@ router.get("/clients/:id", async (req, res) => {
                 s.price,
                 s.status AS subscription_status,
                 s.started_at,
-                s.expires_at,
-                s.mp_payment_id
+                s.expires_at
 
             FROM users u
-
-            LEFT JOIN LATERAL (
-                SELECT *
-                FROM subscriptions
-                WHERE user_id = u.id
-                ORDER BY created_at DESC
-                LIMIT 1
-            ) s ON TRUE
+            LEFT JOIN subscriptions s
+                ON s.user_id = u.id
 
             WHERE u.id = $1
         `, [req.params.id]);
 
-        if (result.rows.length === 0) {
+        if (clientQuery.rows.length === 0) {
             return res.status(404).json({
                 error: "Cliente não encontrado."
             });
         }
 
-        const payments = await pool.query(`
+        const paymentsQuery = await pool.query(`
             SELECT
                 mp_payment_id,
                 amount,
@@ -197,19 +193,10 @@ router.get("/clients/:id", async (req, res) => {
             ORDER BY created_at DESC
         `, [req.params.id]);
 
-        const activities = await pool.query(`
-            SELECT event_type, description, created_at
-            FROM admin_activity_logs
-            WHERE user_id = $1
-            ORDER BY created_at DESC
-            LIMIT 30
-        `, [req.params.id]);
-
         return res.json({
             success: true,
-            client: result.rows[0],
-            payments: payments.rows,
-            activities: activities.rows
+            client: clientQuery.rows[0],
+            payments: paymentsQuery.rows
         });
 
     } catch (error) {
