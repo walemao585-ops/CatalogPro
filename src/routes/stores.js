@@ -69,10 +69,16 @@ router.post("/", authMiddleware, async (req, res) => {
 // LISTAR LOJAS DO USUÁRIO
 // ======================================
 
+
 router.get("/", authMiddleware, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT id, name, slug, created_at
+            `SELECT
+                id,
+                name,
+                slug,
+                discord_guild_id,
+                created_at
              FROM stores
              WHERE user_id = $1
              ORDER BY created_at DESC`,
@@ -146,6 +152,54 @@ router.put("/:id", authMiddleware, async (req, res) => {
 
         return res.status(500).json({
             error: "Erro interno ao atualizar loja."
+        });
+    }
+});
+
+
+// ======================================
+// VINCULAR SERVIDOR DISCORD À LOJA
+// ======================================
+
+router.put("/:id/discord", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { discord_guild_id } = req.body;
+
+        if (
+            typeof discord_guild_id !== "string" ||
+            !/^\d{17,20}$/.test(discord_guild_id)
+        ) {
+            return res.status(400).json({
+                error: "ID de servidor Discord inválido."
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE stores
+             SET discord_guild_id = $1
+             WHERE id = $2
+             AND user_id = $3
+             RETURNING id, name, discord_guild_id`,
+            [discord_guild_id, id, req.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Loja não encontrada."
+            });
+        }
+
+        return res.json({
+            message: "Servidor Discord vinculado com sucesso!",
+            store: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("Erro ao vincular Discord:", error);
+
+        return res.status(500).json({
+            error: "Erro ao vincular servidor Discord."
         });
     }
 });
