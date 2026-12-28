@@ -18,6 +18,7 @@
             <a href="#" data-page="products">Produtos</a>
             <a href="#" data-page="bot">Bot</a>
             <a href="#" data-page="settings">Configurações</a>
+            <a href="#" data-page="reports">Relatórios</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -602,6 +603,201 @@
     </div>
 
 </section>
+
+
+<!-- RELATÓRIOS -->
+<section id="reportsPage" class="page" hidden>
+
+    <header>
+        <div>
+            <h1>Relatórios financeiros</h1>
+            <p>Acompanhe as entradas, saídas e resultados das suas lojas.</p>
+        </div>
+
+        <button id="exportReportBtn" class="new-product-button">
+            ↓ Exportar relatório
+        </button>
+    </header>
+
+    <!-- FILTROS -->
+    <section class="content reports-toolbar">
+
+        <div class="form-group">
+            <label for="reportStoreSelect">Loja</label>
+            <select id="reportStoreSelect">
+                <option value="">Selecione uma loja</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="reportPeriod">Período</label>
+            <select id="reportPeriod">
+                <option value="today">Hoje</option>
+                <option value="7d">Últimos 7 dias</option>
+                <option value="30d">Últimos 30 dias</option>
+                <option value="custom">Personalizado</option>
+            </select>
+        </div>
+
+        <div id="reportCustomDates" class="report-custom-dates" hidden>
+            <div class="form-group">
+                <label for="reportStartDate">Data inicial</label>
+                <input type="date" id="reportStartDate">
+            </div>
+
+            <div class="form-group">
+                <label for="reportEndDate">Data final</label>
+                <input type="date" id="reportEndDate">
+            </div>
+        </div>
+
+        <button id="filterReportBtn" class="new-store-button">
+            Aplicar filtros
+        </button>
+
+    </section>
+
+    <!-- INDICADORES FINANCEIROS -->
+    <section class="reports-stats">
+
+        <div class="card report-stat-card report-income">
+            <div class="report-stat-top">
+                <span>Entradas</span>
+                <span class="report-stat-icon">↗</span>
+            </div>
+
+            <h2 id="reportIncome">R$ 0,00</h2>
+            <small id="reportSalesCount">0 vendas aprovadas</small>
+        </div>
+
+        <div class="card report-stat-card report-expense">
+            <div class="report-stat-top">
+                <span>Saídas</span>
+                <span class="report-stat-icon">↘</span>
+            </div>
+
+            <h2 id="reportExpenses">R$ 0,00</h2>
+            <small id="reportExpensesCount">0 despesas registradas</small>
+        </div>
+
+        <div class="card report-stat-card report-balance">
+            <div class="report-stat-top">
+                <span>Resultado</span>
+                <span class="report-stat-icon">◈</span>
+            </div>
+
+            <h2 id="reportBalance">R$ 0,00</h2>
+            <small>Entradas menos saídas</small>
+        </div>
+
+    </section>
+
+    <!-- MOVIMENTAÇÃO FINANCEIRA -->
+    <section class="content reports-chart-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Movimentação financeira</h2>
+                <p>Acompanhe a evolução das entradas e saídas.</p>
+            </div>
+
+            <span class="stores-label">FINANCEIRO</span>
+        </div>
+
+        <div id="reportChart" class="report-chart">
+            <div class="report-empty">
+                <span>📊</span>
+                <h3>Seu gráfico aparecerá aqui</h3>
+                <p>Selecione uma loja para visualizar as movimentações.</p>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- DESPESAS -->
+    <section class="content reports-expenses-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Registrar despesa</h2>
+                <p>Adicione gastos para acompanhar o resultado do seu negócio.</p>
+            </div>
+        </div>
+
+        <form id="reportExpenseForm">
+
+            <div class="report-expense-form-grid">
+
+                <div class="form-group">
+                    <label for="expenseDescription">Descrição</label>
+                    <input
+                        type="text"
+                        id="expenseDescription"
+                        placeholder="Ex: Compra de produtos"
+                        maxlength="255"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseAmount">Valor (R$)</label>
+                    <input
+                        type="number"
+                        id="expenseAmount"
+                        placeholder="0,00"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseCategory">Categoria</label>
+                    <select id="expenseCategory">
+                        <option value="Geral">Geral</option>
+                        <option value="Estoque">Estoque</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Ferramentas">Ferramentas</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit" id="saveExpenseBtn" class="new-store-button">
+                + Registrar despesa
+            </button>
+
+            <p id="expenseFormMessage"></p>
+
+        </form>
+
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section class="content reports-history-section">
+
+        <div class="section-header">
+            <div>
+                <h2>Histórico financeiro</h2>
+                <p>Confira as últimas movimentações da sua loja.</p>
+            </div>
+        </div>
+
+        <div id="reportTransactions" class="report-transactions">
+
+            <div class="report-empty">
+                <span>💰</span>
+                <h3>Nenhuma movimentação encontrada</h3>
+                <p>As vendas e despesas aparecerão aqui.</p>
+            </div>
+
+        </div>
+
+    </section>
+
+</section>
+
 
         <!-- CONFIGURAÇÕES -->
         <section id="settingsPage" class="page" hidden>
