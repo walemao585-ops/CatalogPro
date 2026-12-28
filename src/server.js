@@ -43,6 +43,7 @@ const adminRoutes = require("./routes/admin");
 const discordRoutes = require("./routes/discord");
 const paymentRoutes = require("./routes/payments");
 const botSettingsRoutes = require("./routes/botSettings");
+const reportRoutes = require("./routes/reports");
 require("./bot");
 
 // ROTAS DA API
@@ -56,6 +57,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/discord", discordRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/bot-settings", botSettingsRoutes);
+app.use("/api/reports", reportRoutes);
 
 // TESTE DO ENDPOINT DO WEBHOOK
 app.get("/api/subscriptions/webhook", (req, res) => {
