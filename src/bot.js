@@ -1049,6 +1049,179 @@ async function publishCatalog(interaction) {
 // INTERAÇÕES DO DISCORD
 // ==========================================
 
+
+async function showMainPanel(interaction, edit = false) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        const response = {
+            content: "Nenhuma loja está vinculada a este servidor.",
+            embeds: [],
+            components: []
+        };
+
+        return edit
+            ? interaction.update(response)
+            : interaction.reply({ ...response, ephemeral: true });
+    }
+
+    const embed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setAuthor({
+            name: "CatalogPro • Central de Gerenciamento",
+            iconURL: client.user.displayAvatarURL()
+        })
+        .setTitle("Painel da sua loja")
+        .setDescription(
+            `Bem-vindo ao painel de gerenciamento da **${store.name}**!\n\n` +
+            "Selecione abaixo uma área para administrar sua loja."
+        )
+        .addFields(
+            {
+                name: "📦 Produtos",
+                value: "Cadastre, edite e remova produtos.",
+                inline: true
+            },
+            {
+                name: "🛒 Pedidos",
+                value: "Consulte os pedidos realizados.",
+                inline: true
+            },
+            {
+                name: "🎨 Catálogo",
+                value: "Personalize a aparência da sua loja.",
+                inline: true
+            },
+            {
+                name: "📢 Publicação",
+                value: "Escolha onde publicar seu catálogo.",
+                inline: true
+            }
+        )
+        .setFooter({
+            text: "CatalogPro • Sistema de gerenciamento"
+        })
+        .setTimestamp();
+
+    const row1 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("manage_products")
+            .setLabel("Produtos")
+            .setEmoji("📦")
+            .setStyle(ButtonStyle.Primary),
+
+        new ButtonBuilder()
+            .setCustomId("view_orders")
+            .setLabel("Pedidos")
+            .setEmoji("🛒")
+            .setStyle(ButtonStyle.Secondary)
+    );
+
+    const row2 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("store_settings")
+            .setLabel("Personalizar catálogo")
+            .setEmoji("🎨")
+            .setStyle(ButtonStyle.Secondary),
+
+        new ButtonBuilder()
+            .setCustomId("create_catalog")
+            .setLabel("Publicar catálogo")
+            .setEmoji("📢")
+            .setStyle(ButtonStyle.Success)
+    );
+
+    const response = {
+        embeds: [embed],
+        components: [row1, row2]
+    };
+
+    return edit
+        ? interaction.update(response)
+        : interaction.reply({ ...response, ephemeral: true });
+}
+
+
+async function showProductManager(interaction, edit = false) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Nenhuma loja está vinculada a este servidor.",
+            ephemeral: true
+        });
+    }
+
+    const products = await getProducts(interaction.guildId);
+
+    const productList = products.length
+        ? products.slice(0, 12).map((product, index) => {
+            const status = product.active ? "🟢 Ativo" : "🔴 Inativo";
+            const stock = product.stock === null || product.stock === undefined
+                ? "Ilimitado"
+                : product.stock;
+
+            return `\`${String(index + 1).padStart(2, "0")}\` **${product.name}**\n` +
+                `└ ${formatPrice(product.price)} • Estoque: ${stock} • ${status}`;
+        }).join("\n\n")
+        : "Nenhum produto cadastrado ainda.";
+
+    const embed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setAuthor({
+            name: "CatalogPro • Gerenciamento de Produtos",
+            iconURL: client.user.displayAvatarURL()
+        })
+        .setTitle("📦 Produtos da loja")
+        .setDescription(
+            `Gerencie os produtos cadastrados em **${store.name}**.\n\n` +
+            `**Produtos cadastrados:** ${products.length}\n\n` +
+            "━━━━━━━━━━━━━━━━━━━━\n\n" +
+            productList
+        )
+        .setFooter({
+            text: "CatalogPro • Gerenciamento de produtos"
+        })
+        .setTimestamp();
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("add_product")
+            .setLabel("Adicionar")
+            .setEmoji("➕")
+            .setStyle(ButtonStyle.Success),
+
+        new ButtonBuilder()
+            .setCustomId("edit_product_menu")
+            .setLabel("Editar")
+            .setEmoji("✏️")
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(products.length === 0),
+
+        new ButtonBuilder()
+            .setCustomId("delete_product_menu")
+            .setLabel("Excluir")
+            .setEmoji("🗑️")
+            .setStyle(ButtonStyle.Danger)
+            .setDisabled(products.length === 0),
+
+        new ButtonBuilder()
+            .setCustomId("back_main")
+            .setLabel("Voltar")
+            .setEmoji("↩️")
+            .setStyle(ButtonStyle.Secondary)
+    );
+
+    const response = {
+        embeds: [embed],
+        components: [row]
+    };
+
+    return edit
+        ? interaction.update(response)
+        : interaction.reply({ ...response, ephemeral: true });
+}
+
 client.on("interactionCreate", async interaction => {
     try {
         const isCustomerPurchase =
@@ -1180,16 +1353,24 @@ client.on("interactionCreate", async interaction => {
             return publishCatalog(interaction);
         }
 
+        
         // ==================================
         // BOTÕES
         // ==================================
 
         if (interaction.isButton()) {
 
-            if (interaction.customId === "manage_products") {
-                return showProductManager(interaction);
+            // VOLTAR AO MENU PRINCIPAL
+            if (interaction.customId === "back_main") {
+                return showMainPanel(interaction, true);
             }
 
+            // GERENCIAR PRODUTOS
+            if (interaction.customId === "manage_products") {
+                return showProductManager(interaction, true);
+            }
+
+            // PUBLICAR CATÁLOGO
             if (interaction.customId === "create_catalog") {
                 return showCatalogChannelSelector(interaction);
             }
@@ -1238,7 +1419,7 @@ client.on("interactionCreate", async interaction => {
                 }).join("\n\n");
 
                 const embed = new EmbedBuilder()
-                    .setColor("#5865F2")
+                    .setColor("#7C3AED")
                     .setTitle("🛒 Pedidos da loja")
                     .setDescription(description.substring(0, 4000))
                     .setFooter({
@@ -1287,6 +1468,8 @@ client.on("interactionCreate", async interaction => {
                     ]
                 });
             }
+
+        }
 
             // CONFIRMAR EXCLUSÃO
             if (interaction.customId.startsWith("confirm_delete_")) {
