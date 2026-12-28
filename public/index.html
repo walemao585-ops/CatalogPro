@@ -755,11 +755,103 @@
 
         </section>
 
-                <!-- ADMINISTRAÇÃO -->
-        
+                
+<!-- CONFIGURAÇÕES -->
+<section id="settingsPage" class="page" hidden>
+
+    <header class="admin-header">
+        <div>
+            <span class="admin-eyebrow">CATALOGPRO ACCOUNT</span>
+            <h1>Configurações</h1>
+            <p>Gerencie as informações da sua conta.</p>
+        </div>
+    </header>
+
+    <section class="admin-panel settings-panel">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">PERFIL</span>
+                <h2>Meu perfil</h2>
+                <p>Consulte suas informações pessoais.</p>
+            </div>
+        </div>
+
+        <div class="settings-profile-preview">
+            <div class="settings-avatar">
+                <img id="settingsProfileImage" src="" alt="Foto do perfil" hidden>
+                <span id="settingsAvatarLetter">C</span>
+            </div>
+
+            <div>
+                <strong id="settingsProfileName">Carregando...</strong>
+                <p id="settingsProfileEmail">Carregando...</p>
+            </div>
+        </div>
+
+        <form id="settingsProfileForm">
+            <div class="settings-form-grid">
+                <div class="form-group">
+                    <label for="settingsName">Nome</label>
+                    <input id="settingsName" type="text" maxlength="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="settingsEmail">E-mail</label>
+                    <input id="settingsEmail" type="email" readonly>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="settingsImageInput">Foto de perfil</label>
+                <input
+                    id="settingsImageInput"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                >
+                <small>JPG, PNG ou WEBP. Máximo de 3 MB.</small>
+            </div>
+
+            <button type="submit" id="saveSettingsProfileBtn">
+                Salvar alterações
+            </button>
+
+            <p id="settingsProfileMessage" role="status"></p>
+        </form>
+    </section>
+
+    <section class="admin-panel settings-panel">
+        <div class="admin-section-heading">
+            <div>
+                <span class="admin-eyebrow">SUA CONTA</span>
+                <h2>Informações da conta</h2>
+            </div>
+        </div>
+
+        <div class="settings-account-info">
+            <div>
+                <span>Nome</span>
+                <strong id="settingsAccountName">Carregando...</strong>
+            </div>
+
+            <div>
+                <span>E-mail</span>
+                <strong id="settingsAccountEmail">Carregando...</strong>
+            </div>
+
+            <div>
+                <span>Assinatura</span>
+                <strong id="settingsAccountSubscription">Consultando...</strong>
+            </div>
+        </div>
+    </section>
+
+</section>
+
+
+<!-- ADMINISTRAÇÃO -->
+
 <section id="adminPage" class="page admin-page" hidden>
 
-    <!-- CABEÇALHO -->
     <header class="admin-header">
         <div>
             <span class="admin-eyebrow">CATALOGPRO CONTROL CENTER</span>
@@ -773,7 +865,6 @@
         </div>
     </header>
 
-    <!-- INDICADORES -->
     <section class="admin-overview">
 
         <div class="admin-metric-card">
@@ -814,9 +905,7 @@
 
     </section>
 
-    <!-- FINANCEIRO -->
     <section class="admin-panel admin-finance-panel">
-
         <div class="admin-section-heading">
             <div>
                 <span class="admin-eyebrow">DESEMPENHO FINANCEIRO</span>
@@ -827,7 +916,6 @@
         </div>
 
         <div class="admin-finance-grid">
-
             <div class="admin-finance-card">
                 <span>Receita deste mês</span>
                 <h2 id="adminMonthlyRevenue">R$ 0,00</h2>
@@ -839,13 +927,10 @@
                 <h2 id="adminExpiredSubscriptions">0</h2>
                 <small>Planos fora da validade</small>
             </div>
-
         </div>
     </section>
 
-    <!-- VENCIMENTOS -->
     <section class="admin-panel">
-
         <div class="admin-section-heading">
             <div>
                 <span class="admin-eyebrow">ACOMPANHAMENTO</span>
@@ -858,12 +943,9 @@
         <div id="adminExpiringList" class="admin-data-container">
             <p>Carregando vencimentos...</p>
         </div>
-
     </section>
 
-    <!-- CLIENTES -->
     <section class="admin-panel">
-
         <div class="admin-section-heading admin-clients-heading">
             <div>
                 <span class="admin-eyebrow">BASE DE CLIENTES</span>
@@ -876,9 +958,7 @@
             </div>
         </div>
 
-        <!-- PESQUISA E FILTROS -->
         <div class="admin-client-toolbar">
-
             <div class="admin-search-wrapper">
                 <span>⌕</span>
                 <input
@@ -895,19 +975,14 @@
                 <option value="expired">Vencidas</option>
                 <option value="none">Sem assinatura</option>
             </select>
-
         </div>
 
-        <!-- LISTA DE CLIENTES -->
         <div id="adminClientsList" class="admin-data-container">
             <p>Carregando clientes...</p>
         </div>
-
     </section>
 
-    <!-- DETALHES DO CLIENTE -->
     <section id="adminClientDetails" class="admin-panel admin-client-details-panel" hidden>
-
         <div class="admin-section-heading">
             <div>
                 <span class="admin-eyebrow">INFORMAÇÕES DA CONTA</span>
@@ -936,12 +1011,9 @@
                 <p>Selecione um cliente para consultar os pagamentos.</p>
             </div>
         </div>
-
     </section>
 
-    <!-- ATIVIDADES -->
     <section class="admin-panel">
-
         <div class="admin-section-heading">
             <div>
                 <span class="admin-eyebrow">MONITORAMENTO</span>
@@ -954,14 +1026,13 @@
         <div id="adminRecentActivity" class="admin-data-container">
             <p>Carregando atividades...</p>
         </div>
-
     </section>
 
 </section>
 
-    </main>
+</main>
 
-    <script src="js/app.js?v=20261228"></script>
+<script src="js/app.js?v=20261229"></script>
 
 </body>
 </html>
