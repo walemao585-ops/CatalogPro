@@ -4061,14 +4061,27 @@ body {
         font-size: 13px;
     }
 }
+
 /* ==========================================
-   CATALOGPRO — ADMINISTRAÇÃO PREMIUM
+   CATALOGPRO — ADMINISTRATION PREMIUM
 ========================================== */
 
 #adminPage {
-    --admin-accent: #9b7aff;
-    --admin-border: rgba(167,139,250,.16);
+    --admin-accent: #a78bfa;
+    --admin-purple: #8b5cf6;
+    --admin-green: #4ade80;
+    --admin-orange: #fbbf24;
+    --admin-border: rgba(167,139,250,.14);
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
     animation: adminFadeIn .35s ease;
+}
+
+#adminPage[hidden] {
+    display: none !important;
 }
 
 @keyframes adminFadeIn {
@@ -4082,227 +4095,7 @@ body {
     }
 }
 
-#adminPage > header {
-    padding: 25px 28px;
-    margin-bottom: 28px;
-    border: 1px solid var(--admin-border);
-    border-radius: 18px;
-    background:
-        radial-gradient(circle at 90% 0%, rgba(139,92,246,.22), transparent 35%),
-        linear-gradient(120deg, #19152b, #11111f);
-}
-
-#adminPage > header h1 {
-    font-size: 29px;
-    font-weight: 850;
-    letter-spacing: -1px;
-}
-
-#adminPage > header p {
-    color: #aaa4c0;
-}
-
-/* INDICADORES */
-
-#adminPage .stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 25px;
-}
-
-#adminPage .stats .card {
-    position: relative;
-    min-width: 0;
-    min-height: 145px;
-    padding: 23px;
-    overflow: hidden;
-    background: linear-gradient(145deg, #19182b, #11111f);
-    border: 1px solid var(--admin-border);
-    border-radius: 17px;
-    transition: .25s ease;
-}
-
-#adminPage .stats .card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(167,139,250,.4);
-    box-shadow: 0 14px 35px rgba(0,0,0,.22);
-}
-
-#adminPage .stats .card > span {
-    color: #aaa6bf;
-    font-size: 12px;
-    font-weight: 650;
-}
-
-#adminPage .stats .card h2 {
-    color: #fff;
-    font-size: 32px;
-    font-weight: 850;
-    margin: 17px 0 7px;
-    letter-spacing: -1px;
-}
-
-#adminPage .stats .card small {
-    color: #817c99;
-    font-size: 11px;
-}
-
-/* DESTAQUE DE USUÁRIOS ONLINE */
-
-#adminPage #adminOnlineUsers {
-    color: #4ade80;
-}
-
-/* CARTÕES E SEÇÕES */
-
-#adminPage .content {
-    margin-top: 25px;
-}
-
-#adminPage .content > .card,
-#adminPage .card:has(#adminExpiringList),
-#adminPage .card:has(#adminClientsList),
-#adminPage .card:has(#adminRecentActivity) {
-    padding: 25px;
-    background: linear-gradient(145deg, #171728, #10101c);
-    border: 1px solid var(--admin-border);
-    border-radius: 17px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.12);
-}
-
-#adminPage .section-header {
-    margin-bottom: 20px;
-}
-
-#adminPage .section-header h2 {
-    color: #f5f3ff;
-    font-size: 18px;
-    font-weight: 800;
-}
-
-#adminPage .section-header p {
-    color: #89849f;
-    font-size: 12px;
-}
-
-/* BUSCA DE CLIENTES */
-
-#adminPage #adminClientSearch {
-    width: 100%;
-    min-height: 47px;
-    padding: 0 15px;
-    margin: 12px 0 20px;
-    color: #fff;
-    background: #0b0b17;
-    border: 1px solid #34304c;
-    border-radius: 11px;
-    outline: none;
-    transition: .2s;
-}
-
-#adminPage #adminClientSearch::placeholder {
-    color: #716d86;
-}
-
-#adminPage #adminClientSearch:focus {
-    border-color: #9875ff;
-    box-shadow: 0 0 0 3px rgba(139,92,246,.13);
-}
-
-/* LISTAS */
-
-#adminPage #adminClientsList,
-#adminPage #adminExpiringList,
-#adminPage #adminRecentActivity {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-width: 0;
-}
-
-#adminPage #adminClientsList > *,
-#adminPage #adminExpiringList > *,
-#adminPage #adminRecentActivity > * {
-    min-width: 0;
-    padding: 15px 17px;
-    background: rgba(255,255,255,.025);
-    border: 1px solid rgba(255,255,255,.055);
-    border-radius: 12px;
-    transition: .2s ease;
-}
-
-#adminPage #adminClientsList > *:hover,
-#adminPage #adminExpiringList > *:hover,
-#adminPage #adminRecentActivity > *:hover {
-    background: rgba(139,92,246,.07);
-    border-color: rgba(167,139,250,.22);
-}
-
-/* TEXTOS DAS LISTAS */
-
-#adminPage #adminClientsList strong,
-#adminPage #adminExpiringList strong,
-#adminPage #adminRecentActivity strong {
-    color: #f4f2ff;
-}
-
-#adminPage #adminClientsList small,
-#adminPage #adminExpiringList small,
-#adminPage #adminRecentActivity small {
-    color: #9690ad;
-}
-
-/* FINANCEIRO */
-
-#adminPage #adminMonthlyRevenue,
-#adminPage #adminExpiredSubscriptions {
-    font-weight: 850;
-}
-
-/* RESPONSIVIDADE */
-
-@media (max-width: 1100px) {
-    #adminPage .stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 650px) {
-    #adminPage > header {
-        padding: 21px;
-    }
-
-    #adminPage > header h1 {
-        font-size: 24px;
-    }
-
-    #adminPage .stats {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    #adminPage .stats .card {
-        min-height: 120px;
-        padding: 20px;
-    }
-
-    #adminPage .content > .card,
-    #adminPage .card:has(#adminExpiringList),
-    #adminPage .card:has(#adminClientsList),
-    #adminPage .card:has(#adminRecentActivity) {
-        padding: 18px;
-    }
-}
-/* =========================================
-   ADMINISTRAÇÃO - CATALOGPRO
-========================================= */
-
-.admin-page {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
+/* CABEÇALHO */
 
 .admin-header {
     display: flex;
@@ -4310,13 +4103,19 @@ body {
     justify-content: space-between;
     gap: 20px;
     flex-wrap: wrap;
-    margin-bottom: 4px;
+    padding: 28px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(139,92,246,.22), transparent 35%),
+        linear-gradient(120deg, #1c1830, #12111d);
+    border: 1px solid var(--admin-border);
+    border-radius: 18px;
 }
 
 .admin-header h1 {
-    margin: 7px 0;
+    color: #fff;
+    margin: 8px 0;
     font-size: 30px;
-    font-weight: 750;
+    font-weight: 850;
     letter-spacing: -1px;
 }
 
@@ -4339,8 +4138,8 @@ body {
     align-items: center;
     gap: 9px;
     padding: 11px 15px;
-    border: 1px solid rgba(167, 139, 250, .2);
-    background: rgba(139, 92, 246, .08);
+    border: 1px solid rgba(167,139,250,.2);
+    background: rgba(139,92,246,.08);
     border-radius: 10px;
     color: #c4b5fd;
     font-size: 10px;
@@ -4353,7 +4152,7 @@ body {
     height: 8px;
     border-radius: 50%;
     background: #4ade80;
-    box-shadow: 0 0 10px rgba(74, 222, 128, .6);
+    box-shadow: 0 0 10px rgba(74,222,128,.6);
 }
 
 /* INDICADORES */
@@ -4361,21 +4160,35 @@ body {
 .admin-overview {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 15px;
+    gap: 16px;
 }
 
 .admin-metric-card {
+    position: relative;
     min-width: 0;
-    padding: 21px;
-    background: linear-gradient(145deg, #1c1928, #171521);
+    padding: 23px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #201c30, #151420);
     border: 1px solid rgba(255,255,255,.07);
-    border-radius: 15px;
-    transition: .2s ease;
+    border-radius: 16px;
+    transition: .25s ease;
+}
+
+.admin-metric-card::after {
+    content: "";
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    right: -35px;
+    bottom: -45px;
+    background: rgba(139,92,246,.08);
+    border-radius: 50%;
 }
 
 .admin-metric-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
     border-color: rgba(167,139,250,.35);
+    box-shadow: 0 14px 35px rgba(0,0,0,.2);
 }
 
 .admin-metric-top {
@@ -4388,18 +4201,17 @@ body {
 .admin-metric-top > span:first-child {
     color: #aaa4b8;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 650;
 }
 
 .admin-metric-icon {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 11px;
     font-size: 17px;
-    font-weight: bold;
 }
 
 .admin-metric-icon.purple {
@@ -4424,9 +4236,10 @@ body {
 
 .admin-metric-card h2 {
     color: #fff;
-    font-size: 29px;
-    margin: 17px 0 5px;
-    font-weight: 750;
+    font-size: 32px;
+    margin: 18px 0 6px;
+    font-weight: 850;
+    letter-spacing: -1px;
 }
 
 .admin-metric-card small {
@@ -4434,14 +4247,19 @@ body {
     font-size: 11px;
 }
 
+#adminOnlineUsers {
+    color: #4ade80;
+}
+
 /* PAINÉIS */
 
 .admin-panel {
     min-width: 0;
-    padding: 24px;
-    background: #191723;
-    border: 1px solid rgba(255,255,255,.07);
-    border-radius: 16px;
+    padding: 25px;
+    background: linear-gradient(145deg, #1b1927, #15141f);
+    border: 1px solid rgba(255,255,255,.065);
+    border-radius: 17px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
 }
 
 .admin-section-heading {
@@ -4455,13 +4273,14 @@ body {
 .admin-section-heading h2 {
     color: #fff;
     font-size: 19px;
-    margin: 6px 0;
-    font-weight: 700;
+    margin: 7px 0;
+    font-weight: 750;
+    letter-spacing: -.3px;
 }
 
 .admin-section-icon {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4475,21 +4294,29 @@ body {
 /* FINANCEIRO */
 
 .admin-finance-panel {
-    background: linear-gradient(120deg, #211a32, #191723 75%);
-    border-color: rgba(167,139,250,.17);
+    background:
+        radial-gradient(circle at 100% 0%, rgba(139,92,246,.12), transparent 40%),
+        linear-gradient(120deg, #211a32, #191723);
+    border-color: rgba(167,139,250,.18);
 }
 
 .admin-finance-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
+    gap: 16px;
 }
 
 .admin-finance-card {
-    padding: 20px;
+    padding: 22px;
     background: rgba(255,255,255,.035);
     border: 1px solid rgba(255,255,255,.07);
-    border-radius: 12px;
+    border-radius: 13px;
+    transition: .2s ease;
+}
+
+.admin-finance-card:hover {
+    background: rgba(139,92,246,.07);
+    border-color: rgba(167,139,250,.2);
 }
 
 .admin-finance-card span {
@@ -4500,8 +4327,9 @@ body {
 
 .admin-finance-card h2 {
     color: #c4b5fd;
-    font-size: 27px;
-    margin: 12px 0 6px;
+    font-size: 28px;
+    margin: 13px 0 7px;
+    font-weight: 850;
 }
 
 .admin-finance-card small {
@@ -4509,7 +4337,25 @@ body {
     font-size: 11px;
 }
 
-/* BUSCA */
+#adminExpiredSubscriptions {
+    color: #fbbf24;
+}
+
+/* CLIENTES */
+
+.admin-clients-heading {
+    align-items: center;
+}
+
+.admin-client-count {
+    padding: 9px 13px;
+    border-radius: 9px;
+    color: #c4b5fd;
+    background: rgba(139,92,246,.12);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .7px;
+}
 
 .admin-search-wrapper {
     display: flex;
@@ -4517,14 +4363,15 @@ body {
     gap: 12px;
     padding: 0 15px;
     margin-bottom: 18px;
-    background: #12111b;
+    background: #11101a;
     border: 1px solid rgba(255,255,255,.09);
-    border-radius: 10px;
+    border-radius: 11px;
+    transition: .2s ease;
 }
 
 .admin-search-wrapper:focus-within {
     border-color: #8b5cf6;
-    box-shadow: 0 0 0 3px rgba(139,92,246,.1);
+    box-shadow: 0 0 0 3px rgba(139,92,246,.12);
 }
 
 .admin-search-wrapper > span {
@@ -4535,7 +4382,7 @@ body {
 .admin-search-wrapper input {
     width: 100%;
     min-width: 0;
-    padding: 14px 0;
+    padding: 15px 0;
     color: #fff;
     background: transparent;
     border: none;
@@ -4547,17 +4394,12 @@ body {
     color: #777184;
 }
 
-.admin-client-count {
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: #c4b5fd;
-    background: rgba(139,92,246,.12);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .7px;
-}
+/* LISTAS */
 
 .admin-data-container {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
     width: 100%;
     min-width: 0;
     overflow-x: auto;
@@ -4566,6 +4408,49 @@ body {
 .admin-data-container > p {
     color: #928ba1;
     font-size: 13px;
+}
+
+.admin-data-container > article,
+.admin-data-container > div {
+    min-width: 0;
+    padding: 17px 18px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.055);
+    border-radius: 12px;
+    transition: .2s ease;
+}
+
+.admin-data-container > article:hover,
+.admin-data-container > div:hover {
+    background: rgba(139,92,246,.07);
+    border-color: rgba(167,139,250,.23);
+}
+
+.admin-data-container strong {
+    color: #f4f2ff;
+    font-size: 13px;
+}
+
+.admin-data-container p {
+    color: #aaa4b8;
+    font-size: 12px;
+}
+
+.admin-data-container small {
+    color: #827c91;
+    font-size: 11px;
+}
+
+/* CARTÕES DE VENCIMENTO */
+
+.admin-expiring-card {
+    border-left: 3px solid #fbbf24 !important;
+}
+
+/* HISTÓRICO */
+
+.admin-activity-item {
+    border-left: 3px solid #8b5cf6 !important;
 }
 
 /* RESPONSIVIDADE */
@@ -4577,12 +4462,13 @@ body {
 }
 
 @media (max-width: 650px) {
-    .admin-page {
+    #adminPage {
         gap: 16px;
     }
 
     .admin-header {
         align-items: flex-start;
+        padding: 21px;
     }
 
     .admin-header h1 {
@@ -4590,7 +4476,7 @@ body {
     }
 
     .admin-overview {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
 
@@ -4599,7 +4485,7 @@ body {
     }
 
     .admin-metric-card h2 {
-        font-size: 24px;
+        font-size: 25px;
     }
 
     .admin-metric-top > span:first-child {
@@ -4620,5 +4506,11 @@ body {
 
     .admin-header-badge {
         font-size: 9px;
+    }
+}
+
+@media (max-width: 380px) {
+    .admin-overview {
+        grid-template-columns: 1fr;
     }
 }
