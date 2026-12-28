@@ -6,7 +6,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 const axios = require("axios");
 const crypto = require("crypto");
 
-const PRICE = 49.90;
+const PRICE = 1.00;
 
 // ======================================
 // MERCADO PAGO
