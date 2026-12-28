@@ -37,6 +37,23 @@ async function apiRequest(url, options = {}) {
 }
 
 // ======================================
+// ATIVIDADE DO USUÁRIO
+// ======================================
+
+async function sendActivityHeartbeat() {
+    try {
+        await apiRequest("/api/activity/heartbeat", {
+            method: "POST"
+        });
+    } catch (error) {
+        console.warn("Falha ao atualizar atividade:", error.message);
+    }
+}
+
+sendActivityHeartbeat();
+setInterval(sendActivityHeartbeat, 60 * 1000);
+
+// ======================================
 // MONITORAMENTO DE ATIVIDADE
 // ======================================
 
