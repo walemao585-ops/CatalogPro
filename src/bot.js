@@ -185,14 +185,19 @@ async function saveCatalogSettings(storeId, settings) {
 // PAINEL DE PERSONALIZAÇÃO
 // ==========================================
 
-async function showStoreSettings(interaction) {
+async function showStoreSettings(interaction, edit = false) {
     const store = await getStore(interaction.guildId);
 
     if (!store) {
-        return interaction.reply({
-            content: "Nenhuma loja está vinculada a este servidor.",
-            ephemeral: true
-        });
+        const response = {
+            content: "❌ Nenhuma loja está vinculada a este servidor.",
+            embeds: [],
+            components: []
+        };
+
+        return edit
+            ? interaction.update(response)
+            : interaction.reply({ ...response, ephemeral: true });
     }
 
     const settings = await getCatalogSettings(store.id);
@@ -200,17 +205,19 @@ async function showStoreSettings(interaction) {
     const embed = new EmbedBuilder()
         .setColor(settings.color)
         .setAuthor({
-            name: "CATALOGPRO • CONFIGURAÇÕES"
+            name: "CATALOGPRO • PERSONALIZAÇÃO",
+            iconURL: client.user.displayAvatarURL()
         })
-        .setTitle("⚙️ Personalização da loja")
+        .setTitle("🎨 Personalizar catálogo")
         .setDescription(
-            `Configure a aparência do catálogo de **${store.name}**.\n\n` +
-            "**🎨 Personalização do catálogo**\n" +
-            "Altere o título, descrição, mensagem Pix, cor e rodapé.\n\n" +
+            `Configure a aparência da loja **${store.name}**.\n\n` +
+            "━━━━━━━━━━━━━━━━━━━━\n\n" +
+            "**✏️ Textos do catálogo**\n" +
+            "Altere o título, a descrição, a mensagem Pix e o rodapé.\n\n" +
             "**🖼️ Banner**\n" +
-            "Adicione uma imagem ao catálogo usando um link HTTPS.\n\n" +
+            "Configure a imagem de destaque do catálogo.\n\n" +
             "**👁️ Prévia**\n" +
-            "Visualize as alterações antes de publicar."
+            "Confira como ficará antes de publicar."
         )
         .addFields(
             {
@@ -220,14 +227,12 @@ async function showStoreSettings(interaction) {
             },
             {
                 name: "🖼️ Banner",
-                value: settings.banner_url
-                    ? "Configurado"
-                    : "Não configurado",
+                value: settings.banner_url ? "🟢 Configurado" : "⚪ Não configurado",
                 inline: true
             }
         )
         .setFooter({
-            text: `${store.name} • Configurações`
+            text: "CatalogPro • Personalização da loja"
         })
         .setTimestamp();
 
@@ -259,11 +264,22 @@ async function showStoreSettings(interaction) {
             .setStyle(ButtonStyle.Danger)
     );
 
-    return interaction.reply({
+    const row3 = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("back_main")
+            .setLabel("Voltar ao painel")
+            .setEmoji("↩️")
+            .setStyle(ButtonStyle.Secondary)
+    );
+
+    const response = {
         embeds: [embed],
-        components: [row1, row2],
-        ephemeral: true
-    });
+        components: [row1, row2, row3]
+    };
+
+    return edit
+        ? interaction.update(response)
+        : interaction.reply({ ...response, ephemeral: true });
 }
 
 // ==========================================
@@ -1281,88 +1297,15 @@ client.on("interactionCreate", async interaction => {
             });
         }
 
-        // ==================================
-        // COMANDO /PAINEL
-        // ==================================
+      // ==================================
+      // COMANDO /PAINEL
+      // ==================================
 
-        if (interaction.isChatInputCommand()) {
-            if (interaction.commandName === "painel") {
-                const store = await getStore(interaction.guildId);
-
-                if (!store) {
-                    return interaction.reply({
-                        content: "Nenhuma loja está vinculada a este servidor.",
-                        ephemeral: true
-                    });
-                }
-
-                const embed = new EmbedBuilder()
-                    .setColor("#5865F2")
-                    .setAuthor({
-                        name: "CatalogPro • Sistema de vendas"
-                    })
-                    .setTitle("🛍️ Painel da loja")
-                    .setDescription(
-                        `Bem-vindo ao painel de **${store.name}**!\n\n` +
-                        "Gerencie seus produtos, acompanhe os pedidos e crie seu catálogo."
-                    )
-                    .addFields(
-                        {
-                            name: "📦 Produtos",
-                            value: "Adicione, edite ou exclua produtos.",
-                            inline: true
-                        },
-                        {
-                            name: "🛒 Pedidos",
-                            value: "Acompanhe as compras realizadas.",
-                            inline: true
-                        },
-                        {
-                            name: "⚙️ Configurações",
-                            value: "Personalize a aparência do seu catálogo.",
-                            inline: true
-                        }
-                    )
-                    .setFooter({
-                        text: "CatalogPro • Painel administrativo"
-                    })
-                    .setTimestamp();
-
-                const row1 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setCustomId("manage_products")
-                        .setLabel("Produtos")
-                        .setEmoji("📦")
-                        .setStyle(ButtonStyle.Primary),
-
-                    new ButtonBuilder()
-                        .setCustomId("view_orders")
-                        .setLabel("Pedidos")
-                        .setEmoji("🛒")
-                        .setStyle(ButtonStyle.Secondary)
-                );
-
-                const row2 = new ActionRowBuilder().addComponents(
-                    new ButtonBuilder()
-                        .setCustomId("store_settings")
-                        .setLabel("Configurações")
-                        .setEmoji("⚙️")
-                        .setStyle(ButtonStyle.Secondary),
-
-                    new ButtonBuilder()
-                        .setCustomId("create_catalog")
-                        .setLabel("Criar catálogo")
-                        .setEmoji("🛍️")
-                        .setStyle(ButtonStyle.Success)
-                );
-
-                return interaction.reply({
-                    embeds: [embed],
-                    components: [row1, row2],
-                    ephemeral: true
-                });
-            }
+           if (interaction.isChatInputCommand()) {
+           if (interaction.commandName === "painel") {
+               return showMainPanel(interaction);
         }
+   }
 
         // ==================================
         // SELEÇÃO DO CANAL DO CATÁLOGO
@@ -1534,7 +1477,7 @@ client.on("interactionCreate", async interaction => {
             // ==================================
 
             if (interaction.customId === "store_settings") {
-                return showStoreSettings(interaction);
+                return showStoreSettings(interaction, true);
             }
 
             if (interaction.customId === "catalog_edit_text") {
