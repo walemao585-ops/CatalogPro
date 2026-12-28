@@ -230,6 +230,61 @@
 
         </section>
 
+<!-- MODAL GERENCIAR LOJA -->
+<div id="manageStoreModal" class="modal" hidden>
+    <div class="modal-content store-manage-modal">
+
+        <div class="modal-header">
+            <div>
+                <span class="stores-label">CATALOGPRO / STORE</span>
+                <h2>Gerenciar loja</h2>
+                <p>Altere as informações da sua loja.</p>
+            </div>
+
+            <button type="button" id="closeManageStoreModal" class="modal-close">
+                ×
+            </button>
+        </div>
+
+        <form id="manageStoreForm">
+            <input type="hidden" id="manageStoreId">
+
+            <div class="form-group">
+                <label for="manageStoreName">Nome da loja</label>
+                <input
+                    type="text"
+                    id="manageStoreName"
+                    minlength="2"
+                    maxlength="80"
+                    placeholder="Nome da sua loja"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Endereço público</label>
+                <div id="manageStoreSlug" class="store-public-address">
+                    Carregando endereço...
+                </div>
+            </div>
+
+            <p id="manageStoreMessage" class="product-form-message"></p>
+
+            <div class="product-form-actions">
+                <button type="button" id="deleteStoreBtn" class="product-cancel-btn">
+                    Excluir loja
+                </button>
+
+                <button type="submit" id="saveStoreBtn" class="product-save-btn">
+                    Salvar alterações
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+
         <!-- PRODUTOS -->
         <section id="productsPage" class="page" hidden>
 
