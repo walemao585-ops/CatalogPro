@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 const pool = require("../database/connection");
@@ -43,6 +44,76 @@ function pagamentoValido(payment, userId, paymentId) {
         payment.currency_id === "BRL" &&
         Number(payment.transaction_amount) === PRICE
     );
+}
+
+// ======================================
+// REGISTRAR PAGAMENTO CONFIRMADO
+// ======================================
+
+async function registrarPagamentoConfirmado(payment, userId) {
+    const result = await pool.query(
+        `INSERT INTO subscription_payments
+            (user_id, mp_payment_id, amount, currency, status, paid_at)
+         VALUES ($1, $2, $3, $4, 'approved', $5)
+         ON CONFLICT (mp_payment_id) DO NOTHING
+         RETURNING id`,
+        [
+            userId,
+            String(payment.id),
+            Number(payment.transaction_amount),
+            payment.currency_id || "BRL",
+            payment.date_approved
+                ? new Date(payment.date_approved)
+                : new Date()
+        ]
+    );
+
+    // Só registra a atividade se o pagamento for novo.
+    if (result.rowCount > 0) {
+        await pool.query(
+            `INSERT INTO admin_activity_logs
+                (user_id, event_type, description)
+             VALUES ($1, 'payment_approved', $2)`,
+            [
+                userId,
+                `Pagamento de R$ ${Number(payment.transaction_amount).toFixed(2)} confirmado.`
+            ]
+        );
+    }
+
+    return result.rowCount > 0;
+}
+
+// ======================================
+// ATIVAR ASSINATURA
+// ======================================
+
+async function ativarAssinatura(userId, paymentId) {
+    const result = await pool.query(
+        `UPDATE subscriptions
+         SET status = 'active',
+             started_at = COALESCE(started_at, NOW()),
+             expires_at = NOW() + INTERVAL '1 month'
+         WHERE user_id = $1
+           AND mp_payment_id = $2
+           AND status = 'pending'
+         RETURNING expires_at`,
+        [userId, String(paymentId)]
+    );
+
+    if (result.rowCount > 0) {
+        await pool.query(
+            `INSERT INTO admin_activity_logs
+                (user_id, event_type, description)
+             VALUES ($1, 'subscription_activated', $2)`,
+            [
+                userId,
+                "Assinatura Pro ativada após confirmação do pagamento."
+            ]
+        );
+    }
+
+    return result.rowCount > 0;
 }
 
 // ======================================
@@ -181,14 +252,17 @@ router.post("/checkout", authMiddleware, async (req, res) => {
 
         if (
             existing.rows.length > 0 &&
-            existing.rows[0].status === "active"
+            existing.rows[0].status === "active" &&
+            (
+                !existing.rows[0].expires_at ||
+                new Date(existing.rows[0].expires_at) > new Date()
+            )
         ) {
             return res.status(409).json({
                 error: "Você já possui uma assinatura ativa."
             });
         }
 
-        // Reutilizar Pix pendente
         if (
             existing.rows.length > 0 &&
             existing.rows[0].status === "pending" &&
@@ -352,15 +426,11 @@ router.get("/sync", authMiddleware, async (req, res) => {
         }
 
         if (payment.status === "approved") {
-            await pool.query(
-                `UPDATE subscriptions
-                 SET status = 'active',
-                     started_at = COALESCE(started_at, NOW()),
-                     expires_at = NOW() + INTERVAL '1 month'
-                 WHERE user_id = $1
-                   AND mp_payment_id = $2
-                   AND status = 'pending'`,
-                [req.userId, String(payment.id)]
+            await registrarPagamentoConfirmado(payment, req.userId);
+
+            await ativarAssinatura(
+                req.userId,
+                payment.id
             );
 
             const updated = await pool.query(
@@ -446,28 +516,15 @@ router.post("/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
-        // Ativar somente uma vez.
         if (payment.status === "approved") {
-            await pool.query(
-                `UPDATE subscriptions
-                 SET status = 'active',
-                     started_at = COALESCE(started_at, NOW()),
-                     expires_at = CASE
-                         WHEN status = 'active' AND expires_at > NOW()
-                         THEN expires_at
-                         ELSE NOW() + INTERVAL '1 month'
-                     END
-                 WHERE user_id = $1
-                   AND mp_payment_id = $2
-                   AND status <> 'active'`,
-                [userId, String(payment.id)]
-            );
+            await registrarPagamentoConfirmado(payment, userId);
+
+            await ativarAssinatura(userId, payment.id);
 
             console.log(`Pagamento ${payment.id} aprovado.`);
             return res.sendStatus(200);
         }
 
-        // Não deixar notificações antigas rebaixarem uma assinatura ativa.
         if (existing.rows[0].status === "active") {
             return res.sendStatus(200);
         }
