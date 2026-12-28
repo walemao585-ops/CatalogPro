@@ -1,3 +1,4 @@
+
 const express = require("express");
 const pool = require("../database/connection");
 const authMiddleware = require("../middleware/authMiddleware");
@@ -13,6 +14,10 @@ function createSlug(name) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
 }
+
+// ======================================
+// CRIAR LOJA
+// ======================================
 
 router.post("/", authMiddleware, async (req, res) => {
     try {
@@ -52,13 +57,17 @@ router.post("/", authMiddleware, async (req, res) => {
             });
         }
 
-        console.error("Erro ao criar loja:", error.message);
+        console.error("Erro ao criar loja:", error);
 
         return res.status(500).json({
             error: "Erro interno ao criar loja."
         });
     }
 });
+
+// ======================================
+// LISTAR LOJAS DO USUÁRIO
+// ======================================
 
 router.get("/", authMiddleware, async (req, res) => {
     try {
@@ -75,7 +84,7 @@ router.get("/", authMiddleware, async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Erro ao buscar lojas:", error.message);
+        console.error("Erro ao buscar lojas:", error);
 
         return res.status(500).json({
             error: "Erro ao buscar lojas."
@@ -83,7 +92,108 @@ router.get("/", authMiddleware, async (req, res) => {
     }
 });
 
-// CATÁLOGO PÚBLICO DE UMA LOJA
+// ======================================
+// RENOMEAR LOJA
+// ======================================
+
+router.put("/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name } = req.body;
+
+        if (typeof name !== "string" || name.trim().length < 2) {
+            return res.status(400).json({
+                error: "O nome da loja precisa ter pelo menos 2 caracteres."
+            });
+        }
+
+        const storeName = name.trim();
+        const slug = createSlug(storeName);
+
+        if (!slug) {
+            return res.status(400).json({
+                error: "Nome de loja inválido."
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE stores
+             SET name = $1, slug = $2
+             WHERE id = $3 AND user_id = $4
+             RETURNING id, name, slug, created_at`,
+            [storeName, slug, id, req.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Loja não encontrada."
+            });
+        }
+
+        return res.json({
+            message: "Loja atualizada com sucesso!",
+            store: result.rows[0]
+        });
+
+    } catch (error) {
+        if (error.code === "23505") {
+            return res.status(409).json({
+                error: "Esse endereço de loja já está em uso."
+            });
+        }
+
+        console.error("Erro ao atualizar loja:", error);
+
+        return res.status(500).json({
+            error: "Erro interno ao atualizar loja."
+        });
+    }
+});
+
+// ======================================
+// EXCLUIR LOJA
+// ======================================
+
+router.delete("/:id", authMiddleware, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const result = await pool.query(
+            `DELETE FROM stores
+             WHERE id = $1 AND user_id = $2
+             RETURNING id, name`,
+            [id, req.userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Loja não encontrada."
+            });
+        }
+
+        return res.json({
+            message: "Loja excluída com sucesso!",
+            store: result.rows[0]
+        });
+
+    } catch (error) {
+        if (error.code === "23503") {
+            return res.status(409).json({
+                error: "Não foi possível excluir esta loja porque existem dados vinculados a ela."
+            });
+        }
+
+        console.error("Erro ao excluir loja:", error);
+
+        return res.status(500).json({
+            error: "Erro interno ao excluir loja."
+        });
+    }
+});
+
+// ======================================
+// CATÁLOGO PÚBLICO
+// ======================================
 
 router.get("/public/:slug", async (req, res) => {
     try {
