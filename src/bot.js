@@ -14,6 +14,7 @@ const {
     ButtonBuilder,
     ButtonStyle,
     StringSelectMenuBuilder,
+    ChannelSelectMenuBuilder,
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
@@ -83,9 +84,9 @@ async function getProducts(guildId) {
 
 function productMenu(products, action) {
     const options = products.map(product => ({
-        label: product.name.substring(0, 100),
+        label: String(product.name).substring(0, 100),
         description: `${formatPrice(product.price)} | Estoque: ${product.stock ?? 0}`.substring(0, 100),
-        value: product.id
+        value: String(product.id)
     }));
 
     const menu = new StringSelectMenuBuilder()
@@ -235,7 +236,6 @@ async function createTicket(guild, user, product, store) {
         });
     }
 
-    // Criar pedido no banco
     const orderResult = await pool.query(
         `INSERT INTO orders (
             store_id,
@@ -265,7 +265,6 @@ async function createTicket(guild, user, product, store) {
     let pix;
 
     try {
-        // Gerar Pix usando a conta conectada da loja
         pix = await gerarPix(
             store.id,
             product.name,
@@ -309,76 +308,75 @@ async function createTicket(guild, user, product, store) {
         return channel;
     }
 
-    
-const embed = new EmbedBuilder()
-    .setColor("#7C3AED")
-    .setAuthor({
-        name: "CATALOGPRO • PAGAMENTO SEGURO",
-        iconURL: client.user.displayAvatarURL()
-    })
-    .setTitle("⚡ PAGAMENTO VIA PIX")
-    .setDescription(
-        `${settings.welcome_message}\n\n` +
-        `Olá ${user}! Seu pagamento foi gerado com sucesso.\n\n` +
-        "Realize o pagamento seguindo as instruções abaixo."
-    )
-    .addFields(
-        {
-            name: "🛒 PRODUTO",
-            value: `**${product.name}**`,
-            inline: true
-        },
-        {
-            name: "💰 VALOR",
-            value: `**${formatPrice(product.price)}**`,
-            inline: true
-        },
-        {
-            name: "📌 INSTRUÇÕES DE PAGAMENTO",
-            value:
-                "1️⃣ Copie o código Pix abaixo.\n" +
-                "2️⃣ Abra o aplicativo do seu banco.\n" +
-                "3️⃣ Escolha Pix Copia e Cola e realize o pagamento.\n" +
-                "4️⃣ Após pagar, clique em **Verificar Pagamento**.",
-            inline: false
-        },
-        {
-            name: "📋 STATUS DO PEDIDO",
-            value: "🟡 Aguardando pagamento",
-            inline: false
-        }
-    )
-    .setThumbnail(user.displayAvatarURL({ size: 256 }))
-    .setFooter({
-        text: `CatalogPro • ${store.name}`
-    })
-    .setTimestamp();
+    const embed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setAuthor({
+            name: "CATALOGPRO • PAGAMENTO SEGURO",
+            iconURL: client.user.displayAvatarURL()
+        })
+        .setTitle("⚡ PAGAMENTO VIA PIX")
+        .setDescription(
+            `${settings.welcome_message}\n\n` +
+            `Olá ${user}! Seu pagamento foi gerado com sucesso.\n\n` +
+            "Realize o pagamento seguindo as instruções abaixo."
+        )
+        .addFields(
+            {
+                name: "🛒 PRODUTO",
+                value: `**${product.name}**`,
+                inline: true
+            },
+            {
+                name: "💰 VALOR",
+                value: `**${formatPrice(product.price)}**`,
+                inline: true
+            },
+            {
+                name: "📌 INSTRUÇÕES DE PAGAMENTO",
+                value:
+                    "1️⃣ Copie o código Pix abaixo.\n" +
+                    "2️⃣ Abra o aplicativo do seu banco.\n" +
+                    "3️⃣ Escolha Pix Copia e Cola e realize o pagamento.\n" +
+                    "4️⃣ Após pagar, clique em **Verificar Pagamento**.",
+                inline: false
+            },
+            {
+                name: "📋 STATUS DO PEDIDO",
+                value: "🟡 Aguardando pagamento",
+                inline: false
+            }
+        )
+        .setThumbnail(user.displayAvatarURL({ size: 256 }))
+        .setFooter({
+            text: `CatalogPro • ${store.name}`
+        })
+        .setTimestamp();
 
-const paymentRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-        .setCustomId("copy_pix_code")
-        .setLabel("Copiar código Pix")
-        .setEmoji("📋")
-        .setStyle(ButtonStyle.Primary),
+    const paymentRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId("copy_pix_code")
+            .setLabel("Copiar código Pix")
+            .setEmoji("📋")
+            .setStyle(ButtonStyle.Primary),
 
-    new ButtonBuilder()
-        .setCustomId("show_pix_qr")
-        .setLabel("Ver QR Code")
-        .setEmoji("📱")
-        .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+            .setCustomId("show_pix_qr")
+            .setLabel("Ver QR Code")
+            .setEmoji("📱")
+            .setStyle(ButtonStyle.Success),
 
-    new ButtonBuilder()
-        .setCustomId("verify_pix_payment")
-        .setLabel("Verificar pagamento")
-        .setEmoji("⚡")
-        .setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder()
+            .setCustomId("verify_pix_payment")
+            .setLabel("Verificar pagamento")
+            .setEmoji("⚡")
+            .setStyle(ButtonStyle.Secondary),
 
-    new ButtonBuilder()
-        .setCustomId("cancel_purchase")
-        .setLabel("Cancelar")
-        .setEmoji("✖️")
-        .setStyle(ButtonStyle.Danger)
-);
+        new ButtonBuilder()
+            .setCustomId("cancel_purchase")
+            .setLabel("Cancelar")
+            .setEmoji("✖️")
+            .setStyle(ButtonStyle.Danger)
+    );
 
     await channel.send({
         content: `${user}`,
@@ -599,6 +597,181 @@ async function showEditProductModal(interaction, productId) {
 }
 
 // ==========================================
+// CRIAR CATÁLOGO
+// ==========================================
+
+async function showCatalogChannelSelector(interaction) {
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.reply({
+            content: "Nenhuma loja está vinculada a este servidor.",
+            ephemeral: true
+        });
+    }
+
+    const products = await getProducts(interaction.guildId);
+
+    if (!products.length) {
+        return interaction.reply({
+            content: "Você ainda não cadastrou produtos nesta loja.",
+            ephemeral: true
+        });
+    }
+
+    const channelMenu = new ChannelSelectMenuBuilder()
+        .setCustomId("select_catalog_channel")
+        .setPlaceholder("Escolha onde publicar o catálogo")
+        .setChannelTypes(ChannelType.GuildText)
+        .setMinValues(1)
+        .setMaxValues(1);
+
+    return interaction.reply({
+        content:
+            "🛍️ **CRIAR CATÁLOGO**\n\n" +
+            `Loja: **${store.name}**\n\n` +
+            "Escolha o canal onde seus clientes poderão visualizar e comprar seus produtos.",
+        components: [
+            new ActionRowBuilder().addComponents(channelMenu)
+        ],
+        ephemeral: true
+    });
+}
+
+async function publishCatalog(interaction) {
+    await interaction.deferReply({
+        ephemeral: true
+    });
+
+    const store = await getStore(interaction.guildId);
+
+    if (!store) {
+        return interaction.editReply("Nenhuma loja vinculada a este servidor.");
+    }
+
+    const channelId = interaction.values[0];
+    const channel = await interaction.guild.channels.fetch(channelId);
+
+    if (!channel || channel.type !== ChannelType.GuildText) {
+        return interaction.editReply("Canal inválido.");
+    }
+
+    const permissions = channel.permissionsFor(client.user);
+
+    if (
+        !permissions ||
+        !permissions.has([
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.EmbedLinks
+        ])
+    ) {
+        return interaction.editReply(
+            "❌ O bot não tem permissão para publicar nesse canal."
+        );
+    }
+
+    const products = await getProducts(interaction.guildId);
+
+    if (!products.length) {
+        return interaction.editReply(
+            "Você ainda não cadastrou produtos nesta loja."
+        );
+    }
+
+    const availableProducts = products.filter(product =>
+        product.active && Number(product.stock) > 0
+    );
+
+    const productDescription = products.map((product, index) => {
+        const stock = Number(product.stock) || 0;
+
+        const status = !product.active
+            ? "⚫ Inativo"
+            : stock > 0
+                ? "🟢 Disponível"
+                : "🟠 Esgotado";
+
+        const description = product.description
+            ? `\n${String(product.description).slice(0, 100)}`
+            : "";
+
+        return (
+            `**${index + 1}. ${product.name}**\n` +
+            `💰 ${formatPrice(product.price)}\n` +
+            `📦 Estoque: ${stock}\n` +
+            `${status}${description}`
+        );
+    }).join("\n\n");
+
+    const safeDescription = productDescription.length > 3800
+        ? productDescription.substring(0, 3750) +
+          "\n\n*Catálogo resumido devido ao limite do Discord.*"
+        : productDescription;
+
+    const embed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setAuthor({
+            name: "CATALOGPRO • LOJA OFICIAL",
+            iconURL: client.user.displayAvatarURL()
+        })
+        .setTitle(`🛍️ ${store.name}`)
+        .setDescription(
+            safeDescription +
+            "\n\n━━━━━━━━━━━━━━━━━━━━\n" +
+            "**🛒 COMO COMPRAR**\n" +
+            "Selecione um produto no menu abaixo para iniciar seu pedido."
+        )
+        .addFields({
+            name: "📊 RESUMO",
+            value:
+                `Produtos cadastrados: **${products.length}**\n` +
+                `Disponíveis para compra: **${availableProducts.length}**`
+        })
+        .setFooter({
+            text: "CatalogPro • Catálogo de produtos"
+        })
+        .setTimestamp();
+
+    const components = [];
+
+    if (availableProducts.length > 0) {
+        const menu = new StringSelectMenuBuilder()
+            .setCustomId("buy_product_select")
+            .setPlaceholder("🛒 Escolha um produto para comprar")
+            .addOptions(
+                availableProducts.map(product => ({
+                    label: String(product.name).substring(0, 100),
+                    description:
+                        `${formatPrice(product.price)} | Estoque: ${product.stock}`
+                            .substring(0, 100),
+                    value: String(product.id)
+                }))
+            );
+
+        components.push(
+            new ActionRowBuilder().addComponents(menu)
+        );
+    }
+
+    await channel.send({
+        embeds: [embed],
+        components,
+        allowedMentions: {
+            parse: []
+        }
+    });
+
+    return interaction.editReply(
+        `✅ **Catálogo publicado com sucesso!**\n\n` +
+        `🏪 Loja: ${store.name}\n` +
+        `📍 Canal: ${channel}\n` +
+        `📦 Produtos cadastrados: ${products.length}\n` +
+        `🟢 Disponíveis: ${availableProducts.length}`
+    );
+}
+
+// ==========================================
 // INTERAÇÕES DO DISCORD
 // ==========================================
 
@@ -619,9 +792,14 @@ client.on("interactionCreate", async interaction => {
             interaction.isButton() &&
             ticketButtons.includes(interaction.customId);
 
+        const isCatalogChannelSelection =
+            interaction.isChannelSelectMenu() &&
+            interaction.customId === "select_catalog_channel";
+
         const isComponent =
             interaction.isButton() ||
             interaction.isStringSelectMenu() ||
+            interaction.isChannelSelectMenu() ||
             interaction.isModalSubmit();
 
         // Proteção administrativa
@@ -629,6 +807,7 @@ client.on("interactionCreate", async interaction => {
             (interaction.isChatInputCommand() || isComponent) &&
             !isCustomerPurchase &&
             !isTicketAction &&
+            !isCatalogChannelSelection &&
             !isAdmin(interaction)
         ) {
             return interaction.reply({
@@ -660,7 +839,7 @@ client.on("interactionCreate", async interaction => {
                     .setTitle("🛍️ Painel da loja")
                     .setDescription(
                         `Bem-vindo ao painel de **${store.name}**!\n\n` +
-                        "Gerencie seus produtos, acompanhe os pedidos e visualize seu catálogo."
+                        "Gerencie seus produtos, acompanhe os pedidos e crie seu catálogo."
                     )
                     .addFields(
                         {
@@ -706,8 +885,8 @@ client.on("interactionCreate", async interaction => {
                         .setStyle(ButtonStyle.Secondary),
 
                     new ButtonBuilder()
-                        .setCustomId("view_catalog")
-                        .setLabel("Ver catálogo")
+                        .setCustomId("create_catalog")
+                        .setLabel("Criar catálogo")
                         .setEmoji("🛍️")
                         .setStyle(ButtonStyle.Success)
                 );
@@ -721,68 +900,25 @@ client.on("interactionCreate", async interaction => {
         }
 
         // ==================================
+        // SELEÇÃO DO CANAL DO CATÁLOGO
+        // ==================================
+
+        if (isCatalogChannelSelection) {
+            return publishCatalog(interaction);
+        }
+
+        // ==================================
         // BOTÕES
         // ==================================
 
         if (interaction.isButton()) {
 
-            // GERENCIAR PRODUTOS
             if (interaction.customId === "manage_products") {
                 return showProductManager(interaction);
             }
 
-            // CATÁLOGO
-            if (interaction.customId === "view_catalog") {
-                await interaction.deferReply({
-                    ephemeral: true
-                });
-
-                const store = await getStore(interaction.guildId);
-
-                if (!store) {
-                    return interaction.editReply("Loja não encontrada.");
-                }
-
-                const products = await getProducts(interaction.guildId);
-
-                const availableProducts = products.filter(
-                    product => product.active && product.stock > 0
-                );
-
-                if (!availableProducts.length) {
-                    return interaction.editReply(
-                        "Não existem produtos disponíveis para compra."
-                    );
-                }
-
-                const menu = new StringSelectMenuBuilder()
-                    .setCustomId("buy_product_select")
-                    .setPlaceholder("Escolha um produto para comprar")
-                    .addOptions(
-                        availableProducts.map(product => ({
-                            label: product.name.substring(0, 100),
-                            description: formatPrice(product.price),
-                            value: product.id
-                        }))
-                    );
-
-                const embed = new EmbedBuilder()
-                    .setColor("#57F287")
-                    .setTitle(`🛍️ Catálogo • ${store.name}`)
-                    .setDescription(
-                        "Escolha abaixo o produto que deseja comprar.\n\n" +
-                        "Após selecionar, um ticket privado será criado para você."
-                    )
-                    .setFooter({
-                        text: "CatalogPro • Catálogo de produtos"
-                    });
-
-                return interaction.editReply({
-                    embeds: [embed],
-                    components: [
-                        new ActionRowBuilder().addComponents(menu)
-                    ]
-                });
+            if (interaction.customId === "create_catalog") {
+                return showCatalogChannelSelector(interaction);
             }
 
             // PEDIDOS
@@ -928,7 +1064,6 @@ client.on("interactionCreate", async interaction => {
                 });
             }
 
-            
             // ==================================
             // AÇÕES DO PIX
             // ==================================
@@ -1109,7 +1244,6 @@ client.on("interactionCreate", async interaction => {
                 }
             }
 
-
             // CANCELAR COMPRA
             if (interaction.customId === "cancel_purchase") {
                 await interaction.deferReply({
@@ -1175,9 +1309,9 @@ client.on("interactionCreate", async interaction => {
             }
         }
 
-        // ==================================
-        // MENUS DE SELEÇÃO
-        // ==================================
+        // ==========================================
+        // MENUS DE SELEÇÃO DE PRODUTOS
+        // ==========================================
 
         if (interaction.isStringSelectMenu()) {
             const productId = interaction.values[0];
@@ -1207,7 +1341,7 @@ client.on("interactionCreate", async interaction => {
                 if (
                     !product ||
                     !product.active ||
-                    product.stock <= 0
+                    Number(product.stock) <= 0
                 ) {
                     return interaction.editReply(
                         "Este produto não está mais disponível."
@@ -1273,9 +1407,9 @@ client.on("interactionCreate", async interaction => {
             }
         }
 
-        // ==================================
+        // ==========================================
         // MODAIS
-        // ==================================
+        // ==========================================
 
         if (interaction.isModalSubmit()) {
 
