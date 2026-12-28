@@ -2633,13 +2633,9 @@ exportReportBtn?.addEventListener("click", () => {
 // ADMINISTRAÇÃO CATALOGPRO
 // ======================================
 
-
-// ======================================
-// ADMINISTRAÇÃO CATALOGPRO
-// ======================================
-
 const adminMenuLink = document.getElementById("adminMenuLink");
 const adminClientSearch = document.getElementById("adminClientSearch");
+const adminClientFilter = document.getElementById("adminClientFilter");
 
 let adminClients = [];
 let adminAuthorized = false;
@@ -2666,6 +2662,21 @@ function formatAdminDate(value) {
 }
 
 // ======================================
+// FORMATAR VALORES
+// ======================================
+
+function formatAdminMoney(value) {
+    if (value === null || value === undefined || value === "") {
+        return "Não informado";
+    }
+
+    return Number(value).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+}
+
+// ======================================
 // ATUALIZAR TEXTOS
 // ======================================
 
@@ -2675,6 +2686,44 @@ function setAdminText(id, value) {
     if (element) {
         element.textContent = value;
     }
+}
+
+// ======================================
+// STATUS DA ASSINATURA
+// ======================================
+
+function getAdminStatus(client) {
+    const status = String(
+        client.display_status ||
+        client.subscription_status ||
+        client.status ||
+        "none"
+    ).toLowerCase();
+
+    const statuses = {
+        active: {
+            label: "Ativa",
+            className: "active"
+        },
+        pending: {
+            label: "Pendente",
+            className: "pending"
+        },
+        expired: {
+            label: "Vencida",
+            className: "expired"
+        },
+        none: {
+            label: "Sem assinatura",
+            className: "none"
+        },
+        cancelled: {
+            label: "Cancelada",
+            className: "expired"
+        }
+    };
+
+    return statuses[status] || statuses.none;
 }
 
 // ======================================
@@ -2745,19 +2794,34 @@ function renderAdminClients() {
         adminClientSearch?.value || ""
     ).trim().toLowerCase();
 
+    const selectedFilter = adminClientFilter?.value || "all";
+
     const filteredClients = adminClients.filter(client => {
         const name = String(client.name || "").toLowerCase();
         const email = String(client.email || "").toLowerCase();
 
-        return name.includes(search) || email.includes(search);
+        const matchesSearch =
+            name.includes(search) ||
+            email.includes(search);
+
+        const status = getAdminStatus(client);
+        const matchesFilter =
+            selectedFilter === "all" ||
+            status.className === selectedFilter;
+
+        return matchesSearch && matchesFilter;
     });
 
     container.innerHTML = "";
 
+    setAdminText(
+        "adminTotalClientsLabel",
+        `${filteredClients.length} CLIENTE(S)`
+    );
+
     if (filteredClients.length === 0) {
-        container.textContent = search
-            ? "Nenhum cliente encontrado."
-            : "Nenhum cliente cadastrado.";
+        container.textContent =
+            "Nenhum cliente encontrado com esses filtros.";
 
         return;
     }
@@ -2766,6 +2830,7 @@ function renderAdminClients() {
         const item = document.createElement("article");
         item.className = "admin-client-item";
 
+        // Informações do cliente
         const info = document.createElement("div");
         info.className = "admin-client-info";
 
@@ -2777,22 +2842,70 @@ function renderAdminClients() {
 
         info.append(name, email);
 
-        const subscription = document.createElement("span");
-        subscription.className = "admin-client-status";
-        subscription.textContent =
-            client.subscription_status || "Sem assinatura";
+        // Status
+        const status = getAdminStatus(client);
+
+        const statusElement = document.createElement("span");
+        statusElement.className =
+            `admin-client-status ${status.className}`;
+
+        statusElement.textContent = status.label;
+
+        // Informações da assinatura
+        const details = document.createElement("div");
+        details.className = "admin-client-details";
+
+        const plan = document.createElement("small");
+        plan.textContent = client.plan
+            ? `Plano: ${client.plan}`
+            : "Plano: Não contratado";
+
+        const paymentDate = document.createElement("small");
+
+        const lastPaymentDate =
+            client.last_payment_date ||
+            client.last_payment_paid_at ||
+            client.paid_at;
+
+        paymentDate.textContent = lastPaymentDate
+            ? `Último pagamento: ${formatAdminDate(lastPaymentDate)}`
+            : "Último pagamento: Não registrado";
+
+        const paymentAmount = document.createElement("small");
+
+        paymentAmount.textContent =
+            `Valor: ${formatAdminMoney(client.last_payment_amount)}`;
 
         const expiry = document.createElement("small");
+
         expiry.textContent = client.expires_at
             ? `Vencimento: ${formatAdminDate(client.expires_at)}`
             : "Sem vencimento registrado";
 
-        const details = document.createElement("div");
-        details.className = "admin-client-details";
+        details.append(
+            plan,
+            paymentDate,
+            paymentAmount,
+            expiry
+        );
 
-        details.append(subscription, expiry);
+        // Botão de detalhes
+        const detailsButton = document.createElement("button");
+        detailsButton.type = "button";
+        detailsButton.className = "admin-view-client";
+        detailsButton.textContent = "Ver detalhes";
 
-        item.append(info, details);
+        detailsButton.addEventListener("click", () => {
+            loadAdminClientDetails(client.id);
+        });
+
+        item.append(
+            info,
+            statusElement,
+            details,
+            detailsButton
+        );
+
         container.appendChild(item);
     });
 }
@@ -2810,7 +2923,10 @@ function renderAdminExpiring() {
     const next30Days = now + (30 * 24 * 60 * 60 * 1000);
 
     const expiring = adminClients.filter(client => {
-        if (client.subscription_status !== "active") return false;
+        if (getAdminStatus(client).className !== "active") {
+            return false;
+        }
+
         if (!client.expires_at) return false;
 
         const expiry = new Date(client.expires_at).getTime();
@@ -2847,9 +2963,159 @@ function renderAdminExpiring() {
             `Dias restantes: ${client.days_remaining ?? "—"}`;
 
         item.append(name, date, days);
+
         container.appendChild(item);
     });
 }
+
+// ======================================
+// DETALHES DO CLIENTE
+// ======================================
+
+async function loadAdminClientDetails(clientId) {
+    if (!adminAuthorized || !clientId) return;
+
+    const panel = document.getElementById("adminClientDetails");
+    const content = document.getElementById("adminClientDetailsContent");
+    const paymentHistory = document.getElementById("adminClientPaymentHistory");
+
+    if (!panel || !content || !paymentHistory) return;
+
+    panel.hidden = false;
+    content.textContent = "Carregando informações do cliente...";
+    paymentHistory.textContent = "Carregando pagamentos...";
+
+    panel.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    try {
+        const data = await apiRequest(
+            `/api/admin/clients/${encodeURIComponent(clientId)}`
+        );
+
+        const client = data.client;
+
+        if (!client) {
+            throw new Error("Cliente não encontrado.");
+        }
+
+        content.innerHTML = "";
+
+        const status = getAdminStatus(client);
+
+        const fields = [
+            ["Nome", client.name || "Não informado"],
+            ["E-mail", client.email || "Não informado"],
+            ["Status", status.label],
+            ["Plano", client.plan || "Nenhum"],
+            ["Valor do plano", formatAdminMoney(client.price)],
+            ["Cadastro", formatAdminDate(client.registered_at)],
+            ["Início da assinatura", formatAdminDate(client.started_at)],
+            ["Vencimento", formatAdminDate(client.expires_at)],
+            ["Último acesso", formatAdminDate(client.last_seen_at)]
+        ];
+
+        const grid = document.createElement("div");
+        grid.className = "admin-client-detail-grid";
+
+        fields.forEach(([label, value]) => {
+            const field = document.createElement("div");
+            field.className = "admin-detail-field";
+
+            const title = document.createElement("small");
+            title.textContent = label;
+
+            const text = document.createElement("strong");
+            text.textContent = value;
+
+            field.append(title, text);
+            grid.appendChild(field);
+        });
+
+        content.appendChild(grid);
+
+        // Histórico de pagamentos
+        paymentHistory.innerHTML = "";
+
+        const payments = Array.isArray(data.payments)
+            ? data.payments
+            : [];
+
+        if (payments.length === 0) {
+            paymentHistory.textContent =
+                "Nenhum pagamento registrado para este cliente.";
+
+            return;
+        }
+
+        payments.forEach(payment => {
+            const item = document.createElement("article");
+            item.className = "admin-payment-item";
+
+            const paymentInfo = document.createElement("div");
+
+            const amount = document.createElement("strong");
+            amount.textContent = formatAdminMoney(payment.amount);
+
+            const date = document.createElement("small");
+            date.textContent =
+                `Data: ${formatAdminDate(
+                    payment.paid_at || payment.created_at
+                )}`;
+
+            paymentInfo.append(amount, date);
+
+            const paymentStatus = document.createElement("span");
+            paymentStatus.className = "admin-payment-status";
+
+            const rawStatus = String(
+                payment.status || "unknown"
+            ).toLowerCase();
+
+            const paymentLabels = {
+                approved: "Aprovado",
+                pending: "Pendente",
+                rejected: "Rejeitado",
+                cancelled: "Cancelado",
+                refunded: "Reembolsado",
+                authorized: "Autorizado",
+                in_process: "Em análise"
+            };
+
+            paymentStatus.textContent =
+                paymentLabels[rawStatus] || rawStatus;
+
+            item.append(paymentInfo, paymentStatus);
+
+            paymentHistory.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error("Erro ao carregar detalhes do cliente:", error);
+
+        content.textContent =
+            `Não foi possível carregar os detalhes: ${error.message}`;
+
+        paymentHistory.textContent =
+            "Não foi possível carregar o histórico de pagamentos.";
+    }
+}
+
+// ======================================
+// FECHAR DETALHES DO CLIENTE
+// ======================================
+
+document
+    .getElementById("adminCloseClientDetails")
+    ?.addEventListener("click", () => {
+        const panel = document.getElementById("adminClientDetails");
+
+        if (panel) {
+            panel.hidden = true;
+        }
+    });
 
 // ======================================
 // RENDERIZAR PAINEL ADMINISTRATIVO
@@ -2920,58 +3186,13 @@ function renderAdminDashboard(data) {
     });
 }
 
-function renderAdminExpiring() {
-    const container = document.getElementById("adminExpiringList");
-
-    if (!container) return;
-
-    const now = Date.now();
-    const next30Days = now + (30 * 24 * 60 * 60 * 1000);
-
-    const expiring = adminClients.filter(client => {
-        if (client.subscription_status !== "active") return false;
-        if (!client.expires_at) return false;
-
-        const expiry = new Date(client.expires_at).getTime();
-
-        return expiry >= now && expiry <= next30Days;
-    });
-
-    container.innerHTML = "";
-
-    if (expiring.length === 0) {
-        container.textContent =
-            "Nenhuma assinatura vencendo nos próximos 30 dias.";
-        return;
-    }
-
-    expiring.sort((a, b) =>
-        new Date(a.expires_at) - new Date(b.expires_at)
-    );
-
-    expiring.forEach(client => {
-        const item = document.createElement("article");
-        item.className = "card admin-expiring-card";
-
-        const name = document.createElement("strong");
-        name.textContent = client.name || client.email;
-
-        const date = document.createElement("p");
-        date.textContent =
-            `Vence em: ${formatAdminDate(client.expires_at)}`;
-
-        const days = document.createElement("p");
-        days.textContent =
-            `Dias restantes: ${client.days_remaining ?? "—"}`;
-
-        item.append(name, date, days);
-        container.appendChild(item);
-    });
-}
+// ======================================
+// EVENTOS DE PESQUISA E FILTRO
+// ======================================
 
 adminClientSearch?.addEventListener("input", renderAdminClients);
 
-// Verifica a permissão ao abrir o dashboard.
+adminClientFilter?.addEventListener("change", renderAdminClients);
 
 // ======================================
 // INICIALIZAÇÃO DO CATALOGPRO
