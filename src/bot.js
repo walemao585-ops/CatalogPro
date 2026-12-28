@@ -309,67 +309,76 @@ async function createTicket(guild, user, product, store) {
         return channel;
     }
 
-    const embed = new EmbedBuilder()
-        .setColor("#5865F2")
-        .setTitle(`🛒 Pedido: ${product.name}`)
-        .setDescription(
-            `${settings.welcome_message}\n\n` +
-            `Olá ${user}, seu Pix foi gerado!\n\n` +
-            "Utilize o código Pix ou escaneie o QR Code abaixo."
-        )
-        .addFields(
-            {
-                name: "👤 Cliente",
-                value: user.username,
-                inline: true
-            },
-            {
-                name: "📦 Produto",
-                value: product.name,
-                inline: true
-            },
-            {
-                name: "💰 Valor",
-                value: formatPrice(product.price),
-                inline: true
-            },
-            {
-                name: "📋 Status",
-                value: "🟡 Aguardando pagamento",
-                inline: false
-            }
-        )
-        .setThumbnail(user.displayAvatarURL({ size: 256 }))
-        .setFooter({
-            text: `CatalogPro • ${store.name}`
-        })
-        .setTimestamp();
+    
+const embed = new EmbedBuilder()
+    .setColor("#7C3AED")
+    .setAuthor({
+        name: "CATALOGPRO • PAGAMENTO SEGURO",
+        iconURL: client.user.displayAvatarURL()
+    })
+    .setTitle("⚡ PAGAMENTO VIA PIX")
+    .setDescription(
+        `${settings.welcome_message}\n\n` +
+        `Olá ${user}! Seu pagamento foi gerado com sucesso.\n\n` +
+        "Realize o pagamento seguindo as instruções abaixo."
+    )
+    .addFields(
+        {
+            name: "🛒 PRODUTO",
+            value: `**${product.name}**`,
+            inline: true
+        },
+        {
+            name: "💰 VALOR",
+            value: `**${formatPrice(product.price)}**`,
+            inline: true
+        },
+        {
+            name: "📌 INSTRUÇÕES DE PAGAMENTO",
+            value:
+                "1️⃣ Copie o código Pix abaixo.\n" +
+                "2️⃣ Abra o aplicativo do seu banco.\n" +
+                "3️⃣ Escolha Pix Copia e Cola e realize o pagamento.\n" +
+                "4️⃣ Após pagar, clique em **Verificar Pagamento**.",
+            inline: false
+        },
+        {
+            name: "📋 STATUS DO PEDIDO",
+            value: "🟡 Aguardando pagamento",
+            inline: false
+        }
+    )
+    .setThumbnail(user.displayAvatarURL({ size: 256 }))
+    .setFooter({
+        text: `CatalogPro • ${store.name}`
+    })
+    .setTimestamp();
 
-    const paymentRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId("copy_pix_code")
-            .setLabel("Copiar Código Pix")
-            .setEmoji("📋")
-            .setStyle(ButtonStyle.Primary),
+const paymentRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+        .setCustomId("copy_pix_code")
+        .setLabel("Copiar código Pix")
+        .setEmoji("📋")
+        .setStyle(ButtonStyle.Primary),
 
-        new ButtonBuilder()
-            .setCustomId("show_pix_qr")
-            .setLabel("Ver QR Code")
-            .setEmoji("📱")
-            .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+        .setCustomId("show_pix_qr")
+        .setLabel("Ver QR Code")
+        .setEmoji("📱")
+        .setStyle(ButtonStyle.Success),
 
-        new ButtonBuilder()
-            .setCustomId("verify_pix_payment")
-            .setLabel("Verificar pagamento")
-            .setEmoji("🔎")
-            .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+        .setCustomId("verify_pix_payment")
+        .setLabel("Verificar pagamento")
+        .setEmoji("⚡")
+        .setStyle(ButtonStyle.Secondary),
 
-        new ButtonBuilder()
-            .setCustomId("cancel_purchase")
-            .setLabel("Cancelar Compra")
-            .setEmoji("❌")
-            .setStyle(ButtonStyle.Danger)
-    );
+    new ButtonBuilder()
+        .setCustomId("cancel_purchase")
+        .setLabel("Cancelar")
+        .setEmoji("✖️")
+        .setStyle(ButtonStyle.Danger)
+);
 
     await channel.send({
         content: `${user}`,
