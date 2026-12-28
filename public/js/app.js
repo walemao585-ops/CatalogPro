@@ -1566,6 +1566,9 @@ menuLinks.forEach(link => {
         if (pageName === "bot") {
             await loadBotStores();
         }
+        if (pageName === "reports") {
+            await loadReportStores();
+        }
     });
 });
 
@@ -1937,4 +1940,641 @@ if (mpReturnStatus) {
 loadDashboard();
 loadSubscription();
 loadProfile();
+
+
+// ======================================
+// RELATÓRIOS FINANCEIROS
+// ======================================
+
+const reportStoreSelect = document.getElementById("reportStoreSelect");
+const reportPeriod = document.getElementById("reportPeriod");
+const reportCustomDates = document.getElementById("reportCustomDates");
+const reportStartDate = document.getElementById("reportStartDate");
+const reportEndDate = document.getElementById("reportEndDate");
+const filterReportBtn = document.getElementById("filterReportBtn");
+const reportExpenseForm = document.getElementById("reportExpenseForm");
+const exportReportBtn = document.getElementById("exportReportBtn");
+
+let selectedReportStoreId = "";
+let currentReportData = null;
+let reportLoading = false;
+
+function formatReportDate(value) {
+    if (!value) return "-";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return date.toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function setReportMessage(message, color = "#a0a8c0") {
+    const element = document.getElementById("expenseFormMessage");
+
+    if (element) {
+        element.textContent = message;
+        element.style.color = color;
+    }
+}
+
+// ======================================
+// CARREGAR LOJAS DOS RELATÓRIOS
+// ======================================
+
+async function loadReportStores() {
+    if (!reportStoreSelect) return;
+
+    try {
+        reportStoreSelect.innerHTML =
+            '<option value="">Carregando lojas...</option>';
+
+        const data = await apiRequest("/api/stores");
+        const stores = data.stores || [];
+
+        userStores = stores;
+        reportStoreSelect.innerHTML = "";
+
+        if (stores.length === 0) {
+            reportStoreSelect.innerHTML =
+                '<option value="">Nenhuma loja cadastrada</option>';
+
+            selectedReportStoreId = "";
+            currentReportData = null;
+
+            renderReportEmpty(
+                "Nenhuma loja cadastrada",
+                "Crie uma loja para começar a acompanhar suas finanças."
+            );
+
+            updateReportSummary(null);
+            return;
+        }
+
+        stores.forEach(store => {
+            const option = document.createElement("option");
+            option.value = store.id;
+            option.textContent = store.name;
+            reportStoreSelect.appendChild(option);
+        });
+
+        if (!stores.some(store => store.id === selectedReportStoreId)) {
+            selectedReportStoreId = stores[0].id;
+        }
+
+        reportStoreSelect.value = selectedReportStoreId;
+
+        await loadReports();
+
+    } catch (error) {
+        console.error("Erro ao carregar lojas dos relatórios:", error);
+
+        reportStoreSelect.innerHTML =
+            '<option value="">Erro ao carregar lojas</option>';
+
+        renderReportEmpty("Erro ao carregar relatórios", error.message);
+    }
+}
+
+// ======================================
+// CARREGAR DADOS FINANCEIROS
+// ======================================
+
+async function loadReports() {
+    if (!selectedReportStoreId || reportLoading) return;
+
+    reportLoading = true;
+
+    const period = reportPeriod?.value || "today";
+
+    const params = new URLSearchParams({
+        storeId: selectedReportStoreId,
+        period
+    });
+
+    if (period === "custom") {
+        const startDate = reportStartDate?.value;
+        const endDate = reportEndDate?.value;
+
+        if (!startDate || !endDate) {
+            setReportMessage(
+                "Selecione a data inicial e a data final.",
+                "#f0b429"
+            );
+
+            reportLoading = false;
+            return;
+        }
+
+        if (startDate > endDate) {
+            setReportMessage(
+                "A data inicial não pode ser posterior à data final.",
+                "#ff6464"
+            );
+
+            reportLoading = false;
+            return;
+        }
+
+        params.set("startDate", startDate);
+        params.set("endDate", endDate);
+    }
+
+    const chart = document.getElementById("reportChart");
+    const transactions = document.getElementById("reportTransactions");
+
+    if (chart) {
+        chart.innerHTML = '<p class="report-loading">Carregando movimentações...</p>';
+    }
+
+    try {
+        const data = await apiRequest(
+            `/api/reports?${params.toString()}`
+        );
+
+        currentReportData = data;
+
+        updateReportSummary(data.summary);
+        renderReportChart(data.chart || []);
+        renderReportTransactions(data.transactions || []);
+
+        setReportMessage("");
+
+    } catch (error) {
+        console.error("Erro ao carregar relatório:", error);
+
+        renderReportEmpty(
+            "Não foi possível carregar o relatório",
+            error.message
+        );
+
+        if (transactions) {
+            transactions.innerHTML = `
+                <div class="report-empty">
+                    <h3>Erro ao carregar movimentações</h3>
+                    <p>${escapeHTML(error.message)}</p>
+                </div>
+            `;
+        }
+
+    } finally {
+        reportLoading = false;
+    }
+}
+
+// ======================================
+// ATUALIZAR INDICADORES
+// ======================================
+
+function updateReportSummary(summary) {
+    const income = document.getElementById("reportIncome");
+    const expenses = document.getElementById("reportExpenses");
+    const balance = document.getElementById("reportBalance");
+
+    const salesCount = document.getElementById("reportSalesCount");
+    const expensesCount = document.getElementById("reportExpensesCount");
+
+    if (!summary) {
+        if (income) income.textContent = formatPrice(0);
+        if (expenses) expenses.textContent = formatPrice(0);
+        if (balance) balance.textContent = formatPrice(0);
+
+        if (salesCount) salesCount.textContent = "0 vendas aprovadas";
+        if (expensesCount) expensesCount.textContent = "0 despesas registradas";
+
+        return;
+    }
+
+    if (income) income.textContent = formatPrice(summary.income);
+    if (expenses) expenses.textContent = formatPrice(summary.expenses);
+    if (balance) balance.textContent = formatPrice(summary.balance);
+
+    if (salesCount) {
+        salesCount.textContent =
+            `${summary.salesCount} vendas aprovadas`;
+    }
+
+    if (expensesCount) {
+        expensesCount.textContent =
+            `${summary.expensesCount} despesas registradas`;
+    }
+
+    if (balance) {
+        balance.style.color =
+            Number(summary.balance) >= 0 ? "#36d399" : "#ff6464";
+    }
+}
+
+// ======================================
+// GRÁFICO FINANCEIRO
+// ======================================
+
+function renderReportChart(chartData) {
+    const container = document.getElementById("reportChart");
+
+    if (!container) return;
+
+    if (!chartData.length) {
+        container.innerHTML = `
+            <div class="report-empty">
+                <span>📊</span>
+                <h3>Nenhuma movimentação encontrada</h3>
+                <p>Não existem dados para o período selecionado.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const maxValue = Math.max(
+        1,
+        ...chartData.map(item =>
+            Math.max(Number(item.income), Number(item.expenses))
+        )
+    );
+
+    const legend = document.createElement("div");
+    legend.className = "report-chart-legend";
+
+    legend.innerHTML = `
+        <span><i class="report-legend-income"></i> Entradas</span>
+        <span><i class="report-legend-expense"></i> Saídas</span>
+    `;
+
+    const chart = document.createElement("div");
+    chart.className = "report-chart-bars";
+
+    chartData.forEach(item => {
+        const incomeValue = Number(item.income) || 0;
+        const expenseValue = Number(item.expenses) || 0;
+
+        const group = document.createElement("div");
+        group.className = "report-chart-day";
+
+        const bars = document.createElement("div");
+        bars.className = "report-chart-day-bars";
+
+        const incomeBar = document.createElement("div");
+        incomeBar.className = "report-bar report-bar-income";
+        incomeBar.style.height =
+            `${Math.max(incomeValue > 0 ? 4 : 0, incomeValue / maxValue * 150)}px`;
+
+        incomeBar.title = `Entradas: ${formatPrice(incomeValue)}`;
+
+        const expenseBar = document.createElement("div");
+        expenseBar.className = "report-bar report-bar-expense";
+        expenseBar.style.height =
+            `${Math.max(expenseValue > 0 ? 4 : 0, expenseValue / maxValue * 150)}px`;
+
+        expenseBar.title = `Saídas: ${formatPrice(expenseValue)}`;
+
+        bars.append(incomeBar, expenseBar);
+
+        const date = document.createElement("span");
+        date.className = "report-chart-date";
+        date.textContent = item.date;
+
+        group.append(bars, date);
+        chart.appendChild(group);
+    });
+
+    container.innerHTML = "";
+    container.append(legend, chart);
+}
+
+// ======================================
+// HISTÓRICO DE MOVIMENTAÇÕES
+// ======================================
+
+function renderReportTransactions(transactions) {
+    const container = document.getElementById("reportTransactions");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!transactions.length) {
+        container.innerHTML = `
+            <div class="report-empty">
+                <span>💰</span>
+                <h3>Nenhuma movimentação encontrada</h3>
+                <p>As vendas aprovadas e despesas aparecerão aqui.</p>
+            </div>
+        `;
+        return;
+    }
+
+    transactions.forEach(transaction => {
+        const isIncome = transaction.type === "income";
+
+        const item = document.createElement("article");
+        item.className = "report-transaction";
+
+        const icon = document.createElement("div");
+        icon.className = `report-transaction-icon ${isIncome ? "income" : "expense"}`;
+        icon.textContent = isIncome ? "↗" : "↘";
+
+        const details = document.createElement("div");
+        details.className = "report-transaction-details";
+
+        const title = document.createElement("strong");
+        title.textContent = transaction.description || "Movimentação";
+
+        const metadata = document.createElement("span");
+        metadata.textContent =
+            `${transaction.category || "Geral"} • ${formatReportDate(transaction.created_at)}`;
+
+        details.append(title, metadata);
+
+        const amount = document.createElement("strong");
+        amount.className = `report-transaction-amount ${isIncome ? "income" : "expense"}`;
+        amount.textContent =
+            `${isIncome ? "+" : "-"} ${formatPrice(transaction.amount)}`;
+
+        item.append(icon, details, amount);
+        container.appendChild(item);
+    });
+}
+
+// ======================================
+// ESTADO VAZIO DOS RELATÓRIOS
+// ======================================
+
+function renderReportEmpty(title, description) {
+    const chart = document.getElementById("reportChart");
+
+    if (!chart) return;
+
+    chart.innerHTML = `
+        <div class="report-empty">
+            <span>📊</span>
+            <h3>${escapeHTML(title)}</h3>
+            <p>${escapeHTML(description)}</p>
+        </div>
+    `;
+
+    const transactions = document.getElementById("reportTransactions");
+
+    if (transactions) {
+        transactions.innerHTML = `
+            <div class="report-empty">
+                <span>💰</span>
+                <h3>Nenhuma movimentação encontrada</h3>
+                <p>As vendas e despesas aparecerão aqui.</p>
+            </div>
+        `;
+    }
+}
+
+// ======================================
+// FILTROS DOS RELATÓRIOS
+// ======================================
+
+reportPeriod?.addEventListener("change", () => {
+    if (reportCustomDates) {
+        reportCustomDates.hidden =
+            reportPeriod.value !== "custom";
+    }
+});
+
+filterReportBtn?.addEventListener("click", async () => {
+    if (!selectedReportStoreId) {
+        setReportMessage("Selecione uma loja primeiro.", "#f0b429");
+        return;
+    }
+
+    await loadReports();
+});
+
+reportStoreSelect?.addEventListener("change", async () => {
+    selectedReportStoreId = reportStoreSelect.value;
+
+    await loadReports();
+});
+
+// ======================================
+// REGISTRAR DESPESA
+// ======================================
+
+reportExpenseForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!selectedReportStoreId) {
+        setReportMessage("Selecione uma loja primeiro.", "#f0b429");
+        return;
+    }
+
+    const description =
+        document.getElementById("expenseDescription")?.value.trim();
+
+    const amount =
+        Number(document.getElementById("expenseAmount")?.value);
+
+    const category =
+        document.getElementById("expenseCategory")?.value || "Geral";
+
+    const button = document.getElementById("saveExpenseBtn");
+
+    if (!description || description.length < 2) {
+        setReportMessage("Informe uma descrição válida.", "#ff6464");
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        setReportMessage("Informe um valor válido.", "#ff6464");
+        return;
+    }
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Registrando...";
+    }
+
+    try {
+        const result = await apiRequest("/api/reports/expenses", {
+            method: "POST",
+            body: JSON.stringify({
+                storeId: selectedReportStoreId,
+                description,
+                amount,
+                category
+            })
+        });
+
+        reportExpenseForm.reset();
+
+        setReportMessage(
+            result.message || "Despesa registrada com sucesso!",
+            "#36d399"
+        );
+
+        await loadReports();
+
+    } catch (error) {
+        setReportMessage(error.message, "#ff6464");
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "+ Registrar despesa";
+        }
+    }
+});
+
+// ======================================
+// EXPORTAR RELATÓRIO PARA PDF
+// ======================================
+
+exportReportBtn?.addEventListener("click", () => {
+    if (!currentReportData) {
+        alert("Carregue um relatório antes de exportar.");
+        return;
+    }
+
+    const report = currentReportData;
+    const selectedStore = userStores.find(
+        store => store.id === selectedReportStoreId
+    );
+
+    const summary = report.summary || {};
+    const transactions = report.transactions || [];
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        alert("Permita a abertura de janelas para exportar o relatório.");
+        return;
+    }
+
+    const transactionRows = transactions.map(item => {
+        const isIncome = item.type === "income";
+
+        return `
+            <tr>
+                <td>${escapeHTML(item.description)}</td>
+                <td>${escapeHTML(item.category)}</td>
+                <td>${formatReportDate(item.created_at)}</td>
+                <td class="${isIncome ? "income" : "expense"}">
+                    ${isIncome ? "+" : "-"} ${formatPrice(item.amount)}
+                </td>
+            </tr>
+        `;
+    }).join("");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+            <meta charset="UTF-8">
+            <title>Relatório financeiro - CatalogPro</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    color: #222;
+                    padding: 35px;
+                }
+
+                h1 { margin-bottom: 5px; }
+                p { color: #666; }
+
+                .cards {
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 15px;
+                    margin: 30px 0;
+                }
+
+                .card {
+                    border: 1px solid #ddd;
+                    border-radius: 10px;
+                    padding: 15px;
+                }
+
+                .card span {
+                    display: block;
+                    color: #666;
+                    margin-bottom: 8px;
+                }
+
+                .card strong { font-size: 20px; }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 20px;
+                }
+
+                th, td {
+                    border-bottom: 1px solid #ddd;
+                    padding: 12px 8px;
+                    text-align: left;
+                    font-size: 12px;
+                }
+
+                th { background: #f3f3f3; }
+
+                .income { color: #12865b; }
+                .expense { color: #d33; }
+
+                @media print {
+                    body { padding: 0; }
+                }
+            </style>
+        </head>
+        <body>
+            <h1>Relatório financeiro</h1>
+            <p>CatalogPro • ${escapeHTML(selectedStore?.name || "Loja")}</p>
+            <p>Período: ${escapeHTML(report.period.startDate)} até ${escapeHTML(report.period.endDate)}</p>
+
+            <div class="cards">
+                <div class="card">
+                    <span>Entradas</span>
+                    <strong>${formatPrice(summary.income)}</strong>
+                </div>
+
+                <div class="card">
+                    <span>Saídas</span>
+                    <strong>${formatPrice(summary.expenses)}</strong>
+                </div>
+
+                <div class="card">
+                    <span>Resultado</span>
+                    <strong>${formatPrice(summary.balance)}</strong>
+                </div>
+            </div>
+
+            <p>Vendas aprovadas: ${Number(summary.salesCount || 0)}</p>
+            <p>Despesas registradas: ${Number(summary.expensesCount || 0)}</p>
+
+            <h2>Histórico financeiro</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Categoria</th>
+                        <th>Data</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${transactionRows || "<tr><td colspan='4'>Nenhuma movimentação.</td></tr>"}
+                </tbody>
+            </table>
+
+            <script>
+                window.onload = () => window.print();
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+});
 
