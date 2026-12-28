@@ -1527,6 +1527,7 @@ async function handleDiscordCallback() {
 
 handleDiscordCallback();
 
+
 // ======================================
 // NAVEGAÇÃO
 // ======================================
@@ -1539,6 +1540,7 @@ const pages = {
     products: document.getElementById("productsPage"),
     reports: document.getElementById("reportsPage"),
     bot: document.getElementById("botPage"),
+    admin: document.getElementById("adminPage"),
     settings: document.getElementById("settingsPage")
 };
 
@@ -1566,8 +1568,13 @@ menuLinks.forEach(link => {
         if (pageName === "bot") {
             await loadBotStores();
         }
+
         if (pageName === "reports") {
             await loadReportStores();
+        }
+
+        if (pageName === "admin") {
+            await loadAdminData();
         }
     });
 });
@@ -2578,3 +2585,215 @@ exportReportBtn?.addEventListener("click", () => {
     printWindow.document.close();
 });
 
+
+// ======================================
+// ADMINISTRAÇÃO CATALOGPRO
+// ======================================
+
+const adminMenuLink = document.getElementById("adminMenuLink");
+const adminClientSearch = document.getElementById("adminClientSearch");
+
+let adminClients = [];
+let adminAuthorized = false;
+
+function formatAdminDate(value) {
+    if (!value) return "Não informado";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "Data inválida";
+
+    return date.toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+function setAdminText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+}
+
+async function checkAdminAccess() {
+    if (!adminMenuLink) return;
+
+    try {
+        const data = await apiRequest("/api/admin/dashboard");
+
+        adminAuthorized = true;
+        adminMenuLink.hidden = false;
+
+        renderAdminDashboard(data);
+
+    } catch (error) {
+        adminAuthorized = false;
+        adminMenuLink.hidden = true;
+
+        // Usuários sem permissão não recebem acesso à aba.
+        if (error.message !== "Acesso restrito ao administrador.") {
+            console.warn("Administração indisponível:", error.message);
+        }
+    }
+}
+
+async function loadAdminData() {
+    if (!adminAuthorized) return;
+
+    const clientsList = document.getElementById("adminClientsList");
+
+    if (clientsList) {
+        clientsList.textContent = "Carregando clientes...";
+    }
+
+    try {
+        const data = await apiRequest("/api/admin/dashboard");
+        renderAdminDashboard(data);
+
+    } catch (error) {
+        if (clientsList) {
+            clientsList.textContent = error.message;
+        }
+    }
+}
+
+function renderAdminDashboard(data) {
+    const stats = data.stats || {};
+
+    adminClients = data.clients || [];
+
+    setAdminText("adminTotalClients", stats.total_clients ?? 0);
+    setAdminText("adminActiveSubscriptions", stats.active_subscriptions ?? 0);
+    setAdminText("adminPendingSubscriptions", stats.pending_subscriptions ?? 0);
+    setAdminText("adminExpiredSubscriptions", stats.expired_subscriptions ?? 0);
+
+    // Esses dados dependem de implementação no backend.
+    setAdminText("adminOnlineUsers", "—");
+    setAdminText("adminMonthlyRevenue", "—");
+
+    renderAdminClients();
+    renderAdminExpiring();
+}
+
+function renderAdminClients() {
+    const container = document.getElementById("adminClientsList");
+
+    if (!container) return;
+
+    const search = (adminClientSearch?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const filtered = adminClients.filter(client => {
+        const name = (client.name || "").toLowerCase();
+        const email = (client.email || "").toLowerCase();
+
+        return name.includes(search) || email.includes(search);
+    });
+
+    container.innerHTML = "";
+
+    if (filtered.length === 0) {
+        container.textContent = "Nenhum cliente encontrado.";
+        return;
+    }
+
+    filtered.forEach(client => {
+        const card = document.createElement("article");
+        card.className = "card admin-client-card";
+
+        const name = document.createElement("h3");
+        name.textContent = client.name || "Sem nome";
+
+        const email = document.createElement("p");
+        email.textContent = client.email || "Sem e-mail";
+
+        const registered = document.createElement("p");
+        registered.textContent =
+            `Cadastro: ${formatAdminDate(client.registered_at)}`;
+
+        const status = document.createElement("p");
+        status.textContent =
+            `Assinatura: ${client.subscription_status || "Não possui"}`;
+
+        const expiry = document.createElement("p");
+        expiry.textContent =
+            `Vencimento: ${formatAdminDate(client.expires_at)}`;
+
+        const remaining = document.createElement("p");
+
+        remaining.textContent =
+            client.days_remaining === null ||
+            client.days_remaining === undefined
+                ? "Dias restantes: —"
+                : `Dias restantes: ${client.days_remaining}`;
+
+        card.append(
+            name,
+            email,
+            registered,
+            status,
+            expiry,
+            remaining
+        );
+
+        container.appendChild(card);
+    });
+}
+
+function renderAdminExpiring() {
+    const container = document.getElementById("adminExpiringList");
+
+    if (!container) return;
+
+    const now = Date.now();
+    const next30Days = now + (30 * 24 * 60 * 60 * 1000);
+
+    const expiring = adminClients.filter(client => {
+        if (client.subscription_status !== "active") return false;
+        if (!client.expires_at) return false;
+
+        const expiry = new Date(client.expires_at).getTime();
+
+        return expiry >= now && expiry <= next30Days;
+    });
+
+    container.innerHTML = "";
+
+    if (expiring.length === 0) {
+        container.textContent =
+            "Nenhuma assinatura vencendo nos próximos 30 dias.";
+        return;
+    }
+
+    expiring.sort((a, b) =>
+        new Date(a.expires_at) - new Date(b.expires_at)
+    );
+
+    expiring.forEach(client => {
+        const item = document.createElement("article");
+        item.className = "card admin-expiring-card";
+
+        const name = document.createElement("strong");
+        name.textContent = client.name || client.email;
+
+        const date = document.createElement("p");
+        date.textContent =
+            `Vence em: ${formatAdminDate(client.expires_at)}`;
+
+        const days = document.createElement("p");
+        days.textContent =
+            `Dias restantes: ${client.days_remaining ?? "—"}`;
+
+        item.append(name, date, days);
+        container.appendChild(item);
+    });
+}
+
+adminClientSearch?.addEventListener("input", renderAdminClients);
+
+// Verifica a permissão ao abrir o dashboard.
+checkAdminAccess();
