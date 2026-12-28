@@ -2096,3 +2096,120 @@ tr:last-child td {
         width: 100%;
     }
 }
+
+/* CONFIGURAÇÕES */
+
+#settingsPage[hidden] {
+    display: none !important;
+}
+
+.settings-header {
+    margin-bottom: 25px;
+}
+
+.settings-header > div > span {
+    color: #a78bfa;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.settings-header h1 {
+    color: #fff;
+    font-size: 28px;
+    margin: 8px 0;
+}
+
+.settings-header p {
+    color: #9993a8;
+    font-size: 14px;
+}
+
+.settings-account-card {
+    max-width: 750px;
+    padding: 28px;
+    background: linear-gradient(145deg, #191625, #12111b);
+    border: 1px solid rgba(167, 139, 250, .17);
+    border-radius: 17px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .18);
+}
+
+.settings-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 28px;
+}
+
+.settings-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: rgba(139, 92, 246, .16);
+    font-size: 21px;
+}
+
+.settings-card-heading h2 {
+    color: #fff;
+    font-size: 17px;
+    margin: 0 0 5px;
+}
+
+.settings-card-heading p {
+    color: #9690a5;
+    font-size: 12px;
+    margin: 0;
+}
+
+.settings-info-item {
+    padding: 19px;
+    margin-bottom: 13px;
+    background: rgba(255, 255, 255, .025);
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 11px;
+}
+
+.settings-info-item span {
+    display: block;
+    color: #9690a5;
+    font-size: 12px;
+    margin-bottom: 9px;
+}
+
+.settings-info-item strong {
+    display: block;
+    color: #f3efff;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.settings-logout-btn {
+    width: 100%;
+    min-height: 47px;
+    margin-top: 13px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    color: #ff7777;
+    background: rgba(239, 68, 68, .08);
+    border: 1px solid rgba(239, 68, 68, .25);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.settings-logout-btn:hover {
+    background: rgba(239, 68, 68, .17);
+    border-color: rgba(239, 68, 68, .5);
+}
+
+@media (max-width: 600px) {
+    .settings-account-card {
+        padding: 18px;
+    }
+}
