@@ -2213,3 +2213,256 @@ tr:last-child td {
         padding: 18px;
     }
 }
+
+/* ==========================================
+   CATALOGPRO - PERFIL PROFISSIONAL
+========================================== */
+
+#settingsPage[hidden] {
+    display: none !important;
+}
+
+#settingsPage {
+    animation: settingsEnter .3s ease;
+}
+
+@keyframes settingsEnter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.settings-header {
+    margin-bottom: 28px;
+}
+
+.settings-eyebrow {
+    color: #a78bfa;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.settings-header h1 {
+    color: #fff;
+    font-size: 29px;
+    margin: 9px 0 6px;
+}
+
+.settings-header p {
+    color: #9690a5;
+    font-size: 14px;
+    margin: 0;
+}
+
+.settings-profile-card {
+    max-width: 780px;
+    padding: 30px;
+    background: linear-gradient(145deg, #1b1828, #12111b);
+    border: 1px solid rgba(167, 139, 250, .17);
+    border-radius: 19px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, .17);
+}
+
+.settings-profile-top {
+    display: flex;
+    align-items: center;
+    gap: 23px;
+}
+
+.settings-avatar-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.settings-avatar {
+    width: 100px;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #9b7aff, #5529a8);
+    border: 3px solid rgba(180, 150, 255, .35);
+    color: #fff;
+    font-size: 36px;
+    font-weight: 800;
+    box-shadow: 0 0 30px rgba(139, 92, 246, .2);
+}
+
+.settings-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.settings-camera-button {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    background: #8b5cf6;
+    border: 3px solid #191625;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.settings-camera-button:hover {
+    background: #a78bfa;
+    transform: scale(1.08);
+}
+
+.settings-user-details {
+    min-width: 0;
+}
+
+.settings-label {
+    color: #a78bfa;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
+
+.settings-user-details h2 {
+    color: #fff;
+    font-size: 22px;
+    margin: 8px 0 5px;
+    overflow-wrap: anywhere;
+}
+
+.settings-user-details p {
+    color: #aaa4b8;
+    font-size: 13px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-divider {
+    height: 1px;
+    margin: 27px 0;
+    background: rgba(255, 255, 255, .08);
+}
+
+.settings-info-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 19px;
+}
+
+.settings-info-heading h3 {
+    color: #fff;
+    font-size: 16px;
+    margin: 0 0 5px;
+}
+
+.settings-info-heading p {
+    color: #9690a5;
+    font-size: 12px;
+    margin: 0;
+}
+
+.settings-info-icon,
+.settings-info-symbol {
+    display: grid;
+    place-items: center;
+    background: rgba(139, 92, 246, .12);
+    color: #b9a0ff;
+    border-radius: 11px;
+}
+
+.settings-info-icon {
+    width: 42px;
+    height: 42px;
+}
+
+.settings-info-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 17px;
+    margin-top: 11px;
+    background: rgba(255, 255, 255, .025);
+    border: 1px solid rgba(255, 255, 255, .065);
+    border-radius: 12px;
+}
+
+.settings-info-symbol {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    font-size: 19px;
+}
+
+.settings-info-row span {
+    display: block;
+    color: #9690a5;
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.settings-info-row strong {
+    display: block;
+    color: #f3efff;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.settings-upload-message {
+    min-height: 18px;
+    margin: 12px 0 0;
+    color: #b9a0ff;
+    font-size: 12px;
+}
+
+.settings-logout-btn {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: #ff8585;
+    background: rgba(239, 68, 68, .07);
+    border: 1px solid rgba(239, 68, 68, .22);
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.settings-logout-btn:hover {
+    background: rgba(239, 68, 68, .15);
+    border-color: rgba(239, 68, 68, .45);
+}
+
+@media (max-width: 600px) {
+    .settings-profile-card {
+        padding: 19px;
+    }
+
+    .settings-profile-top {
+        gap: 15px;
+    }
+
+    .settings-avatar {
+        width: 76px;
+        height: 76px;
+        font-size: 28px;
+    }
+
+    .settings-user-details h2 {
+        font-size: 18px;
+    }
+}
