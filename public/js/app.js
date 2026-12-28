@@ -1329,7 +1329,6 @@ document.getElementById("saveBotSettingsBtn")?.addEventListener(
 // DISCORD - CONECTAR
 // ======================================
 
-
 document.getElementById("connectDiscordBtn")?.addEventListener("click", async () => {
     const status = document.getElementById("discordConnectionStatus");
 
@@ -1341,35 +1340,54 @@ document.getElementById("connectDiscordBtn")?.addEventListener("click", async ()
         return;
     }
 
+    const guildId = prompt(
+        "Digite o ID do servidor Discord que deseja conectar:"
+    );
+
+    if (guildId === null) return;
+
+    const cleanGuildId = guildId.trim();
+
+    if (!/^\d{17,20}$/.test(cleanGuildId)) {
+        if (status) {
+            status.textContent = "ID do servidor inválido.";
+            status.style.color = "#ef4444";
+        }
+        return;
+    }
+
     try {
         if (status) {
-            status.textContent = "Conectando ao Discord...";
+            status.textContent = "Verificando servidor Discord...";
             status.style.color = "#a78bfa";
         }
 
         const data = await apiRequest("/api/discord/connect", {
             method: "POST",
             body: JSON.stringify({
-                storeId: selectedBotStoreId
+                storeId: selectedBotStoreId,
+                guildId: cleanGuildId
             })
         });
 
-        if (!data.authorizationUrl) {
-            throw new Error(data.error || "URL de autorização não recebida.");
+        if (status) {
+            status.textContent = data.message || "Discord conectado!";
+            status.style.color = "#22c55e";
         }
 
-        window.location.href = data.authorizationUrl;
+        await loadDiscordConnectionStatus();
 
     } catch (error) {
         console.error("Erro ao conectar Discord:", error);
 
         if (status) {
-            status.textContent = error.message || "Não foi possível conectar ao Discord.";
+            status.textContent =
+                error.message || "Não foi possível conectar ao Discord.";
+
             status.style.color = "#ef4444";
         }
     }
 });
-
 
 // ======================================
 // DISCORD - MODAL DE SELEÇÃO DE SERVIDOR
