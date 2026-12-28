@@ -46,6 +46,7 @@ const discordRoutes = require("./routes/discord");
 const paymentRoutes = require("./routes/payments");
 const botSettingsRoutes = require("./routes/botSettings");
 const reportRoutes = require("./routes/reports");
+const activityRoutes = require("./routes/activity");
 
 require("./bot");
 
@@ -61,6 +62,7 @@ app.use("/api/discord", discordRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/bot-settings", botSettingsRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/activity", activityRoutes);
 
 // ======================================
 // ATIVIDADE / USUÁRIOS ONLINE
