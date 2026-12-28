@@ -18,10 +18,16 @@ const {
     TextInputBuilder,
     TextInputStyle,
     PermissionFlagsBits,
-    ChannelType
+    ChannelType,
+    AttachmentBuilder
 } = require("discord.js");
 
 const pool = require("./database/connection");
+
+const {
+    gerarPix,
+    verificarStatusPix
+} = require("./services/mercadopago");
 
 const client = new Client({
     intents: [GatewayIntentBits.Guilds]
@@ -33,6 +39,12 @@ const client = new Client({
 
 function formatPrice(price) {
     return `R$ ${Number(price).toFixed(2).replace(".", ",")}`;
+}
+
+function isAdmin(interaction) {
+    return interaction.memberPermissions?.has(
+        PermissionFlagsBits.ManageGuild
+    );
 }
 
 // ==========================================
@@ -84,9 +96,8 @@ function productMenu(products, action) {
     return new ActionRowBuilder().addComponents(menu);
 }
 
-
 // ==========================================
-// TICKETS E CONFIGURAÇÕES DA LOJA
+// CONFIGURAÇÕES DA LOJA
 // ==========================================
 
 async function getBotSettings(storeId) {
@@ -135,16 +146,36 @@ async function sendChannelNotification(guild, channelId, content) {
     }
 }
 
+// ==========================================
+// CRIAR TICKET E GERAR PIX
+// ==========================================
+
 async function createTicket(guild, user, product, store) {
     const settings = await getBotSettings(store.id);
 
     const ticketPrefix = sanitizeChannelName(settings.ticket_name);
     const ticketName = `${ticketPrefix}-${user.id}`;
 
-    let channel = guild.channels.cache.find(channel =>
-        channel.name === ticketName &&
-        channel.type === ChannelType.GuildText
+    let channel = guild.channels.cache.find(ch =>
+        ch.name === ticketName &&
+        ch.type === ChannelType.GuildText
     );
+
+    if (channel) {
+        const activeOrder = await pool.query(
+            `SELECT id
+             FROM orders
+             WHERE store_id = $1
+             AND discord_channel_id = $2
+             AND status = 'pending'
+             LIMIT 1`,
+            [store.id, channel.id]
+        );
+
+        if (activeOrder.rowCount > 0) {
+            return channel;
+        }
+    }
 
     if (!channel) {
         const permissionOverwrites = [
@@ -181,7 +212,6 @@ async function createTicket(guild, user, product, store) {
             }
         ];
 
-        // Permissão do cargo de administrador configurado
         if (
             settings.admin_role_id &&
             guild.roles.cache.has(settings.admin_role_id)
@@ -205,19 +235,92 @@ async function createTicket(guild, user, product, store) {
         });
     }
 
+    // Criar pedido no banco
+    const orderResult = await pool.query(
+        `INSERT INTO orders (
+            store_id,
+            product_id,
+            customer_discord_id,
+            customer_username,
+            product_name,
+            price,
+            status,
+            discord_channel_id
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, 'pending', $7)
+        RETURNING *`,
+        [
+            store.id,
+            product.id,
+            user.id,
+            user.username,
+            product.name,
+            product.price,
+            channel.id
+        ]
+    );
+
+    const order = orderResult.rows[0];
+
+    let pix;
+
+    try {
+        // Gerar Pix usando a conta conectada da loja
+        pix = await gerarPix(
+            store.id,
+            product.name,
+            product.price,
+            order.id
+        );
+
+        await pool.query(
+            `UPDATE orders
+             SET mp_payment_id = $1,
+                 pix_qr_code = $2,
+                 pix_qr_code_base64 = $3,
+                 pix_ticket_url = $4
+             WHERE id = $5`,
+            [
+                String(pix.id),
+                pix.copiaECola,
+                pix.qrCodeBase64,
+                pix.ticketUrl,
+                order.id
+            ]
+        );
+
+    } catch (error) {
+        console.error(
+            "Erro ao gerar Pix:",
+            error.response?.data || error.message
+        );
+
+        await pool.query(
+            `UPDATE orders
+             SET status = 'payment_error'
+             WHERE id = $1`,
+            [order.id]
+        );
+
+        await channel.send(
+            "❌ Não foi possível gerar o Pix. Verifique se o Mercado Pago está conectado na aba Bot."
+        );
+
+        return channel;
+    }
+
     const embed = new EmbedBuilder()
         .setColor("#5865F2")
         .setTitle(`🛒 Pedido: ${product.name}`)
         .setDescription(
             `${settings.welcome_message}\n\n` +
-            `Olá ${user}, seu ticket foi iniciado!\n\n` +
-            "Confira os detalhes do seu pedido abaixo.\n\n" +
-            "Utilize os botões abaixo para escolher a forma de pagamento."
+            `Olá ${user}, seu Pix foi gerado!\n\n` +
+            "Utilize o código Pix ou escaneie o QR Code abaixo."
         )
         .addFields(
             {
                 name: "👤 Cliente",
-                value: `${user.username}\n${user}`,
+                value: user.username,
                 inline: true
             },
             {
@@ -231,13 +334,8 @@ async function createTicket(guild, user, product, store) {
                 inline: true
             },
             {
-                name: "🏪 Loja",
-                value: store.name,
-                inline: false
-            },
-            {
                 name: "📋 Status",
-                value: "Aguardando pagamento",
+                value: "🟡 Aguardando pagamento",
                 inline: false
             }
         )
@@ -261,46 +359,44 @@ async function createTicket(guild, user, product, store) {
             .setStyle(ButtonStyle.Success),
 
         new ButtonBuilder()
+            .setCustomId("verify_pix_payment")
+            .setLabel("Verificar pagamento")
+            .setEmoji("🔎")
+            .setStyle(ButtonStyle.Secondary),
+
+        new ButtonBuilder()
             .setCustomId("cancel_purchase")
             .setLabel("Cancelar Compra")
             .setEmoji("❌")
             .setStyle(ButtonStyle.Danger)
     );
 
-    const adminMention = settings.admin_role_id &&
-        guild.roles.cache.has(settings.admin_role_id)
-        ? `<@&${settings.admin_role_id}> `
-        : "";
-
     await channel.send({
-        content: `${user} ${adminMention}`,
+        content: `${user}`,
         embeds: [embed],
         components: [paymentRow],
         allowedMentions: {
-            users: [user.id],
-            roles: settings.admin_role_id ? [settings.admin_role_id] : []
+            users: [user.id]
         }
     });
 
-    // Avisar o canal de suporte configurado
     await sendChannelNotification(
         guild,
         settings.support_channel_id,
-        `🛒 Novo atendimento: ${channel}\nCliente: ${user.username}\nProduto: ${product.name}`
+        `🛒 Novo pedido: ${channel}\nCliente: ${user.username}\nProduto: ${product.name}`
     );
 
-    // Registrar no canal de logs configurado
     await sendChannelNotification(
         guild,
         settings.log_channel_id,
-        `📋 Novo ticket criado: ${channel.name}\nLoja: ${store.name}\nCliente: ${user.username}\nProduto: ${product.name}`
+        `📋 Novo pedido: ${channel.name}\nLoja: ${store.name}\nCliente: ${user.username}\nProduto: ${product.name}`
     );
 
     return channel;
 }
 
 // ==========================================
-// PAINEL DE PRODUTOS
+// GERENCIAR PRODUTOS
 // ==========================================
 
 async function showProductManager(interaction) {
@@ -318,17 +414,15 @@ async function showProductManager(interaction) {
     const description = products.length
         ? products.map((p, i) =>
             `**${i + 1}. ${p.name}**\n` +
-            `💰 ${formatPrice(p.price)}  •  ` +
-            `📦 Estoque: ${p.stock ?? 0}  •  ` +
+            `💰 ${formatPrice(p.price)} • ` +
+            `📦 Estoque: ${p.stock ?? 0} • ` +
             `${p.active ? "🟢 Ativo" : "🔴 Inativo"}`
         ).join("\n\n")
         : "Nenhum produto cadastrado ainda.";
 
     const embed = new EmbedBuilder()
         .setColor("#5865F2")
-        .setAuthor({
-            name: "CatalogPro • Gerenciamento"
-        })
+        .setAuthor({ name: "CatalogPro • Gerenciamento" })
         .setTitle("📦 Gerenciar produtos")
         .setDescription(description)
         .addFields({
@@ -501,31 +595,32 @@ async function showEditProductModal(interaction, productId) {
 
 client.on("interactionCreate", async interaction => {
     try {
+        const isCustomerPurchase =
+            interaction.isStringSelectMenu() &&
+            interaction.customId === "buy_product_select";
+
+        const ticketButtons = [
+            "copy_pix_code",
+            "show_pix_qr",
+            "verify_pix_payment",
+            "cancel_purchase"
+        ];
+
+        const isTicketAction =
+            interaction.isButton() &&
+            ticketButtons.includes(interaction.customId);
+
         const isComponent =
             interaction.isButton() ||
             interaction.isStringSelectMenu() ||
             interaction.isModalSubmit();
 
-        const isCustomerPurchase =
-            interaction.isStringSelectMenu() &&
-            interaction.customId === "buy_product_select";
-
-        const isTicketAction =
-            interaction.isButton() &&
-            [
-                "copy_pix_code",
-                "show_pix_qr",
-                "cancel_purchase"
-            ].includes(interaction.customId);
-
-        // Proteção das funções administrativas
+        // Proteção administrativa
         if (
             (interaction.isChatInputCommand() || isComponent) &&
             !isCustomerPurchase &&
             !isTicketAction &&
-            !interaction.memberPermissions?.has(
-                PermissionFlagsBits.ManageGuild
-            )
+            !isAdmin(interaction)
         ) {
             return interaction.reply({
                 content: "Você precisa ter permissão de Gerenciar Servidor para usar essa função.",
@@ -616,7 +711,6 @@ client.on("interactionCreate", async interaction => {
             }
         }
 
-        
         // ==================================
         // BOTÕES
         // ==================================
@@ -625,21 +719,6 @@ client.on("interactionCreate", async interaction => {
 
             // GERENCIAR PRODUTOS
             if (interaction.customId === "manage_products") {
-                console.log("========== TESTE DE LOJA ==========");
-                console.log("Servidor recebido:", interaction.guildId);
-
-                const store = await getStore(interaction.guildId);
-                console.log("Loja encontrada:", store);
-
-                const products = await getProducts(interaction.guildId);
-
-                console.log(
-                    "Produtos encontrados:",
-                    products.map(product => product.name)
-                );
-
-                console.log("===================================");
-
                 return showProductManager(interaction);
             }
 
@@ -678,8 +757,6 @@ client.on("interactionCreate", async interaction => {
                         }))
                     );
 
-                const row = new ActionRowBuilder().addComponents(menu);
-
                 const embed = new EmbedBuilder()
                     .setColor("#57F287")
                     .setTitle(`🛍️ Catálogo • ${store.name}`)
@@ -693,7 +770,9 @@ client.on("interactionCreate", async interaction => {
 
                 return interaction.editReply({
                     embeds: [embed],
-                    components: [row]
+                    components: [
+                        new ActionRowBuilder().addComponents(menu)
+                    ]
                 });
             }
 
@@ -840,50 +919,233 @@ client.on("interactionCreate", async interaction => {
                 });
             }
 
-            // BOTÃO COPIAR PIX
-            if (interaction.customId === "copy_pix_code") {
-                return interaction.reply({
-                    content: "⚠️ A integração com Mercado Pago ainda não foi configurada. O código Pix estará disponível aqui quando ela estiver pronta.",
-                    ephemeral: true
-                });
-            }
+            // ==================================
+            // AÇÕES DO PIX
+            // ==================================
 
-            // BOTÃO QR CODE
-            if (interaction.customId === "show_pix_qr") {
-                return interaction.reply({
-                    content: "⚠️ O QR Code Pix estará disponível após a integração com Mercado Pago.",
+            if ([
+                "copy_pix_code",
+                "show_pix_qr",
+                "verify_pix_payment"
+            ].includes(interaction.customId)) {
+
+                await interaction.deferReply({
                     ephemeral: true
                 });
+
+                const store = await getStore(interaction.guildId);
+
+                if (!store) {
+                    return interaction.editReply("Loja não encontrada.");
+                }
+
+                const result = await pool.query(
+                    `SELECT o.*, p.download_url
+                     FROM orders o
+                     LEFT JOIN products p ON p.id = o.product_id
+                     WHERE o.discord_channel_id = $1
+                     AND o.store_id = $2
+                     ORDER BY o.created_at DESC
+                     LIMIT 1`,
+                    [interaction.channelId, store.id]
+                );
+
+                const order = result.rows[0];
+
+                if (!order) {
+                    return interaction.editReply("Pedido não encontrado.");
+                }
+
+                if (
+                    interaction.user.id !== order.customer_discord_id &&
+                    !isAdmin(interaction)
+                ) {
+                    return interaction.editReply(
+                        "Você não tem permissão para acessar este pedido."
+                    );
+                }
+
+                // COPIAR PIX
+                if (interaction.customId === "copy_pix_code") {
+                    if (!order.pix_qr_code) {
+                        return interaction.editReply(
+                            "Código Pix indisponível."
+                        );
+                    }
+
+                    return interaction.editReply({
+                        content:
+                            `📋 **Pix copia e cola:**\n\n` +
+                            `\`${order.pix_qr_code}\``
+                    });
+                }
+
+                // QR CODE
+                if (interaction.customId === "show_pix_qr") {
+                    if (!order.pix_qr_code_base64) {
+                        return interaction.editReply(
+                            "QR Code indisponível. Utilize o código Pix copia e cola."
+                        );
+                    }
+
+                    const imageBuffer = Buffer.from(
+                        order.pix_qr_code_base64,
+                        "base64"
+                    );
+
+                    const attachment = new AttachmentBuilder(
+                        imageBuffer,
+                        { name: "pix.png" }
+                    );
+
+                    return interaction.editReply({
+                        content: "📱 Escaneie o QR Code para realizar o pagamento.",
+                        files: [attachment]
+                    });
+                }
+
+                // VERIFICAR PAGAMENTO
+                if (interaction.customId === "verify_pix_payment") {
+                    if (order.status === "approved") {
+                        return interaction.editReply(
+                            "✅ Este pedido já foi confirmado."
+                        );
+                    }
+
+                    if (order.status !== "pending") {
+                        return interaction.editReply(
+                            "Este pedido não está mais aguardando pagamento."
+                        );
+                    }
+
+                    if (!order.mp_payment_id) {
+                        return interaction.editReply(
+                            "Não existe pagamento gerado para este pedido."
+                        );
+                    }
+
+                    const paymentStatus = await verificarStatusPix(
+                        store.id,
+                        order.mp_payment_id
+                    );
+
+                    if (paymentStatus !== "approved") {
+                        return interaction.editReply(
+                            `⏳ Pagamento ainda não aprovado.\nStatus atual: **${paymentStatus}**`
+                        );
+                    }
+
+                    // Aprovar pedido uma única vez
+                    const updated = await pool.query(
+                        `UPDATE orders
+                         SET status = 'approved'
+                         WHERE id = $1
+                         AND status = 'pending'
+                         RETURNING id`,
+                        [order.id]
+                    );
+
+                    if (!updated.rowCount) {
+                        return interaction.editReply(
+                            "Este pedido já foi processado."
+                        );
+                    }
+
+                    // Baixar estoque
+                    await pool.query(
+                        `UPDATE products
+                         SET stock = GREATEST(stock - 1, 0)
+                         WHERE id = $1`,
+                        [order.product_id]
+                    );
+
+                    // Entregar produto
+                    if (order.download_url) {
+                        await interaction.channel.send({
+                            content:
+                                `✅ **Pagamento confirmado!**\n\n` +
+                                `📦 Produto: **${order.product_name}**\n` +
+                                `🔗 Link de acesso:\n${order.download_url}`,
+                            allowedMentions: {
+                                parse: []
+                            }
+                        });
+                    } else {
+                        await interaction.channel.send(
+                            "✅ **Pagamento confirmado!** Entre em contato com o suporte para receber seu produto."
+                        );
+                    }
+
+                    return interaction.editReply(
+                        "✅ Pagamento aprovado pelo Mercado Pago! Seu produto foi liberado no ticket."
+                    );
+                }
             }
 
             // CANCELAR COMPRA
             if (interaction.customId === "cancel_purchase") {
-                const channel = interaction.channel;
-
-                if (
-                    !channel ||
-                    channel.type !== ChannelType.GuildText ||
-                    !channel.name.startsWith("pedido-")
-                ) {
-                    return interaction.reply({
-                        content: "Este botão só pode ser usado dentro de um ticket de compra.",
-                        ephemeral: true
-                    });
-                }
-
-                await interaction.reply({
-                    content: "❌ Compra cancelada. Este ticket será fechado.",
+                await interaction.deferReply({
                     ephemeral: true
                 });
 
+                const store = await getStore(interaction.guildId);
+
+                if (!store) {
+                    return interaction.editReply("Loja não encontrada.");
+                }
+
+                const result = await pool.query(
+                    `SELECT id, customer_discord_id, status
+                     FROM orders
+                     WHERE discord_channel_id = $1
+                     AND store_id = $2
+                     ORDER BY created_at DESC
+                     LIMIT 1`,
+                    [interaction.channelId, store.id]
+                );
+
+                const order = result.rows[0];
+
+                if (!order) {
+                    return interaction.editReply("Pedido não encontrado.");
+                }
+
+                if (
+                    interaction.user.id !== order.customer_discord_id &&
+                    !isAdmin(interaction)
+                ) {
+                    return interaction.editReply(
+                        "Você não tem permissão para cancelar este pedido."
+                    );
+                }
+
+                if (order.status === "approved") {
+                    return interaction.editReply(
+                        "Este pedido já foi pago e não pode ser cancelado por aqui."
+                    );
+                }
+
+                await pool.query(
+                    `UPDATE orders
+                     SET status = 'cancelled'
+                     WHERE id = $1
+                     AND status = 'pending'`,
+                    [order.id]
+                );
+
+                await interaction.editReply(
+                    "❌ Compra cancelada. O ticket será fechado."
+                );
+
                 setTimeout(async () => {
-                    await channel.delete("Compra cancelada pelo cliente").catch(console.error);
+                    await interaction.channel.delete(
+                        "Compra cancelada"
+                    ).catch(console.error);
                 }, 3000);
 
                 return;
             }
         }
-
 
         // ==================================
         // MENUS DE SELEÇÃO
@@ -892,7 +1154,7 @@ client.on("interactionCreate", async interaction => {
         if (interaction.isStringSelectMenu()) {
             const productId = interaction.values[0];
 
-            // COMPRA DE PRODUTO
+            // COMPRA
             if (interaction.customId === "buy_product_select") {
                 await interaction.deferReply({
                     ephemeral: true
@@ -905,7 +1167,7 @@ client.on("interactionCreate", async interaction => {
                 }
 
                 const result = await pool.query(
-                    `SELECT id, name, price, stock, active
+                    `SELECT id, name, price, stock, active, download_url
                      FROM products
                      WHERE id = $1
                      AND store_id = $2`,
@@ -936,7 +1198,7 @@ client.on("interactionCreate", async interaction => {
                 });
             }
 
-            // SELECIONAR PRODUTO PARA EDITAR
+            // EDITAR PRODUTO
             if (interaction.customId === "select_edit_product") {
                 return showEditProductModal(
                     interaction,
@@ -944,7 +1206,7 @@ client.on("interactionCreate", async interaction => {
                 );
             }
 
-            // SELECIONAR PRODUTO PARA EXCLUIR
+            // EXCLUIR PRODUTO
             if (interaction.customId === "select_delete_product") {
                 const result = await pool.query(
                     `SELECT p.id, p.name
@@ -984,7 +1246,7 @@ client.on("interactionCreate", async interaction => {
         }
 
         // ==================================
-        // ENVIO DOS MODAIS
+        // MODAIS
         // ==================================
 
         if (interaction.isModalSubmit()) {
@@ -992,26 +1254,18 @@ client.on("interactionCreate", async interaction => {
             // CADASTRAR PRODUTO
             if (interaction.customId === "add_product_modal") {
                 const name = interaction.fields.getTextInputValue("name");
-
-                const description = interaction.fields.getTextInputValue(
-                    "description"
-                );
-
+                const description = interaction.fields.getTextInputValue("description");
                 const price = Number(
                     interaction.fields.getTextInputValue("price").replace(",", ".")
                 );
-
                 const stock = Number(
                     interaction.fields.getTextInputValue("stock")
                 );
-
-                const download = interaction.fields.getTextInputValue(
-                    "download_url"
-                );
+                const download = interaction.fields.getTextInputValue("download_url");
 
                 if (
                     !Number.isFinite(price) ||
-                    price < 0 ||
+                    price <= 0 ||
                     !Number.isInteger(stock) ||
                     stock < 0
                 ) {
@@ -1058,26 +1312,18 @@ client.on("interactionCreate", async interaction => {
                 );
 
                 const name = interaction.fields.getTextInputValue("name");
-
-                const description = interaction.fields.getTextInputValue(
-                    "description"
-                );
-
+                const description = interaction.fields.getTextInputValue("description");
                 const price = Number(
                     interaction.fields.getTextInputValue("price").replace(",", ".")
                 );
-
                 const stock = Number(
                     interaction.fields.getTextInputValue("stock")
                 );
-
-                const download = interaction.fields.getTextInputValue(
-                    "download_url"
-                );
+                const download = interaction.fields.getTextInputValue("download_url");
 
                 if (
                     !Number.isFinite(price) ||
-                    price < 0 ||
+                    price <= 0 ||
                     !Number.isInteger(stock) ||
                     stock < 0
                 ) {
@@ -1125,10 +1371,13 @@ client.on("interactionCreate", async interaction => {
         }
 
     } catch (error) {
-        console.error("Erro na interação:", error);
+        console.error(
+            "Erro na interação:",
+            error.response?.data || error
+        );
 
         const message = {
-            content: "Ocorreu um erro ao executar esta ação. Verifique o console.",
+            content: "Ocorreu um erro ao executar esta ação. Verifique os logs do bot.",
             ephemeral: true
         };
 
@@ -1141,16 +1390,16 @@ client.on("interactionCreate", async interaction => {
 });
 
 // ==========================================
-// DETECTAR ENTRADA E SAÍDA DE SERVIDORES
+// ENTRADA E SAÍDA DE SERVIDORES
 // ==========================================
 
-client.on("guildCreate", async (guild) => {
+client.on("guildCreate", async guild => {
     console.log(
         `CatalogPro adicionado ao servidor: ${guild.name} (${guild.id})`
     );
 });
 
-client.on("guildDelete", async (guild) => {
+client.on("guildDelete", async guild => {
     console.log(
         `CatalogPro removido do servidor: ${guild.name} (${guild.id})`
     );
