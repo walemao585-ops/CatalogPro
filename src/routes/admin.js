@@ -38,11 +38,12 @@ router.get("/dashboard", async (req, res) => {
                 (SELECT COUNT(*)::int
                  FROM subscriptions
                  WHERE status = 'active'
+                   AND expires_at IS NOT NULL
                    AND expires_at <= NOW()
                 ) AS expired_subscriptions,
 
                 (SELECT COUNT(*)::int
-                 FROM subscriptions
+                 FROM subscription_payments
                  WHERE status = 'pending'
                 ) AS pending_payments,
 
@@ -60,7 +61,7 @@ router.get("/dashboard", async (req, res) => {
         `);
 
         // ======================================
-        // CLIENTES
+        // TODOS OS CLIENTES
         // ======================================
 
         const clientsQuery = await pool.query(`
@@ -76,6 +77,25 @@ router.get("/dashboard", async (req, res) => {
                 s.status AS subscription_status,
                 s.started_at,
                 s.expires_at,
+
+                latest_payment.last_payment_date,
+                latest_payment.last_payment_amount,
+                latest_payment.last_payment_status,
+
+                CASE
+                    WHEN s.status = 'active'
+                         AND s.expires_at IS NOT NULL
+                         AND s.expires_at <= NOW()
+                    THEN 'expired'
+
+                    WHEN s.status = 'active'
+                    THEN 'active'
+
+                    WHEN s.status = 'pending'
+                    THEN 'pending'
+
+                    ELSE 'none'
+                END AS display_status,
 
                 CASE
                     WHEN s.status = 'active'
@@ -96,8 +116,35 @@ router.get("/dashboard", async (req, res) => {
                 END AS days_remaining
 
             FROM users u
-            LEFT JOIN subscriptions s
-                ON s.user_id = u.id
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    sub.plan,
+                    sub.price,
+                    sub.status,
+                    sub.started_at,
+                    sub.expires_at
+                FROM subscriptions sub
+                WHERE sub.user_id = u.id
+                ORDER BY
+                    sub.started_at DESC NULLS LAST,
+                    sub.expires_at DESC NULLS LAST
+                LIMIT 1
+            ) s ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    p.paid_at AS last_payment_date,
+                    p.amount AS last_payment_amount,
+                    p.status AS last_payment_status
+                FROM subscription_payments p
+                WHERE p.user_id = u.id
+                  AND p.status = 'approved'
+                ORDER BY
+                    p.paid_at DESC NULLS LAST,
+                    p.created_at DESC
+                LIMIT 1
+            ) latest_payment ON TRUE
 
             ORDER BY u.created_at DESC
         `);
@@ -173,11 +220,75 @@ router.get("/clients/:id", async (req, res) => {
                 s.price,
                 s.status AS subscription_status,
                 s.started_at,
-                s.expires_at
+                s.expires_at,
+
+                latest_payment.last_payment_date,
+                latest_payment.last_payment_amount,
+                latest_payment.last_payment_status,
+
+                CASE
+                    WHEN s.status = 'active'
+                         AND s.expires_at IS NOT NULL
+                         AND s.expires_at <= NOW()
+                    THEN 'expired'
+
+                    WHEN s.status = 'active'
+                    THEN 'active'
+
+                    WHEN s.status = 'pending'
+                    THEN 'pending'
+
+                    ELSE 'none'
+                END AS display_status,
+
+                CASE
+                    WHEN s.status = 'active'
+                         AND s.expires_at IS NOT NULL
+                    THEN GREATEST(
+                        0,
+                        CEIL(
+                            EXTRACT(EPOCH FROM (s.expires_at - NOW()))
+                            / 86400
+                        )
+                    )::int
+
+                    WHEN s.status = 'active'
+                         AND s.expires_at IS NULL
+                    THEN NULL
+
+                    ELSE 0
+                END AS days_remaining
 
             FROM users u
-            LEFT JOIN subscriptions s
-                ON s.user_id = u.id
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    sub.plan,
+                    sub.price,
+                    sub.status,
+                    sub.started_at,
+                    sub.expires_at
+                FROM subscriptions sub
+                WHERE sub.user_id = u.id
+                ORDER BY
+                    sub.started_at DESC NULLS LAST,
+                    sub.expires_at DESC NULLS LAST
+                LIMIT 1
+            ) s ON TRUE
+
+            LEFT JOIN LATERAL (
+                SELECT
+                    p.paid_at AS last_payment_date,
+                    p.amount AS last_payment_amount,
+                    p.status AS last_payment_status
+                FROM subscription_payments p
+                WHERE p.user_id = u.id
+                  AND p.status = 'approved'
+                ORDER BY
+                    p.paid_at DESC NULLS LAST,
+                    p.created_at DESC
+                LIMIT 1
+            ) latest_payment ON TRUE
 
             WHERE u.id = $1
         `, [req.params.id]);
@@ -187,6 +298,10 @@ router.get("/clients/:id", async (req, res) => {
                 error: "Cliente não encontrado."
             });
         }
+
+        // ======================================
+        // HISTÓRICO DE PAGAMENTOS
+        // ======================================
 
         const paymentsQuery = await pool.query(`
             SELECT
