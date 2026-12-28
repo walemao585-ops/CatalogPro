@@ -2223,6 +2223,27 @@ async function startBot() {
     console.log(`CatalogPro conectado como ${client.user.tag}`);
 }
 
+process.on("unhandledRejection", error => {
+    console.error("ERRO NÃO TRATADO:", error);
+});
+
+process.on("uncaughtException", error => {
+    console.error("ERRO CRÍTICO:", error);
+});
+
+client.on("error", error => {
+    console.error("ERRO DO DISCORD:", error);
+});
+
+client.on("shardDisconnect", (event, shardId) => {
+    console.error(`Bot desconectado. Shard: ${shardId}`, event);
+});
+
+client.on("shardReconnecting", shardId => {
+    console.log(`Reconectando ao Discord. Shard: ${shardId}`);
+});
+
 startBot().catch(error => {
-    console.error("Erro ao iniciar o CatalogPro:", error);
+    console.error("ERRO AO INICIAR O CATALOGPRO:");
+    console.error(error);
 });
