@@ -51,37 +51,53 @@ function pagamentoValido(payment, userId, paymentId) {
 // ======================================
 
 async function registrarPagamentoConfirmado(payment, userId) {
-    const result = await pool.query(
-        `INSERT INTO subscription_payments
-            (user_id, mp_payment_id, amount, currency, status, paid_at)
-         VALUES ($1, $2, $3, $4, 'approved', $5)
-         ON CONFLICT (mp_payment_id) DO NOTHING
-         RETURNING id`,
-        [
-            userId,
-            String(payment.id),
-            Number(payment.transaction_amount),
-            payment.currency_id || "BRL",
-            payment.date_approved
-                ? new Date(payment.date_approved)
-                : new Date()
-        ]
-    );
+    const client = await pool.connect();
 
-    // Só registra a atividade se o pagamento for novo.
-    if (result.rowCount > 0) {
-        await pool.query(
-            `INSERT INTO admin_activity_logs
-                (user_id, event_type, description)
-             VALUES ($1, 'payment_approved', $2)`,
+    try {
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `INSERT INTO subscription_payments
+                (user_id, mp_payment_id, amount, currency, status, paid_at)
+             VALUES ($1, $2, $3, $4, 'approved', $5)
+             ON CONFLICT (mp_payment_id) DO NOTHING
+             RETURNING id`,
             [
                 userId,
-                `Pagamento de R$ ${Number(payment.transaction_amount).toFixed(2)} confirmado.`
+                String(payment.id),
+                Number(payment.transaction_amount),
+                payment.currency_id || "BRL",
+                payment.date_approved
+                    ? new Date(payment.date_approved)
+                    : new Date()
             ]
         );
-    }
 
-    return result.rowCount > 0;
+        const isNewPayment = result.rowCount > 0;
+
+        if (isNewPayment) {
+            await client.query(
+                `INSERT INTO admin_activity_logs
+                    (user_id, event_type, description)
+                 VALUES ($1, 'payment_approved', $2)`,
+                [
+                    userId,
+                    `Pagamento de R$ ${Number(payment.transaction_amount).toFixed(2)} confirmado.`
+                ]
+            );
+        }
+
+        await client.query("COMMIT");
+
+        return isNewPayment;
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+
+    } finally {
+        client.release();
+    }
 }
 
 // ======================================
