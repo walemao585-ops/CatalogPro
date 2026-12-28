@@ -140,46 +140,45 @@ function updateProfileImages(imageUrl, name) {
 
 
 async function loadProfile() {
-    const nameElement = document.getElementById("settingsUserName");
-    const emailElement = document.getElementById("settingsUserEmail");
-
-    if (nameElement) nameElement.textContent = "Carregando perfil...";
-    if (emailElement) emailElement.textContent = "";
+    const nameElement = document.getElementById("settingsProfileName");
+    const emailElement = document.getElementById("settingsProfileEmail");
+    const nameInput = document.getElementById("settingsName");
+    const emailInput = document.getElementById("settingsEmail");
+    const accountName = document.getElementById("settingsAccountName");
+    const accountEmail = document.getElementById("settingsAccountEmail");
 
     try {
-        let user = null;
-
         const data = await apiRequest("/api/profile/me");
-
-        user = data?.user || data?.profile || data;
+        const user = data?.user || data?.profile || data;
 
         if (!user || (!user.name && !user.email)) {
             throw new Error("A API não retornou os dados do usuário.");
         }
 
-        if (nameElement) {
-            nameElement.textContent = user.name || "Minha conta";
-        }
+        const name = user.name || "Minha conta";
+        const email = user.email || "";
 
-        if (emailElement) {
-            emailElement.textContent = user.email || "";
-        }
+        if (nameElement) nameElement.textContent = name;
+        if (emailElement) emailElement.textContent = email;
+
+        if (nameInput) nameInput.value = name;
+        if (emailInput) emailInput.value = email;
+
+        if (accountName) accountName.textContent = name;
+        if (accountEmail) accountEmail.textContent = email;
 
         updateProfileImages(
             user.profile_image || user.profileImage || null,
-            user.name || "Minha conta"
+            name
         );
 
     } catch (error) {
         console.error("Erro ao carregar perfil:", error);
 
-        if (nameElement) {
-            nameElement.textContent = "Não foi possível carregar o perfil";
-        }
-
-        if (emailElement) {
-            emailElement.textContent = "Verifique sua conexão e tente novamente.";
-        }
+        if (nameElement) nameElement.textContent = "Não foi possível carregar";
+        if (emailElement) emailElement.textContent = "Verifique sua conexão.";
+        if (accountName) accountName.textContent = "Indisponível";
+        if (accountEmail) accountEmail.textContent = "Indisponível";
     }
 }
 
