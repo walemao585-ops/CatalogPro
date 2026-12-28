@@ -67,51 +67,56 @@ async function getStore(guildId) {
 // VERIFICAR ASSINATURA DO CATALOGPRO
 // ==========================================
 
+
 async function checkStoreSubscription(guildId) {
-    const result = await pool.query(
-        `SELECT
-            sub.status,
-            sub.expires_at
-         FROM stores s
-         LEFT JOIN subscriptions sub
-            ON sub.user_id = s.user_id
-         WHERE s.discord_guild_id = $1
-         LIMIT 1`,
-        [guildId]
-    );
+    console.log("========== TESTE ASSINATURA ==========");
+    console.log("Guild ID recebido:", guildId);
 
-    if (!result.rows.length) {
-        return {
-            active: false,
-            reason: "store_not_found"
-        };
+    try {
+        const result = await pool.query(
+            `SELECT
+                s.id AS store_id,
+                s.name AS store_name,
+                s.user_id,
+                sub.status,
+                sub.expires_at,
+                NOW() AS database_time
+             FROM stores s
+             LEFT JOIN subscriptions sub
+                ON sub.user_id = s.user_id
+             WHERE s.discord_guild_id = $1`,
+            [guildId]
+        );
+
+        console.log("Resultado do banco:", result.rows);
+
+        if (!result.rows.length) {
+            return { active: false, reason: "store_not_found" };
+        }
+
+        if (result.rows.length > 1) {
+            console.error("ERRO: Mais de uma loja vinculada ao servidor!");
+            return { active: false, reason: "duplicate_stores" };
+        }
+
+        const subscription = result.rows[0];
+
+        if (subscription.status !== "active") {
+            return { active: false, reason: "inactive" };
+        }
+
+        if (
+            !subscription.expires_at ||
+            new Date(subscription.expires_at).getTime() <= Date.now()
+        ) {
+            return { active: false, reason: "expired" };
+        }
+
+        return { active: true };
+    } catch (error) {
+        console.error("Erro ao verificar assinatura:", error);
+        return { active: false, reason: "database_error" };
     }
-
-    const subscription = result.rows[0];
-
-    if (
-        !subscription.status ||
-        subscription.status !== "active"
-    ) {
-        return {
-            active: false,
-            reason: "inactive"
-        };
-    }
-
-    if (
-        !subscription.expires_at ||
-        new Date(subscription.expires_at).getTime() <= Date.now()
-    ) {
-        return {
-            active: false,
-            reason: "expired"
-        };
-    }
-
-    return {
-        active: true
-    };
 }
 
 // ==========================================
