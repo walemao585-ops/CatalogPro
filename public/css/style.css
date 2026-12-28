@@ -4061,3 +4061,236 @@ body {
         font-size: 13px;
     }
 }
+/* ==========================================
+   CATALOGPRO — ADMINISTRAÇÃO PREMIUM
+========================================== */
+
+#adminPage {
+    --admin-accent: #9b7aff;
+    --admin-border: rgba(167,139,250,.16);
+    animation: adminFadeIn .35s ease;
+}
+
+@keyframes adminFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#adminPage > header {
+    padding: 25px 28px;
+    margin-bottom: 28px;
+    border: 1px solid var(--admin-border);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(139,92,246,.22), transparent 35%),
+        linear-gradient(120deg, #19152b, #11111f);
+}
+
+#adminPage > header h1 {
+    font-size: 29px;
+    font-weight: 850;
+    letter-spacing: -1px;
+}
+
+#adminPage > header p {
+    color: #aaa4c0;
+}
+
+/* INDICADORES */
+
+#adminPage .stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+#adminPage .stats .card {
+    position: relative;
+    min-width: 0;
+    min-height: 145px;
+    padding: 23px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #19182b, #11111f);
+    border: 1px solid var(--admin-border);
+    border-radius: 17px;
+    transition: .25s ease;
+}
+
+#adminPage .stats .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(167,139,250,.4);
+    box-shadow: 0 14px 35px rgba(0,0,0,.22);
+}
+
+#adminPage .stats .card > span {
+    color: #aaa6bf;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+#adminPage .stats .card h2 {
+    color: #fff;
+    font-size: 32px;
+    font-weight: 850;
+    margin: 17px 0 7px;
+    letter-spacing: -1px;
+}
+
+#adminPage .stats .card small {
+    color: #817c99;
+    font-size: 11px;
+}
+
+/* DESTAQUE DE USUÁRIOS ONLINE */
+
+#adminPage #adminOnlineUsers {
+    color: #4ade80;
+}
+
+/* CARTÕES E SEÇÕES */
+
+#adminPage .content {
+    margin-top: 25px;
+}
+
+#adminPage .content > .card,
+#adminPage .card:has(#adminExpiringList),
+#adminPage .card:has(#adminClientsList),
+#adminPage .card:has(#adminRecentActivity) {
+    padding: 25px;
+    background: linear-gradient(145deg, #171728, #10101c);
+    border: 1px solid var(--admin-border);
+    border-radius: 17px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
+}
+
+#adminPage .section-header {
+    margin-bottom: 20px;
+}
+
+#adminPage .section-header h2 {
+    color: #f5f3ff;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+#adminPage .section-header p {
+    color: #89849f;
+    font-size: 12px;
+}
+
+/* BUSCA DE CLIENTES */
+
+#adminPage #adminClientSearch {
+    width: 100%;
+    min-height: 47px;
+    padding: 0 15px;
+    margin: 12px 0 20px;
+    color: #fff;
+    background: #0b0b17;
+    border: 1px solid #34304c;
+    border-radius: 11px;
+    outline: none;
+    transition: .2s;
+}
+
+#adminPage #adminClientSearch::placeholder {
+    color: #716d86;
+}
+
+#adminPage #adminClientSearch:focus {
+    border-color: #9875ff;
+    box-shadow: 0 0 0 3px rgba(139,92,246,.13);
+}
+
+/* LISTAS */
+
+#adminPage #adminClientsList,
+#adminPage #adminExpiringList,
+#adminPage #adminRecentActivity {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+#adminPage #adminClientsList > *,
+#adminPage #adminExpiringList > *,
+#adminPage #adminRecentActivity > * {
+    min-width: 0;
+    padding: 15px 17px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.055);
+    border-radius: 12px;
+    transition: .2s ease;
+}
+
+#adminPage #adminClientsList > *:hover,
+#adminPage #adminExpiringList > *:hover,
+#adminPage #adminRecentActivity > *:hover {
+    background: rgba(139,92,246,.07);
+    border-color: rgba(167,139,250,.22);
+}
+
+/* TEXTOS DAS LISTAS */
+
+#adminPage #adminClientsList strong,
+#adminPage #adminExpiringList strong,
+#adminPage #adminRecentActivity strong {
+    color: #f4f2ff;
+}
+
+#adminPage #adminClientsList small,
+#adminPage #adminExpiringList small,
+#adminPage #adminRecentActivity small {
+    color: #9690ad;
+}
+
+/* FINANCEIRO */
+
+#adminPage #adminMonthlyRevenue,
+#adminPage #adminExpiredSubscriptions {
+    font-weight: 850;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1100px) {
+    #adminPage .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    #adminPage > header {
+        padding: 21px;
+    }
+
+    #adminPage > header h1 {
+        font-size: 24px;
+    }
+
+    #adminPage .stats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    #adminPage .stats .card {
+        min-height: 120px;
+        padding: 20px;
+    }
+
+    #adminPage .content > .card,
+    #adminPage .card:has(#adminExpiringList),
+    #adminPage .card:has(#adminClientsList),
+    #adminPage .card:has(#adminRecentActivity) {
+        padding: 18px;
+    }
+}
