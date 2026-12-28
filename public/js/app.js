@@ -475,11 +475,9 @@ const productModal = document.getElementById("productModal");
 const productForm = document.getElementById("productForm");
 const productSearch = document.getElementById("productSearch");
 const productStatusFilter = document.getElementById("productStatusFilter");
-const productImageInput = document.getElementById("productImageInput");
 
 let selectedStoreId = "";
 let currentProducts = [];
-let selectedProductImage = null;
 
 // ======================================
 // CARREGAR LOJAS NO SELETOR DE PRODUTOS
@@ -659,7 +657,6 @@ function renderProducts() {
         const card = document.createElement("article");
         card.className = "product-card";
 
-        const imageArea = document.createElement("div");
         imageArea.className = "product-card-image";
 
         if (product.image_url) {
@@ -676,7 +673,6 @@ function renderProducts() {
             imageArea.innerHTML = "<span>📦</span>";
         }
 
-        const body = document.createElement("div");
         body.className = "product-card-body";
 
         const top = document.createElement("div");
@@ -733,7 +729,7 @@ function renderProducts() {
         actions.append(editButton, statusButton, deleteButton);
 
         body.append(top, title, description, price, stock, actions);
-        card.append(imageArea, body);
+        card.appendChild(body);
 
         productsList.appendChild(card);
     });
@@ -752,7 +748,6 @@ function openProductModal(product = null) {
     if (!productForm || !productModal) return;
 
     productForm.reset();
-    selectedProductImage = null;
 
     document.getElementById("productId").value = "";
     document.getElementById("productModalTitle").textContent =
@@ -765,16 +760,6 @@ function openProductModal(product = null) {
     document.getElementById("productDownloadInput").value = product?.download_url || "";
 
     document.getElementById("productId").value = product?.id || "";
-
-    const preview = document.getElementById("productImagePreview");
-
-    if (preview) {
-        if (product?.image_url) {
-            preview.innerHTML = `<img src="${escapeHTML(product.image_url)}" alt="Imagem do produto">`;
-        } else {
-            preview.innerHTML = "<span>🖼️</span><p>Prévia da imagem</p>";
-        }
-    }
 
     const message = document.getElementById("productFormMessage");
     if (message) message.textContent = "";
@@ -791,7 +776,6 @@ function closeProductModal() {
 
     productModal.hidden = true;
     productForm.reset();
-    selectedProductImage = null;
 }
 
 document.getElementById("newProductBtn")
@@ -802,47 +786,6 @@ document.getElementById("closeProductModal")
 
 document.getElementById("cancelProductBtn")
     ?.addEventListener("click", closeProductModal);
-
-// ======================================
-// PRÉVIA DA IMAGEM
-// ======================================
-
-if (productImageInput) {
-    productImageInput.addEventListener("change", () => {
-        const file = productImageInput.files[0];
-
-        if (!file) return;
-
-        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-        if (!allowedTypes.includes(file.type)) {
-            alert("Escolha uma imagem JPG, PNG ou WEBP.");
-            productImageInput.value = "";
-            return;
-        }
-
-        if (file.size > 3 * 1024 * 1024) {
-            alert("A imagem deve ter no máximo 3 MB.");
-            productImageInput.value = "";
-            return;
-        }
-
-        selectedProductImage = file;
-
-        const reader = new FileReader();
-
-        reader.onload = event => {
-            const preview = document.getElementById("productImagePreview");
-
-            if (preview) {
-                preview.innerHTML =
-                    `<img src="${event.target.result}" alt="Prévia do produto">`;
-            }
-        };
-
-        reader.readAsDataURL(file);
-    });
-}
 
 // ======================================
 // SALVAR PRODUTO
@@ -879,19 +822,12 @@ productForm?.addEventListener("submit", async event => {
         return;
     }
 
-    if (selectedProductImage) {
-        message.textContent =
-            "A prévia da imagem está pronta, mas o envio ao servidor ainda será configurado.";
-        return;
-    }
-
     const payload = {
         name,
         description,
         price,
         stock,
         download_url,
-        image_url: existingProduct?.image_url || null,
         active: existingProduct ? existingProduct.active : true
     };
 
