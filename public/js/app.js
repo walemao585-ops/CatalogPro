@@ -2088,6 +2088,7 @@ async function loadSubscription() {
 
             if (statusLabel) {
                 statusLabel.textContent = "Assinatura ativa";
+                statusLabel.style.color = "#36d399";
             }
 
             message.style.color = "#36d399";
@@ -2110,6 +2111,7 @@ async function loadSubscription() {
 
             if (statusLabel) {
                 statusLabel.textContent = "Aguardando assinatura";
+                statusLabel.style.color = "#f5a623";
             }
 
             message.style.color = "";
