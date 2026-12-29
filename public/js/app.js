@@ -1103,8 +1103,6 @@ if (mpReturnStatus === "connected" && mpReturnedStoreId) {
 // ======================================
 
 async function loadBotStores() {
-    await loadBotSettings();
-
     const botStoreSelect = document.getElementById("botStoreSelect");
 
     if (!botStoreSelect) return;
@@ -1133,13 +1131,11 @@ async function loadBotStores() {
             botStoreSelect.appendChild(option);
         });
 
-        if (!stores.some(store => store.id === selectedBotStoreId)) {
+        if (!stores.some(store => String(store.id) === String(selectedBotStoreId))) {
             selectedBotStoreId = stores[0].id;
         }
 
         botStoreSelect.value = selectedBotStoreId;
-
-        await loadBotSettings();
 
         // Mercado Pago
         await checkMercadoPagoStatus();
