@@ -92,6 +92,50 @@ function planoValido(plan) {
 }
 
 // ======================================
+// APLICAR DOWNGRADES VENCIDOS
+// ======================================
+
+async function aplicarDowngradesVencidos() {
+    const result = await pool.query(
+        `UPDATE subscriptions
+         SET plan = scheduled_plan,
+             price = scheduled_price,
+             status = 'expired',
+             scheduled_plan = NULL,
+             scheduled_price = NULL,
+             scheduled_at = NULL
+         WHERE scheduled_plan IS NOT NULL
+           AND scheduled_price IS NOT NULL
+           AND scheduled_at <= NOW()
+           AND expires_at <= NOW()
+           AND status = 'active'
+         RETURNING user_id, plan`
+    );
+
+    for (const subscription of result.rows) {
+        console.log(
+            `Downgrade aplicado: usuário ${subscription.user_id} agora está no plano ${subscription.plan}.`
+        );
+    }
+
+    return result.rowCount;
+}
+
+// Verifica os downgrades ao iniciar o servidor.
+aplicarDowngradesVencidos().catch(error => {
+    console.error("Erro ao aplicar downgrades:", error.message);
+});
+
+// Verifica novamente a cada minuto.
+const downgradeInterval = setInterval(() => {
+    aplicarDowngradesVencidos().catch(error => {
+        console.error("Erro ao verificar downgrades:", error.message);
+    });
+}, 60 * 1000);
+
+downgradeInterval.unref();
+
+// ======================================
 // CALCULAR UPGRADE PROPORCIONAL
 // ======================================
 
@@ -410,6 +454,9 @@ function validarAssinatura(req) {
 
 router.get("/me", authMiddleware, async (req, res) => {
     try {
+        // Aplica downgrade caso a data de vencimento já tenha chegado.
+        await aplicarDowngradesVencidos();
+
         const result = await pool.query(
             `SELECT
                 plan,
@@ -514,6 +561,8 @@ router.post("/checkout", authMiddleware, async (req, res) => {
     let client;
 
     try {
+        await aplicarDowngradesVencidos();
+
         getMercadoPagoToken();
 
         const appUrl = getAppUrl();
