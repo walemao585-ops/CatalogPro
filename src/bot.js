@@ -1647,43 +1647,71 @@ client.on("interactionCreate", async interaction => {
                 }
 
                 // ==========================================
-                // PIX COPIA E COLA
-                // ==========================================
+// PIX COPIA E COLA - CATALOGPRO PREMIUM
+// ==========================================
 
 if (interaction.customId === "copy_pix_code") {
 
     if (!order.pix_qr_code) {
         return interaction.editReply({
-            content: "❌ Código Pix indisponível.",
+            content: "❌ Código Pix indisponível. Entre em contato com o suporte.",
             embeds: [],
             components: []
         });
     }
 
+    const embedPix = new EmbedBuilder()
+        .setColor(0x8965FF)
+        .setTitle("⚡ PAGAMENTO VIA PIX")
+        .setDescription(
+            "Realize o pagamento utilizando o código Pix abaixo."
+        )
+        .addFields(
+            {
+                name: "🛒 Produto",
+                value: `**${order.product_name}**`,
+                inline: false
+            },
+            {
+                name: "💰 Valor",
+                value: `**${formatPrice(order.price)}**`,
+                inline: true
+            },
+            {
+                name: "🟡 Status",
+                value: "**Aguardando pagamento**",
+                inline: true
+            },
+            {
+                name: "📌 Como pagar",
+                value:
+                    "1️⃣ Copie o código Pix abaixo.\n" +
+                    "2️⃣ Abra o aplicativo do seu banco.\n" +
+                    "3️⃣ Escolha **Pix Copia e Cola**.\n" +
+                    "4️⃣ Confirme o pagamento.\n" +
+                    "5️⃣ Volte ao ticket e clique em **Verificar Pagamento**.",
+                inline: false
+            }
+        )
+        .setFooter({
+            text: "CatalogPro • Pagamento seguro"
+        })
+        .setTimestamp();
+
     await interaction.editReply({
-        content:
-            "⚡ **PAGAMENTO VIA PIX**\n\n" +
-            `🛒 **Produto:** ${order.product_name}\n` +
-            `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
-            "📌 **Instruções:**\n" +
-            "1️⃣ Copie o código Pix abaixo.\n" +
-            "2️⃣ Abra o aplicativo do seu banco e escolha Pix Copia e Cola.\n" +
-            "3️⃣ Faça o pagamento.\n" +
-            "4️⃣ Clique em **Verificar Pagamento**.\n\n" +
-            `**Hoje às ${new Date().toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit"
-            })}**`,
-        embeds: [],
+        content: "",
+        embeds: [embedPix],
         components: []
     });
 
     return interaction.followUp({
-        content: order.pix_qr_code,
+        content:
+            "📋 **SEU CÓDIGO PIX**\n" +
+            "Pressione e segure o código para copiá-lo:\n\n" +
+            `\`\`\`\n${order.pix_qr_code}\n\`\`\``,
         ephemeral: true
     });
 }
-
                 // QR CODE
                 if (interaction.customId === "show_pix_qr") {
                     if (!order.pix_qr_code_base64) {
