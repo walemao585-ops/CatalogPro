@@ -2063,6 +2063,29 @@ function renderPixPayment(data) {
 // ======================================
 
 
+function updatePlanButtons(currentPlan, subscribed) {
+    document.querySelectorAll(".plan-select-btn").forEach(button => {
+        const plan = button.dataset.plan;
+        const isCurrent = subscribed && plan === currentPlan;
+
+        button.classList.toggle("is-current-plan", isCurrent);
+
+        if (isCurrent) {
+            button.innerHTML = '✓ Plano atual';
+            button.disabled = true;
+        } else {
+            const names = {
+                basico: "Básico",
+                popular: "Popular",
+                pro: "Pro"
+            };
+
+            button.innerHTML = `Escolher ${names[plan]} <span>→</span>`;
+            button.disabled = false;
+        }
+    });
+}
+
 async function loadSubscription() {
     const message = document.getElementById("subscriptionMessage");
     const statusCard = document.querySelector(".subscription-current-status");
@@ -2121,9 +2144,7 @@ async function loadSubscription() {
                 : "Escolha um dos planos disponíveis para assinar o CatalogPro.";
         }
 
-        document.querySelectorAll(".plan-select-btn").forEach(button => {
-            button.disabled = false;
-        });
+        updatePlanButtons(subscription.plan, data.subscribed);
 
     } catch (error) {
         console.error("Erro ao consultar assinatura:", error);
