@@ -285,59 +285,6 @@
     </div>
 </div>
 
-// ======================================
-// EXCLUIR LOJA
-// ======================================
-
-document.getElementById("deleteStoreBtn")
-    ?.addEventListener("click", async () => {
-
-        const id = document.getElementById("manageStoreId").value;
-        const message = document.getElementById("manageStoreMessage");
-        const button = document.getElementById("deleteStoreBtn");
-
-        if (!id) {
-            message.textContent = "Loja não encontrada.";
-            return;
-        }
-
-        const confirmed = confirm(
-            "Tem certeza que deseja excluir esta loja? Essa ação não poderá ser desfeita."
-        );
-
-        if (!confirmed) return;
-
-        try {
-            button.disabled = true;
-            button.textContent = "Excluindo...";
-
-            message.textContent = "Excluindo loja...";
-
-            const result = await apiRequest(
-                `/api/stores/${encodeURIComponent(id)}`,
-                {
-                    method: "DELETE"
-                }
-            );
-
-            message.textContent = result.message || "Loja excluída com sucesso!";
-
-            await loadDashboard();
-
-            setTimeout(() => {
-                closeManageStoreModal();
-            }, 700);
-
-        } catch (error) {
-            console.error("Erro ao excluir loja:", error);
-            message.textContent = error.message || "Erro ao excluir loja.";
-
-        } finally {
-            button.disabled = false;
-            button.textContent = "Excluir loja";
-        }
-    });
-
         <!-- PRODUTOS -->
         <section id="productsPage" class="page" hidden>
 
