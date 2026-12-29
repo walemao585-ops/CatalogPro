@@ -524,6 +524,79 @@ document.getElementById("manageStoreForm")
         }
     });
 
+
+// ======================================
+// EXCLUIR LOJA
+// ======================================
+
+const deleteStoreButton = document.getElementById("deleteStoreBtn");
+
+deleteStoreButton?.addEventListener("click", async () => {
+    const id = document.getElementById("manageStoreId")?.value;
+    const message = document.getElementById("manageStoreMessage");
+    const button = deleteStoreButton;
+
+    if (!id) {
+        if (message) {
+            message.textContent = "Loja não encontrada.";
+        }
+        return;
+    }
+
+    const confirmed = confirm(
+        "Tem certeza que deseja excluir esta loja? Esta ação não poderá ser desfeita."
+    );
+
+    if (!confirmed) return;
+
+    try {
+        button.disabled = true;
+        button.textContent = "Excluindo...";
+
+        if (message) {
+            message.textContent = "Excluindo loja...";
+        }
+
+        const result = await apiRequest(
+            `/api/stores/${encodeURIComponent(id)}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        if (message) {
+            message.textContent =
+                result.message || "Loja excluída com sucesso!";
+        }
+
+        await loadDashboard();
+
+        if (typeof loadProductStores === "function") {
+            await loadProductStores();
+        }
+
+        if (typeof loadBotStores === "function") {
+            await loadBotStores();
+        }
+
+        setTimeout(() => {
+            closeManageStoreModal();
+        }, 700);
+
+    } catch (error) {
+        console.error("Erro ao excluir loja:", error);
+
+        if (message) {
+            message.textContent =
+                error.message || "Não foi possível excluir a loja.";
+        }
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Excluir loja";
+    }
+});
+
 // ======================================
 // CRIAR LOJA
 // ======================================
