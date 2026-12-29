@@ -301,6 +301,7 @@ async function copyStoreLink(slug, button) {
 // DASHBOARD E LOJAS
 // ======================================
 
+
 let userStores = [];
 
 async function loadDashboard() {
@@ -330,7 +331,9 @@ async function loadDashboard() {
                     <div class="stores-empty-icon">🏪</div>
                     <h3>Nenhuma loja cadastrada</h3>
                     <p>Comece criando sua primeira loja no CatalogPro.</p>
-                    <button id="emptyCreateStoreBtn">Criar minha primeira loja</button>
+                    <button id="emptyCreateStoreBtn">
+                        Criar minha primeira loja
+                    </button>
                 </div>
             `;
 
@@ -349,27 +352,42 @@ async function loadDashboard() {
             const storeCard = document.createElement("article");
             storeCard.className = "card store-card";
 
+            // CABEÇALHO
             const top = document.createElement("div");
             top.className = "store-card-top";
+
+            const identity = document.createElement("div");
+            identity.className = "store-card-identity";
 
             const icon = document.createElement("div");
             icon.className = "store-icon";
             icon.textContent = "🏪";
 
+            const identityText = document.createElement("div");
+
+            const eyebrow = document.createElement("span");
+            eyebrow.className = "store-card-eyebrow";
+            eyebrow.textContent = "CATALOGPRO STORE";
+
             const status = document.createElement("span");
             status.className = "store-status";
-            status.textContent = "Loja cadastrada";
+            status.innerHTML = '<span class="store-status-dot"></span> Cadastrada';
 
-            top.append(icon, status);
+            identityText.append(eyebrow, status);
+            identity.append(icon, identityText);
 
+            top.appendChild(identity);
+
+            // NOME E DESCRIÇÃO
             const title = document.createElement("h3");
             title.className = "store-card-title";
             title.textContent = store.name;
 
             const description = document.createElement("p");
             description.className = "store-card-description";
-            description.textContent = "Sua loja no CatalogPro";
+            description.textContent = "Sua loja está cadastrada no CatalogPro.";
 
+            // ESTATÍSTICAS
             const divider = document.createElement("div");
             divider.className = "store-card-divider";
 
@@ -377,42 +395,54 @@ async function loadDashboard() {
             stats.className = "store-card-stats";
 
             const productStat = document.createElement("div");
-            productStat.className = "store-stat";
+            productStat.className = "store-stat store-product-stat";
+
+            const productIcon = document.createElement("span");
+            productIcon.className = "store-stat-icon";
+            productIcon.textContent = "📦";
+
+            const productInfo = document.createElement("div");
 
             const productNumber = document.createElement("strong");
             productNumber.textContent = products.length;
 
             const productLabel = document.createElement("span");
-            productLabel.textContent = "Produtos";
+            productLabel.textContent = "Produtos cadastrados";
 
-            productStat.append(productNumber, productLabel);
+            productInfo.append(productNumber, productLabel);
+            productStat.append(productIcon, productInfo);
 
+            // ENDEREÇO PÚBLICO
             const slugStat = document.createElement("div");
             slugStat.className = "store-stat store-slug";
 
             const slugLabel = document.createElement("span");
-            slugLabel.textContent = "Identificador";
+            slugLabel.textContent = "IDENTIFICADOR DA LOJA";
 
             const slugValue = document.createElement("strong");
-            slugValue.textContent = store.slug;
+            slugValue.textContent = store.slug || "Não disponível";
 
             slugStat.append(slugLabel, slugValue);
+
             stats.append(productStat, slugStat);
 
+            // BOTÕES
             const actions = document.createElement("div");
             actions.className = "store-card-actions";
 
             const manageButton = document.createElement("button");
+            manageButton.type = "button";
             manageButton.className = "store-manage-button";
-            manageButton.textContent = "Gerenciar loja";
+            manageButton.innerHTML = '<span>⚙</span> Gerenciar loja';
 
             manageButton.addEventListener("click", () => {
                 openManageStoreModal(store);
-             });
+            });
 
             const copyButton = document.createElement("button");
+            copyButton.type = "button";
             copyButton.className = "store-copy-button";
-            copyButton.textContent = "Copiar catálogo";
+            copyButton.innerHTML = '<span>↗</span> Copiar catálogo';
 
             copyButton.addEventListener("click", event => {
                 event.stopPropagation();
@@ -421,11 +451,20 @@ async function loadDashboard() {
 
             actions.append(manageButton, copyButton);
 
-            storeCard.append(top, title, description, divider, stats, actions);
+            storeCard.append(
+                top,
+                title,
+                description,
+                divider,
+                stats,
+                actions
+            );
+
             storesList.appendChild(storeCard);
         }
 
         const totalProductsElement = document.getElementById("totalProducts");
+
         if (totalProductsElement) {
             totalProductsElement.textContent = totalProducts;
         }
@@ -435,7 +474,6 @@ async function loadDashboard() {
         alert(error.message || "Erro ao carregar dashboard.");
     }
 }
-
 
 // ======================================
 // GERENCIAR LOJA
