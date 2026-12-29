@@ -2062,15 +2062,17 @@ function renderPixPayment(data) {
 // CONSULTAR ASSINATURA
 // ======================================
 
+
 async function loadSubscription() {
     const message = document.getElementById("subscriptionMessage");
-    const statusCard = document.querySelector(".subscription-status");
+    const statusCard = document.querySelector(".subscription-current-status");
     const statusLabel = document.getElementById("subscriptionStatusLabel");
 
     if (!message) return;
 
     try {
         const data = await apiRequest("/api/subscriptions/me");
+        const subscription = data.subscription || {};
 
         const planNames = {
             basico: "Básico",
@@ -2078,13 +2080,11 @@ async function loadSubscription() {
             pro: "Pro"
         };
 
-        const currentPlan = planNames[data.plan] || data.plan || "Nenhum";
-        const scheduledPlan = planNames[data.scheduled_plan] || data.scheduled_plan;
+        const currentPlan = planNames[subscription.plan] || subscription.plan;
+        const scheduledPlan = planNames[subscription.scheduled_plan];
 
         if (data.subscribed) {
-            if (statusCard) {
-                statusCard.classList.add("is-active");
-            }
+            statusCard?.classList.add("is-active");
 
             if (statusLabel) {
                 statusLabel.textContent = "Assinatura ativa";
@@ -2093,36 +2093,32 @@ async function loadSubscription() {
             message.style.color = "#36d399";
             message.textContent = `Seu plano ${currentPlan} está ativo!`;
 
-            if (data.expires_at) {
-                const expiration = new Date(data.expires_at);
-                message.textContent += ` Vencimento: ${expiration.toLocaleDateString("pt-BR")}.`;
+            if (subscription.expires_at) {
+                const expiration = new Date(subscription.expires_at);
+
+                message.textContent +=
+                    ` Vencimento: ${expiration.toLocaleDateString("pt-BR")}.`;
             }
 
             if (scheduledPlan) {
-                message.textContent += ` Próximo plano programado: ${scheduledPlan}.`;
+                message.textContent +=
+                    ` Próximo plano programado: ${scheduledPlan}.`;
             }
 
         } else {
-            if (statusCard) {
-                statusCard.classList.remove("is-active");
-            }
+            statusCard?.classList.remove("is-active");
 
             if (statusLabel) {
                 statusLabel.textContent = "Aguardando assinatura";
             }
 
             message.style.color = "";
-            
-            if (scheduledPlan) {
-                message.textContent =
-                    `Sua assinatura expirou. Seu próximo plano selecionado é ${scheduledPlan}. Escolha um plano para renovar.`;
-            } else {
-                message.textContent =
-                    "Escolha um dos planos disponíveis para assinar o CatalogPro.";
-            }
+
+            message.textContent = scheduledPlan
+                ? `Sua assinatura expirou. Plano selecionado para renovação: ${scheduledPlan}.`
+                : "Escolha um dos planos disponíveis para assinar o CatalogPro.";
         }
 
-        // Os três planos continuam disponíveis para seleção.
         document.querySelectorAll(".plan-select-btn").forEach(button => {
             button.disabled = false;
         });
@@ -2195,6 +2191,7 @@ function startSubscriptionPolling() {
 // GERAR PAGAMENTO PIX - PLANOS CATALOGPRO
 // ======================================
 
+
 document.querySelectorAll(".plan-select-btn").forEach(button => {
 
     button.addEventListener("click", async () => {
@@ -2207,6 +2204,7 @@ document.querySelectorAll(".plan-select-btn").forEach(button => {
 
         if (!["basico", "popular", "pro"].includes(selectedPlan)) {
             message.textContent = "Plano selecionado inválido.";
+            message.style.color = "#ff7373";
             return;
         }
 
@@ -2218,9 +2216,11 @@ document.querySelectorAll(".plan-select-btn").forEach(button => {
         });
 
         button.textContent = "Processando...";
+        message.style.color = "";
         message.textContent = "Preparando sua cobrança Pix...";
 
         try {
+
             const data = await apiRequest("/api/subscriptions/checkout", {
                 method: "POST",
                 body: JSON.stringify({
@@ -2228,42 +2228,63 @@ document.querySelectorAll(".plan-select-btn").forEach(button => {
                 })
             });
 
-            // Downgrade programado ou cancelamento de downgrade.
+            // Downgrade programado.
             if (data.scheduled) {
+
                 document.getElementById("pixPaymentBox")?.remove();
+
+                await loadSubscription();
 
                 message.style.color = "#a58aff";
                 message.textContent =
                     data.message || "Seu downgrade foi programado para o vencimento.";
 
-                await loadSubscription();
                 return;
             }
 
-            // Pix já confirmado pelo backend.
-            if (data.confirmed) {
+            // Downgrade cancelado.
+            if (data.cancelled) {
+
                 document.getElementById("pixPaymentBox")?.remove();
 
                 await loadSubscription();
 
-                message.textContent =
-                    "Pagamento confirmado! Seu plano foi atualizado.";
                 message.style.color = "#36d399";
+                message.textContent =
+                    data.message || "Downgrade cancelado com sucesso.";
 
                 return;
             }
 
-            // Exibe o Pix gerado.
+            // Pagamento já confirmado.
+            if (data.confirmed) {
+
+                document.getElementById("pixPaymentBox")?.remove();
+
+                await loadSubscription();
+
+                message.style.color = "#36d399";
+                message.textContent =
+                    "Pagamento confirmado! Seu plano foi atualizado.";
+
+                return;
+            }
+
+            // Verifica se o backend retornou o código Pix.
             if (!data.qr_code) {
                 throw new Error(
                     data.error || "O Mercado Pago não retornou o QR Code Pix."
                 );
             }
 
+            // Exibe o pagamento Pix.
             renderPixPayment(data);
+
+            // Verifica automaticamente se o pagamento foi aprovado.
             startSubscriptionPolling();
 
         } catch (error) {
+
             console.error("Erro ao gerar Pix:", error);
 
             message.style.color = "#ff7373";
@@ -2271,12 +2292,14 @@ document.querySelectorAll(".plan-select-btn").forEach(button => {
                 error.message || "Não foi possível gerar o Pix.";
 
         } finally {
+
             document.querySelectorAll(".plan-select-btn").forEach(item => {
                 item.disabled = false;
             });
 
             button.textContent = originalText;
         }
+
     });
 
 });
