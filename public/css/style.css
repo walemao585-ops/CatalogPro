@@ -4032,3 +4032,377 @@ tr:last-child td {
         flex-direction: column;
     }
 }
+
+/* =====================================================
+   CATALOGPRO MEMBERSHIP — PREMIUM PLANS
+===================================================== */
+
+.subscription-section {
+    margin-top: 35px;
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+
+.subscription-heading {
+    margin-bottom: 30px;
+}
+
+.subscription-eyebrow {
+    display: block;
+    margin-bottom: 9px;
+    color: #a991ff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.subscription-heading h2 {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.subscription-heading p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.subscription-version {
+    padding: 9px 15px;
+    color: #c6b5ff;
+    background: rgba(137,101,255,.12);
+    border: 1px solid rgba(137,101,255,.25);
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.subscription-plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 20px;
+}
+
+.subscription-plan {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 27px 23px;
+    background: linear-gradient(145deg, #171e2d, #111724);
+    border: 1px solid rgba(150,160,190,.13);
+    border-radius: 17px;
+    transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.subscription-plan:hover {
+    transform: translateY(-6px);
+    border-color: rgba(157,130,255,.5);
+    box-shadow: 0 15px 35px rgba(0,0,0,.2);
+}
+
+.plan-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 23px;
+}
+
+.plan-icon {
+    display: grid;
+    place-items: center;
+    width: 43px;
+    height: 43px;
+    color: #c2adff;
+    background: rgba(137,101,255,.13);
+    border: 1px solid rgba(137,101,255,.2);
+    border-radius: 12px;
+    font-size: 23px;
+}
+
+.plan-label {
+    color: #a7aec1;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+}
+
+.subscription-plan h3 {
+    margin-bottom: 7px;
+    color: #fff;
+    font-size: 25px;
+}
+
+.plan-description {
+    min-height: 20px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.plan-price {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-top: 23px;
+    color: #fff;
+    font-size: 35px;
+    font-weight: 850;
+    letter-spacing: -1.5px;
+}
+
+.plan-price > span {
+    color: #bba8ff;
+    font-size: 17px;
+    letter-spacing: 0;
+}
+
+.plan-price small {
+    margin-left: 3px;
+    color: #8992a8;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.plan-divider {
+    height: 1px;
+    margin: 23px 0;
+    background: rgba(255,255,255,.09);
+}
+
+.plan-features-title {
+    margin-bottom: 15px;
+    color: #dce0ed;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.plan-features {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 0 26px;
+    padding: 0;
+    list-style: none;
+}
+
+.plan-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #b9c1d2;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.plan-features li span {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    color: #56d9a1;
+    background: rgba(67,214,155,.1);
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.subscription-plan .subscription-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    margin-top: auto;
+    padding: 12px 15px;
+    color: #e5ddff;
+    background: rgba(137,101,255,.13);
+    border: 1px solid rgba(137,101,255,.27);
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .25s ease;
+}
+
+.subscription-plan .subscription-action:hover {
+    color: white;
+    background: #7655e8;
+    border-color: #987aff;
+    box-shadow: 0 7px 22px rgba(137,101,255,.2);
+}
+
+.subscription-action span {
+    font-size: 16px;
+}
+
+/* PLANO POPULAR */
+
+.popular-plan {
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(137,101,255,.2), transparent 55%),
+        linear-gradient(150deg, #201a38, #151b2b 75%);
+    border: 1px solid rgba(159,126,255,.65);
+    box-shadow: 0 12px 38px rgba(94,64,190,.13);
+}
+
+.popular-plan:hover {
+    border-color: #b49aff;
+    box-shadow: 0 17px 42px rgba(113,79,225,.2);
+}
+
+.popular-plan .plan-icon {
+    color: #e0d3ff;
+    background: rgba(137,101,255,.23);
+}
+
+.popular-badge {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 15px;
+    color: white;
+    background: linear-gradient(100deg, #7755e9, #a27bff);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 30px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .8px;
+    white-space: nowrap;
+    box-shadow: 0 5px 17px rgba(137,101,255,.3);
+}
+
+.popular-plan h3 {
+    color: #d8caff;
+}
+
+.popular-plan .plan-price {
+    color: #e5dbff;
+}
+
+.popular-plan .subscription-action {
+    color: white;
+    background: linear-gradient(110deg, #7955e9, #9b73ff);
+    border: none;
+    box-shadow: 0 7px 20px rgba(137,101,255,.2);
+}
+
+.popular-plan .subscription-action:hover {
+    background: linear-gradient(110deg, #8969f4, #ae8dff);
+    box-shadow: 0 9px 25px rgba(137,101,255,.35);
+}
+
+.plan-security {
+    margin-top: 14px;
+    color: #a9a1c2;
+    font-size: 9px;
+    text-align: center;
+}
+
+.plan-security span {
+    color: #56d9a1;
+    margin-right: 5px;
+}
+
+/* PLANO PRO */
+
+.pro-plan {
+    background:
+        radial-gradient(ellipse at 100% 0%, rgba(64,163,207,.1), transparent 55%),
+        linear-gradient(145deg, #172330, #111724);
+}
+
+.pro-plan .plan-icon {
+    color: #9bdbff;
+    background: rgba(70,165,210,.12);
+    border-color: rgba(70,165,210,.2);
+}
+
+.pro-plan .plan-price > span {
+    color: #9bdbff;
+}
+
+/* STATUS */
+
+.subscription-current-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 24px;
+    padding: 17px 20px;
+    background: rgba(255,255,255,.025);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px;
+}
+
+.subscription-current-status > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #e4e8f2;
+    font-size: 12px;
+}
+
+.subscription-current-status p {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.subscription-status-dot {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    background: #ffb45c;
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(255,180,92,.5);
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1050px) {
+    .subscription-plans {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .popular-plan {
+        grid-row: 1;
+    }
+}
+
+@media (max-width: 650px) {
+    .subscription-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .subscription-heading h2 {
+        font-size: 21px;
+    }
+
+    .subscription-plans {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .subscription-plan {
+        padding: 25px 21px;
+    }
+
+    .popular-plan {
+        grid-row: auto;
+        margin-top: 8px;
+    }
+
+    .subscription-current-status {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
