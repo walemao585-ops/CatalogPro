@@ -2062,9 +2062,10 @@ function renderPixPayment(data) {
 // CONSULTAR ASSINATURA
 // ======================================
 
-
 function updatePlanButtons(currentPlan, subscribed) {
+
     document.querySelectorAll(".plan-select-btn").forEach(button => {
+
         const plan = button.dataset.plan;
         const isCurrent = subscribed && plan === currentPlan;
 
@@ -2086,7 +2087,13 @@ function updatePlanButtons(currentPlan, subscribed) {
     });
 }
 
- {
+
+// ======================================
+// CARREGAR ASSINATURA
+// ======================================
+
+async function loadSubscription() {
+
     const message = document.getElementById("subscriptionMessage");
     const statusCard = document.querySelector(".subscription-current-status");
     const statusLabel = document.getElementById("subscriptionStatusLabel");
@@ -2094,6 +2101,7 @@ function updatePlanButtons(currentPlan, subscribed) {
     if (!message) return;
 
     try {
+
         const data = await apiRequest("/api/subscriptions/me");
         const subscription = data.subscription || {};
 
@@ -2107,6 +2115,7 @@ function updatePlanButtons(currentPlan, subscribed) {
         const scheduledPlan = planNames[subscription.scheduled_plan];
 
         if (data.subscribed) {
+
             statusCard?.classList.add("is-active");
 
             if (statusLabel) {
@@ -2130,6 +2139,7 @@ function updatePlanButtons(currentPlan, subscribed) {
             }
 
         } else {
+
             statusCard?.classList.remove("is-active");
 
             if (statusLabel) {
@@ -2147,8 +2157,10 @@ function updatePlanButtons(currentPlan, subscribed) {
         updatePlanButtons(subscription.plan, data.subscribed);
 
     } catch (error) {
+
         console.error("Erro ao consultar assinatura:", error);
         message.textContent = "Não foi possível consultar sua assinatura.";
+
     }
 }
 
