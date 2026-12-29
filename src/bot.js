@@ -1646,56 +1646,40 @@ client.on("interactionCreate", async interaction => {
                     );
                 }
 
-                // =================================================
-                // PIX COPIA E COLA
-                // =================================================
+                // ==========================================
+                // PIX COPIA E COLA - FACILITADO
+                // ==========================================
 
-                if (
-                    action ===
-                    'copiar'
-                ) {
+if (interaction.customId === "copy_pix_code") {
 
-                    const embedPix =
-                        new EmbedBuilder()
-                            .setTitle(
-                                '⚡ PAGAMENTO VIA PIX'
-                            )
-                            .setDescription(
+    if (!order.pix_qr_code) {
+        return interaction.editReply({
+            content: "❌ Código Pix indisponível. Entre em contato com o suporte.",
+            embeds: [],
+            components: []
+        });
+    }
 
-                                `🛒 **Produto:** ${produto.titulo}\n` +
-                                `💰 **Valor:** R$ ${Number(produto.preco).toFixed(2)}\n\n` +
+    await interaction.editReply({
+        content:
+            "⚡ **PAGAMENTO VIA PIX**\n\n" +
+            `🛒 **Produto:** ${order.product_name}\n` +
+            `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
+            "📌 **INSTRUÇÕES:**\n" +
+            "1️⃣ Pressione e segure o código abaixo.\n" +
+            "2️⃣ Selecione **Copiar**.\n" +
+            "3️⃣ Abra o aplicativo do seu banco.\n" +
+            "4️⃣ Escolha Pix Copia e Cola e realize o pagamento.\n\n" +
+            "📋 **SEU CÓDIGO PIX ESTÁ NA PRÓXIMA MENSAGEM:**",
+        embeds: [],
+        components: []
+    });
 
-                                `📌 **Instruções:**\n` +
-                                `1️⃣ Clique uma vez em cima do código abaixo para copiá-lo automaticamente.\n` +
-                                `2️⃣ Abra o aplicativo do seu banco e utilize a opção **Pix Copia e Cola**.\n` +
-                                `3️⃣ Após finalizar o envio, clique no botão **Verificar Pagamento** abaixo.`
-                            )
-                            .setColor(
-                                0x00FF7F
-                            )
-                            .setTimestamp();
-
-                    await interaction.channel.send({
-                        embeds: [
-                            embedPix
-                        ]
-                    });
-
-                    await interaction.channel.send({
-
-                        content:
-                            `\`${dadosPix.copiaECola}\``,
-
-                        components: [
-                            rowVerificar
-                        ]
-                    });
-
-                    return await interaction.editReply({
-                        content:
-                            '⚡ Tudo pronto! Veja as informações de pagamento acima.'
-                    });
-                }
+    return interaction.followUp({
+        content: order.pix_qr_code,
+        ephemeral: true
+    });
+}
 
 
                 // QR CODE
