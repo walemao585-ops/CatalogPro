@@ -123,7 +123,11 @@ async function checkStoreSubscription(guildId) {
 // PRODUTOS
 // ==========================================
 
-async function getProducts(guildId) {
+
+async function getProducts(guildId, page = 0) {
+    const limit = 25;
+    const offset = Math.max(0, Number(page) || 0) * limit;
+
     const result = await pool.query(
         `SELECT p.id, p.name, p.description, p.price,
                 p.stock, p.active, p.download_url
@@ -131,8 +135,8 @@ async function getProducts(guildId) {
          JOIN stores s ON s.id = p.store_id
          WHERE s.discord_guild_id = $1
          ORDER BY p.created_at DESC
-         LIMIT 25`,
-        [guildId]
+         LIMIT $2 OFFSET $3`,
+        [guildId, limit, offset]
     );
 
     return result.rows;
@@ -1061,13 +1065,18 @@ async function showCatalogChannelSelector(interaction) {
         });
     }
 
-    const products = await getProducts(interaction.guildId);
-
-    const availableProducts = products.filter(product =>
-        product.active && Number(product.stock) > 0
+    const result = await pool.query(
+        `SELECT COUNT(*)::int AS total
+         FROM products
+         WHERE store_id = $1
+         AND active = true
+         AND stock > 0`,
+        [store.id]
     );
 
-    if (!availableProducts.length) {
+    const total = result.rows[0].total;
+
+    if (total === 0) {
         return interaction.reply({
             content: "Você ainda não possui produtos ativos com estoque disponível para publicar.",
             ephemeral: true
@@ -1084,7 +1093,8 @@ async function showCatalogChannelSelector(interaction) {
     return interaction.reply({
         content:
             "🛍️ **CRIAR CATÁLOGO**\n\n" +
-            `Loja: **${store.name}**\n\n` +
+            `🏪 Loja: **${store.name}**\n` +
+            `📦 Produtos disponíveis: **${total}**\n\n` +
             "Escolha o canal onde seus clientes poderão visualizar e comprar seus produtos.",
         components: [
             new ActionRowBuilder().addComponents(channelMenu)
@@ -1135,11 +1145,18 @@ async function publishCatalog(interaction) {
         );
     }
 
-    const products = await getProducts(interaction.guildId);
-
-    const availableProducts = products.filter(product =>
-        product.active && Number(product.stock) > 0
+    // BUSCAR TODOS OS PRODUTOS DISPONÍVEIS
+    const result = await pool.query(
+        `SELECT id, name, price, stock
+         FROM products
+         WHERE store_id = $1
+         AND active = true
+         AND stock > 0
+         ORDER BY created_at DESC`,
+        [store.id]
     );
+
+    const availableProducts = result.rows;
 
     if (!availableProducts.length) {
         return interaction.editReply(
@@ -1150,7 +1167,7 @@ async function publishCatalog(interaction) {
     // CARREGAR PERSONALIZAÇÃO
     const settings = await getCatalogSettings(store.id);
 
-    // MENSAGEM PRINCIPAL DO CATÁLOGO
+    // EMBED DO CATÁLOGO
     const embed = new EmbedBuilder()
         .setColor(settings.color)
         .setDescription(
@@ -1167,35 +1184,63 @@ async function publishCatalog(interaction) {
         embed.setImage(settings.banner_url);
     }
 
-    // MENU DE PRODUTOS
-    const menu = new StringSelectMenuBuilder()
-        .setCustomId("buy_product_select")
-        .setPlaceholder("🛒 Escolha um produto para comprar")
-        .addOptions(
-            availableProducts.map(product => ({
-                label: String(product.name).substring(0, 100),
-                description:
-                    `${formatPrice(product.price)} | Estoque: ${product.stock}`
-                        .substring(0, 100),
-                value: String(product.id)
-            }))
+    // CRIAR UM MENU PARA CADA GRUPO DE 25 PRODUTOS
+    const menuRows = [];
+
+    for (
+        let start = 0;
+        start < availableProducts.length;
+        start += 25
+    ) {
+        const group = availableProducts.slice(start, start + 25);
+
+        const menu = new StringSelectMenuBuilder()
+            .setCustomId(`buy_product_select_${menuRows.length}`)
+            .setPlaceholder(
+                `🛒 Produtos ${start + 1} até ${start + group.length}`
+            )
+            .addOptions(
+                group.map(product => ({
+                    label: String(product.name).substring(0, 100),
+                    description:
+                        `${formatPrice(product.price)} | Estoque: ${product.stock}`
+                            .substring(0, 100),
+                    value: String(product.id)
+                }))
+            );
+
+        menuRows.push(
+            new ActionRowBuilder().addComponents(menu)
         );
+    }
 
-    const row = new ActionRowBuilder().addComponents(menu);
+    // O DISCORD PERMITE ATÉ 5 MENUS POR MENSAGEM
+    // CADA MENU PODE TER ATÉ 25 PRODUTOS
+    // PORTANTO: ATÉ 125 PRODUTOS POR MENSAGEM
 
-    await channel.send({
-        embeds: [embed],
-        components: [row],
-        allowedMentions: {
-            parse: []
-        }
-    });
+    let messagesSent = 0;
+
+    for (let i = 0; i < menuRows.length; i += 5) {
+        const rows = menuRows.slice(i, i + 5);
+
+        await channel.send({
+            embeds: [embed],
+            components: rows,
+            allowedMentions: {
+                parse: []
+            }
+        });
+
+        messagesSent++;
+    }
 
     return interaction.editReply(
         `✅ **Catálogo publicado com sucesso!**\n\n` +
-        `🏪 Loja: ${store.name}\n` +
+        `🏪 Loja: **${store.name}**\n` +
         `📍 Canal: ${channel}\n` +
-        `📦 Produtos disponíveis: ${availableProducts.length}`
+        `📦 Produtos disponíveis: **${availableProducts.length}**\n` +
+        `📋 Menus criados: **${menuRows.length}**\n` +
+        `💬 Mensagens publicadas: **${messagesSent}**`
     );
 }
 
@@ -1296,26 +1341,47 @@ async function showMainPanel(interaction, edit = false) {
 }
 
 
-async function showProductManager(interaction, edit = false) {
+
+async function showProductManager(interaction, edit = false, page = 0) {
     const store = await getStore(interaction.guildId);
 
     if (!store) {
-        return interaction.reply({
+        const response = {
             content: "Nenhuma loja está vinculada a este servidor.",
-            ephemeral: true
-        });
+            embeds: [],
+            components: []
+        };
+
+        return edit
+            ? interaction.update(response)
+            : interaction.reply({ ...response, ephemeral: true });
     }
 
-    const products = await getProducts(interaction.guildId);
+    const limit = 25;
+
+    const countResult = await pool.query(
+        `SELECT COUNT(*)::int AS total
+         FROM products p
+         JOIN stores s ON s.id = p.store_id
+         WHERE s.discord_guild_id = $1`,
+        [interaction.guildId]
+    );
+
+    const total = countResult.rows[0].total;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    page = Math.max(0, Math.min(Number(page) || 0, totalPages - 1));
+
+    const products = await getProducts(interaction.guildId, page);
 
     const productList = products.length
-        ? products.slice(0, 12).map((product, index) => {
+        ? products.map((product, index) => {
             const status = product.active ? "🟢 Ativo" : "🔴 Inativo";
             const stock = product.stock === null || product.stock === undefined
                 ? "Ilimitado"
                 : product.stock;
 
-            return `\`${String(index + 1).padStart(2, "0")}\` **${product.name}**\n` +
+            return `\`${String((page * limit) + index + 1).padStart(2, "0")}\` **${product.name}**\n` +
                 `└ ${formatPrice(product.price)} • Estoque: ${stock} • ${status}`;
         }).join("\n\n")
         : "Nenhum produto cadastrado ainda.";
@@ -1329,7 +1395,8 @@ async function showProductManager(interaction, edit = false) {
         .setTitle("📦 Produtos da loja")
         .setDescription(
             `Gerencie os produtos cadastrados em **${store.name}**.\n\n` +
-            `**Produtos cadastrados:** ${products.length}\n\n` +
+            `**Total:** ${total} produto(s)\n` +
+            `**Página:** ${page + 1}/${totalPages}\n\n` +
             "━━━━━━━━━━━━━━━━━━━━\n\n" +
             productList
         )
@@ -1338,7 +1405,7 @@ async function showProductManager(interaction, edit = false) {
         })
         .setTimestamp();
 
-    const row = new ActionRowBuilder().addComponents(
+    const actionRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("add_product")
             .setLabel("Adicionar")
@@ -1350,14 +1417,14 @@ async function showProductManager(interaction, edit = false) {
             .setLabel("Editar")
             .setEmoji("✏️")
             .setStyle(ButtonStyle.Primary)
-            .setDisabled(products.length === 0),
+            .setDisabled(total === 0),
 
         new ButtonBuilder()
             .setCustomId("delete_product_menu")
             .setLabel("Excluir")
             .setEmoji("🗑️")
             .setStyle(ButtonStyle.Danger)
-            .setDisabled(products.length === 0),
+            .setDisabled(total === 0),
 
         new ButtonBuilder()
             .setCustomId("back_main")
@@ -1366,9 +1433,31 @@ async function showProductManager(interaction, edit = false) {
             .setStyle(ButtonStyle.Secondary)
     );
 
+    const components = [actionRow];
+
+    if (totalPages > 1) {
+        const navigationRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId(`product_page_${page - 1}`)
+                .setLabel("Anterior")
+                .setEmoji("◀️")
+                .setStyle(ButtonStyle.Secondary)
+                .setDisabled(page === 0),
+
+            new ButtonBuilder()
+                .setCustomId(`product_page_${page + 1}`)
+                .setLabel("Próxima")
+                .setEmoji("▶️")
+                .setStyle(ButtonStyle.Secondary)
+                .setDisabled(page >= totalPages - 1)
+        );
+
+        components.push(navigationRow);
+    }
+
     const response = {
         embeds: [embed],
-        components: [row]
+        components
     };
 
     return edit
@@ -1379,11 +1468,43 @@ async function showProductManager(interaction, edit = false) {
 client.on("interactionCreate", async interaction => {
     try {
 
+                // ==========================================
+        // IDENTIFICAR TIPO DE INTERAÇÃO
+        // ==========================================
+
+        const isCustomerPurchase =
+            interaction.isStringSelectMenu() &&
+            interaction.customId.startsWith("buy_product_select");
+
+        const ticketButtons = [
+            "copy_pix_code",
+            "show_pix_qr",
+            "verify_pix_payment",
+            "cancel_purchase"
+        ];
+
+        const isTicketAction =
+            interaction.isButton() &&
+            ticketButtons.includes(interaction.customId);
+
+        const isCatalogChannelSelection =
+            interaction.isChannelSelectMenu() &&
+            interaction.customId === "select_catalog_channel";
+
+        const isComponent =
+            interaction.isButton() ||
+            interaction.isStringSelectMenu() ||
+            interaction.isChannelSelectMenu() ||
+            interaction.isModalSubmit();
+
         // ==========================================
         // BLOQUEIO DE ASSINATURA
         // ==========================================
 
-        if (interaction.guildId) {
+        // Clientes podem continuar usando tickets já existentes.
+        // As demais funções exigem assinatura ativa.
+
+        if (interaction.guildId && !isTicketAction) {
             const subscription = await checkStoreSubscription(
                 interaction.guildId
             );
@@ -1408,32 +1529,11 @@ client.on("interactionCreate", async interaction => {
                 });
             }
         }
-        const isCustomerPurchase =
-            interaction.isStringSelectMenu() &&
-            interaction.customId === "buy_product_select";
 
-        const ticketButtons = [
-            "copy_pix_code",
-            "show_pix_qr",
-            "verify_pix_payment",
-            "cancel_purchase"
-        ];
-
-        const isTicketAction =
-            interaction.isButton() &&
-            ticketButtons.includes(interaction.customId);
-
-        const isCatalogChannelSelection =
-            interaction.isChannelSelectMenu() &&
-            interaction.customId === "select_catalog_channel";
-
-        const isComponent =
-            interaction.isButton() ||
-            interaction.isStringSelectMenu() ||
-            interaction.isChannelSelectMenu() ||
-            interaction.isModalSubmit();
-
+        // ==========================================
         // PROTEÇÃO ADMINISTRATIVA
+        // ==========================================
+
         if (
             (interaction.isChatInputCommand() || isComponent) &&
             !isCustomerPurchase &&
@@ -1470,6 +1570,22 @@ client.on("interactionCreate", async interaction => {
         // ==================================
 
         if (interaction.isButton()) {
+
+// PAGINAÇÃO DO GERENCIAMENTO DE PRODUTOS
+if (interaction.customId.startsWith("product_page_")) {
+    const page = Number(
+        interaction.customId.replace("product_page_", "")
+    );
+
+    if (!Number.isInteger(page) || page < 0) {
+        return interaction.reply({
+            content: "Página inválida.",
+            ephemeral: true
+        });
+    }
+
+    return showProductManager(interaction, true, page);
+}
 
             // VOLTAR AO MENU PRINCIPAL
             if (interaction.customId === "back_main") {
@@ -1967,7 +2083,7 @@ if (interaction.customId === "copy_pix_code") {
             const productId = interaction.values[0];
 
             // COMPRA
-            if (interaction.customId === "buy_product_select") {
+            if (interaction.customId.startsWith("buy_product_select")) {
                 await interaction.deferReply({
                     ephemeral: true
                 });
@@ -2174,17 +2290,39 @@ if (interaction.customId === "copy_pix_code") {
                 });
             }
 
-            // CADASTRAR PRODUTO
+                        // ==========================================
+            // CADASTRAR PRODUTO COM LIMITE DO PLANO
+            // ==========================================
+
             if (interaction.customId === "add_product_modal") {
-                const name = interaction.fields.getTextInputValue("name");
-                const description = interaction.fields.getTextInputValue("description");
+                const name = interaction.fields
+                    .getTextInputValue("name")
+                    .trim();
+
+                const description = interaction.fields
+                    .getTextInputValue("description")
+                    .trim();
+
                 const price = Number(
-                    interaction.fields.getTextInputValue("price").replace(",", ".")
+                    interaction.fields
+                        .getTextInputValue("price")
+                        .replace(",", ".")
                 );
+
                 const stock = Number(
                     interaction.fields.getTextInputValue("stock")
                 );
-                const download = interaction.fields.getTextInputValue("download_url");
+
+                const download = interaction.fields
+                    .getTextInputValue("download_url")
+                    .trim();
+
+                if (!name) {
+                    return interaction.reply({
+                        content: "Informe o nome do produto.",
+                        ephemeral: true
+                    });
+                }
 
                 if (
                     !Number.isFinite(price) ||
@@ -2207,91 +2345,149 @@ if (interaction.customId === "copy_pix_code") {
                     });
                 }
 
-                await pool.query(
-                    `INSERT INTO products
-                     (store_id, name, description, price, stock, download_url)
-                     VALUES ($1, $2, $3, $4, $5, $6)`,
-                    [
-                        store.id,
-                        name,
-                        description || null,
-                        price,
-                        stock,
-                        download || null
-                    ]
-                );
+                const clientDb = await pool.connect();
 
-                return interaction.reply({
-                    content: `✅ Produto **${name}** cadastrado com sucesso!`,
-                    ephemeral: true
-                });
-            }
+                try {
+                    await clientDb.query("BEGIN");
 
-            // EDITAR PRODUTO
-            if (interaction.customId.startsWith("edit_product_modal_")) {
-                const productId = interaction.customId.replace(
-                    "edit_product_modal_",
-                    ""
-                );
+                    // Impede cadastros simultâneos de ultrapassarem o limite.
+                    // Usa a mesma chave de bloqueio da rota de produtos.
+                    await clientDb.query(
+                        "SELECT pg_advisory_xact_lock(hashtext($1))",
+                        [`products-store-${store.id}`]
+                    );
 
-                const name = interaction.fields.getTextInputValue("name");
-                const description = interaction.fields.getTextInputValue("description");
-                const price = Number(
-                    interaction.fields.getTextInputValue("price").replace(",", ".")
-                );
-                const stock = Number(
-                    interaction.fields.getTextInputValue("stock")
-                );
-                const download = interaction.fields.getTextInputValue("download_url");
+                    // Consultar plano e validade da assinatura.
+                    const planResult = await clientDb.query(
+                        `SELECT
+                            sub.plan,
+                            sub.status,
+                            sub.expires_at
+                         FROM stores s
+                         JOIN subscriptions sub
+                            ON sub.user_id = s.user_id
+                         WHERE s.id = $1
+                         AND s.discord_guild_id = $2
+                         FOR UPDATE OF sub`,
+                        [
+                            store.id,
+                            interaction.guildId
+                        ]
+                    );
 
-                if (
-                    !Number.isFinite(price) ||
-                    price <= 0 ||
-                    !Number.isInteger(stock) ||
-                    stock < 0
-                ) {
+                    const subscription = planResult.rows[0];
+
+                    if (
+                        !subscription ||
+                        subscription.status !== "active" ||
+                        !subscription.expires_at ||
+                        new Date(subscription.expires_at).getTime() <= Date.now()
+                    ) {
+                        await clientDb.query("ROLLBACK");
+
+                        return interaction.reply({
+                            content:
+                                "🔒 A assinatura da loja não está ativa ou venceu. " +
+                                "Renove sua assinatura no site para cadastrar produtos.",
+                            ephemeral: true
+                        });
+                    }
+
+                    // Limites de produtos por plano.
+                    const PLAN_LIMITS = {
+                        basico: 10,
+                        popular: 50,
+                        pro: Infinity
+                    };
+
+                    const planNames = {
+                        basico: "Básico",
+                        popular: "Popular",
+                        pro: "Pro"
+                    };
+
+                    const limit = PLAN_LIMITS[subscription.plan];
+
+                    if (limit === undefined) {
+                        await clientDb.query("ROLLBACK");
+
+                        return interaction.reply({
+                            content: "Não foi possível identificar o plano da sua assinatura.",
+                            ephemeral: true
+                        });
+                    }
+
+                    // Contar todos os produtos, inclusive os inativos.
+                    const countResult = await clientDb.query(
+                        `SELECT COUNT(*)::int AS total
+                         FROM products
+                         WHERE store_id = $1`,
+                        [store.id]
+                    );
+
+                    const totalProducts = countResult.rows[0].total;
+
+                    // Bloquear quando o limite for atingido.
+                    if (
+                        limit !== Infinity &&
+                        totalProducts >= limit
+                    ) {
+                        await clientDb.query("ROLLBACK");
+
+                        return interaction.reply({
+                            content:
+                                `🚫 **Limite de produtos atingido!**\n\n` +
+                                `Seu plano **${planNames[subscription.plan]}** permite cadastrar até **${limit} produtos por loja**.\n\n` +
+                                `Produtos cadastrados: **${totalProducts}/${limit}**.\n\n` +
+                                "Faça upgrade do seu plano pelo site para aumentar esse limite.",
+                            ephemeral: true
+                        });
+                    }
+
+                    // Cadastrar produto.
+                    await clientDb.query(
+                        `INSERT INTO products (
+                            store_id,
+                            name,
+                            description,
+                            price,
+                            stock,
+                            download_url
+                        )
+                        VALUES ($1, $2, $3, $4, $5, $6)`,
+                        [
+                            store.id,
+                            name,
+                            description || null,
+                            price,
+                            stock,
+                            download || null
+                        ]
+                    );
+
+                    await clientDb.query("COMMIT");
+
+                    const newTotal = totalProducts + 1;
+
+                    const limitText = limit === Infinity
+                        ? "Ilimitado"
+                        : `${newTotal}/${limit}`;
+
                     return interaction.reply({
-                        content: "Preço ou estoque inválido.",
+                        content:
+                            `✅ Produto **${name}** cadastrado com sucesso!\n\n` +
+                            `📦 Produtos cadastrados nesta loja: **${limitText}**`,
                         ephemeral: true
                     });
+
+                } catch (error) {
+                    await clientDb.query("ROLLBACK").catch(() => {});
+                    throw error;
+
+                } finally {
+                    clientDb.release();
                 }
-
-                const result = await pool.query(
-                    `UPDATE products p
-                     SET name = $1,
-                         description = $2,
-                         price = $3,
-                         stock = $4,
-                         download_url = $5
-                     FROM stores s
-                     WHERE p.store_id = s.id
-                     AND p.id = $6
-                     AND s.discord_guild_id = $7
-                     RETURNING p.id`,
-                    [
-                        name,
-                        description || null,
-                        price,
-                        stock,
-                        download || null,
-                        productId,
-                        interaction.guildId
-                    ]
-                );
-
-                if (!result.rows.length) {
-                    return interaction.reply({
-                        content: "Produto não encontrado.",
-                        ephemeral: true
-                    });
-                }
-
-                return interaction.reply({
-                    content: `✅ Produto **${name}** atualizado com sucesso!`,
-                    ephemeral: true
-                });
             }
-        }
 
     } catch (error) {
         console.error(
