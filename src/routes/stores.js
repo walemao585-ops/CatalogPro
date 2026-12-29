@@ -210,44 +210,70 @@ router.put("/:id/discord", authMiddleware, async (req, res) => {
 
 router.delete("/:id", authMiddleware, async (req, res) => {
     const { id } = req.params;
+    const client = await pool.connect();
 
     try {
-        const result = await pool.query(
+        await client.query("BEGIN");
+
+        // Verifica se a loja pertence ao usuário
+        const storeResult = await client.query(
+            `SELECT id, name
+             FROM stores
+             WHERE id = $1 AND user_id = $2
+             FOR UPDATE`,
+            [id, req.userId]
+        );
+
+        if (storeResult.rowCount === 0) {
+            await client.query("ROLLBACK");
+
+            return res.status(404).json({
+                error: "Loja não encontrada."
+            });
+        }
+
+        // Desvincula a loja das assinaturas,
+        // preservando status, validade e pagamentos.
+        await client.query(
+            `UPDATE subscriptions
+             SET store_id = NULL
+             WHERE store_id = $1`,
+            [id]
+        );
+
+        // Exclui a loja.
+        // As tabelas com ON DELETE CASCADE
+        // terão seus registros relacionados removidos.
+        const deleteResult = await client.query(
             `DELETE FROM stores
              WHERE id = $1 AND user_id = $2
              RETURNING id, name`,
             [id, req.userId]
         );
 
-        if (!result.rowCount) {
-            return res.status(404).json({
-                error: "Loja não encontrada ou não pertence à sua conta."
-            });
+        if (deleteResult.rowCount === 0) {
+            throw new Error("Não foi possível excluir a loja.");
         }
 
-        return res.status(200).json({
+        await client.query("COMMIT");
+
+        return res.json({
             success: true,
             message: "Loja excluída com sucesso!",
-            store: result.rows[0]
+            store: deleteResult.rows[0]
         });
 
     } catch (error) {
-        console.error("ERRO AO EXCLUIR LOJA:", {
-            code: error.code,
-            detail: error.detail,
-            constraint: error.constraint,
-            message: error.message
-        });
+        await client.query("ROLLBACK");
 
-        if (error.code === "23503") {
-            return res.status(409).json({
-                error: "Existem dados vinculados a esta loja. É necessário verificar essas dependências antes de excluí-la."
-            });
-        }
+        console.error("ERRO AO EXCLUIR LOJA:", error);
 
         return res.status(500).json({
-            error: "Erro interno ao excluir loja."
+            error: "Erro ao excluir loja. Verifique os registros vinculados."
         });
+
+    } finally {
+        client.release();
     }
 });
 
