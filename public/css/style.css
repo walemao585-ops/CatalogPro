@@ -586,6 +586,40 @@ header button {
     color: var(--muted);
     font-size: 11px;
 }
+@media (max-width: 650px) {
+    .subscription-card {
+        padding: 20px;
+    }
+
+    .subscription-card-top h2 {
+        font-size: 21px;
+    }
+
+    .subscription-price-area {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .subscription-price {
+        font-size: 30px;
+    }
+
+    .subscription-benefits {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .subscription-footer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .subscription-action {
+        width: 100%;
+    }
+}
 
 /* =========================================================
    BOTÕES GERAIS
