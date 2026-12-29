@@ -2263,22 +2263,99 @@ if (mpReturnStatus) {
     );
 }
 
+
 // ======================================
-// RELATÓRIOS FINANCEIROS
+// RELATÓRIOS FINANCEIROS - SOMENTE HOJE
 // ======================================
 
 const reportStoreSelect = document.getElementById("reportStoreSelect");
-const reportPeriod = document.getElementById("reportPeriod");
-const reportCustomDates = document.getElementById("reportCustomDates");
-const reportStartDate = document.getElementById("reportStartDate");
-const reportEndDate = document.getElementById("reportEndDate");
-const filterReportBtn = document.getElementById("filterReportBtn");
 const reportExpenseForm = document.getElementById("reportExpenseForm");
 const exportReportBtn = document.getElementById("exportReportBtn");
 
 let selectedReportStoreId = "";
 let currentReportData = null;
 let reportLoading = false;
+let reportDayWatcher = null;
+let lastReportDate = "";
+
+// ======================================
+// DATA DE BRASÍLIA
+// ======================================
+
+function getSaoPauloDate() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const values = {};
+
+    parts.forEach(part => {
+        values[part.type] = part.value;
+    });
+
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+function updateReportCurrentDate() {
+    const element = document.getElementById("reportCurrentDate");
+
+    if (!element) return;
+
+    element.textContent = new Date().toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+    });
+}
+
+// ======================================
+// ATUALIZAÇÃO AUTOMÁTICA À MEIA-NOITE
+// ======================================
+
+function startReportDayWatcher() {
+    if (reportDayWatcher) return;
+
+    lastReportDate = getSaoPauloDate();
+
+    reportDayWatcher = setInterval(async () => {
+        const currentDate = getSaoPauloDate();
+
+        if (currentDate !== lastReportDate) {
+            lastReportDate = currentDate;
+
+            updateReportCurrentDate();
+
+            if (selectedReportStoreId) {
+                await loadReports();
+            }
+        }
+    }, 15000);
+}
+
+// Atualiza quando o usuário retorna à aba
+document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible") return;
+
+    const currentDate = getSaoPauloDate();
+
+    if (currentDate !== lastReportDate) {
+        lastReportDate = currentDate;
+        updateReportCurrentDate();
+
+        if (selectedReportStoreId) {
+            await loadReports();
+        }
+    }
+});
+
+// ======================================
+// FORMATAR DATA
+// ======================================
 
 function formatReportDate(value) {
     if (!value) return "-";
@@ -2297,6 +2374,10 @@ function formatReportDate(value) {
     });
 }
 
+// ======================================
+// MENSAGENS
+// ======================================
+
 function setReportMessage(message, color = "#a0a8c0") {
     const element = document.getElementById("expenseFormMessage");
 
@@ -2307,11 +2388,14 @@ function setReportMessage(message, color = "#a0a8c0") {
 }
 
 // ======================================
-// CARREGAR LOJAS DOS RELATÓRIOS
+// CARREGAR LOJAS
 // ======================================
 
 async function loadReportStores() {
     if (!reportStoreSelect) return;
+
+    updateReportCurrentDate();
+    startReportDayWatcher();
 
     try {
         reportStoreSelect.innerHTML =
@@ -2330,12 +2414,13 @@ async function loadReportStores() {
             selectedReportStoreId = "";
             currentReportData = null;
 
+            updateReportSummary(null);
+
             renderReportEmpty(
                 "Nenhuma loja cadastrada",
                 "Crie uma loja para começar a acompanhar suas finanças."
             );
 
-            updateReportSummary(null);
             return;
         }
 
@@ -2360,12 +2445,15 @@ async function loadReportStores() {
         reportStoreSelect.innerHTML =
             '<option value="">Erro ao carregar lojas</option>';
 
-        renderReportEmpty("Erro ao carregar relatórios", error.message);
+        renderReportEmpty(
+            "Erro ao carregar relatórios",
+            error.message
+        );
     }
 }
 
 // ======================================
-// CARREGAR DADOS FINANCEIROS
+// CARREGAR RELATÓRIO DE HOJE
 // ======================================
 
 async function loadReports() {
@@ -2373,55 +2461,26 @@ async function loadReports() {
 
     reportLoading = true;
 
-    const period = reportPeriod?.value || "today";
-
-    const params = new URLSearchParams({
-        storeId: selectedReportStoreId,
-        period
-    });
-
-    if (period === "custom") {
-        const startDate = reportStartDate?.value;
-        const endDate = reportEndDate?.value;
-
-        if (!startDate || !endDate) {
-            setReportMessage(
-                "Selecione a data inicial e a data final.",
-                "#f0b429"
-            );
-
-            reportLoading = false;
-            return;
-        }
-
-        if (startDate > endDate) {
-            setReportMessage(
-                "A data inicial não pode ser posterior à data final.",
-                "#ff6464"
-            );
-
-            reportLoading = false;
-            return;
-        }
-
-        params.set("startDate", startDate);
-        params.set("endDate", endDate);
-    }
-
     const chart = document.getElementById("reportChart");
     const transactions = document.getElementById("reportTransactions");
 
     if (chart) {
-        chart.innerHTML = '<p class="report-loading">Carregando movimentações...</p>';
+        chart.innerHTML =
+            '<p class="report-loading">Carregando movimentações de hoje...</p>';
     }
 
     try {
+        const params = new URLSearchParams({
+            storeId: selectedReportStoreId
+        });
+
         const data = await apiRequest(
             `/api/reports?${params.toString()}`
         );
 
         currentReportData = data;
 
+        updateReportCurrentDate();
         updateReportSummary(data.summary);
         renderReportChart(data.chart || []);
         renderReportTransactions(data.transactions || []);
@@ -2430,6 +2489,8 @@ async function loadReports() {
 
     } catch (error) {
         console.error("Erro ao carregar relatório:", error);
+
+        currentReportData = null;
 
         renderReportEmpty(
             "Não foi possível carregar o relatório",
@@ -2470,6 +2531,8 @@ function updateReportSummary(summary) {
         if (salesCount) salesCount.textContent = "0 vendas aprovadas";
         if (expensesCount) expensesCount.textContent = "0 despesas registradas";
 
+        if (balance) balance.style.color = "#36d399";
+
         return;
     }
 
@@ -2506,8 +2569,8 @@ function renderReportChart(chartData) {
         container.innerHTML = `
             <div class="report-empty">
                 <span>📊</span>
-                <h3>Nenhuma movimentação encontrada</h3>
-                <p>Não existem dados para o período selecionado.</p>
+                <h3>Nenhuma movimentação hoje</h3>
+                <p>As movimentações deste dia aparecerão aqui.</p>
             </div>
         `;
         return;
@@ -2545,21 +2608,19 @@ function renderReportChart(chartData) {
         incomeBar.className = "report-bar report-bar-income";
         incomeBar.style.height =
             `${Math.max(incomeValue > 0 ? 4 : 0, incomeValue / maxValue * 150)}px`;
-
         incomeBar.title = `Entradas: ${formatPrice(incomeValue)}`;
 
         const expenseBar = document.createElement("div");
         expenseBar.className = "report-bar report-bar-expense";
         expenseBar.style.height =
             `${Math.max(expenseValue > 0 ? 4 : 0, expenseValue / maxValue * 150)}px`;
-
         expenseBar.title = `Saídas: ${formatPrice(expenseValue)}`;
 
         bars.append(incomeBar, expenseBar);
 
         const date = document.createElement("span");
         date.className = "report-chart-date";
-        date.textContent = item.date;
+        date.textContent = "Hoje";
 
         group.append(bars, date);
         chart.appendChild(group);
@@ -2584,7 +2645,7 @@ function renderReportTransactions(transactions) {
         container.innerHTML = `
             <div class="report-empty">
                 <span>💰</span>
-                <h3>Nenhuma movimentação encontrada</h3>
+                <h3>Nenhuma movimentação hoje</h3>
                 <p>As vendas aprovadas e despesas aparecerão aqui.</p>
             </div>
         `;
@@ -2598,7 +2659,8 @@ function renderReportTransactions(transactions) {
         item.className = "report-transaction";
 
         const icon = document.createElement("div");
-        icon.className = `report-transaction-icon ${isIncome ? "income" : "expense"}`;
+        icon.className =
+            `report-transaction-icon ${isIncome ? "income" : "expense"}`;
         icon.textContent = isIncome ? "↗" : "↘";
 
         const details = document.createElement("div");
@@ -2614,7 +2676,9 @@ function renderReportTransactions(transactions) {
         details.append(title, metadata);
 
         const amount = document.createElement("strong");
-        amount.className = `report-transaction-amount ${isIncome ? "income" : "expense"}`;
+        amount.className =
+            `report-transaction-amount ${isIncome ? "income" : "expense"}`;
+
         amount.textContent =
             `${isIncome ? "+" : "-"} ${formatPrice(transaction.amount)}`;
 
@@ -2624,21 +2688,21 @@ function renderReportTransactions(transactions) {
 }
 
 // ======================================
-// ESTADO VAZIO DOS RELATÓRIOS
+// ESTADO VAZIO
 // ======================================
 
 function renderReportEmpty(title, description) {
     const chart = document.getElementById("reportChart");
 
-    if (!chart) return;
-
-    chart.innerHTML = `
-        <div class="report-empty">
-            <span>📊</span>
-            <h3>${escapeHTML(title)}</h3>
-            <p>${escapeHTML(description)}</p>
-        </div>
-    `;
+    if (chart) {
+        chart.innerHTML = `
+            <div class="report-empty">
+                <span>📊</span>
+                <h3>${escapeHTML(title)}</h3>
+                <p>${escapeHTML(description)}</p>
+            </div>
+        `;
+    }
 
     const transactions = document.getElementById("reportTransactions");
 
@@ -2654,27 +2718,12 @@ function renderReportEmpty(title, description) {
 }
 
 // ======================================
-// FILTROS DOS RELATÓRIOS
+// TROCAR LOJA
 // ======================================
-
-reportPeriod?.addEventListener("change", () => {
-    if (reportCustomDates) {
-        reportCustomDates.hidden =
-            reportPeriod.value !== "custom";
-    }
-});
-
-filterReportBtn?.addEventListener("click", async () => {
-    if (!selectedReportStoreId) {
-        setReportMessage("Selecione uma loja primeiro.", "#f0b429");
-        return;
-    }
-
-    await loadReports();
-});
 
 reportStoreSelect?.addEventListener("change", async () => {
     selectedReportStoreId = reportStoreSelect.value;
+    currentReportData = null;
 
     await loadReports();
 });
@@ -2765,6 +2814,9 @@ exportReportBtn?.addEventListener("click", () => {
 
     const summary = report.summary || {};
     const transactions = report.transactions || [];
+    const reportDate = report.date || getSaoPauloDate();
+    const [year, month, day] = reportDate.split("-");
+    const formattedReportDate = `${day}/${month}/${year}`;
 
     const printWindow = window.open("", "_blank");
 
@@ -2851,7 +2903,7 @@ exportReportBtn?.addEventListener("click", () => {
         <body>
             <h1>Relatório financeiro</h1>
             <p>CatalogPro • ${escapeHTML(selectedStore?.name || "Loja")}</p>
-            <p>Período: ${escapeHTML(report.period.startDate)} até ${escapeHTML(report.period.endDate)}</p>
+            <p>Data do relatório: ${formattedReportDate}</p>
 
             <div class="cards">
                 <div class="card">
