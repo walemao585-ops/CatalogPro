@@ -3589,3 +3589,158 @@ tr:last-child td {
         width: 100%;
     }
 }
+
+/* ==========================================
+   CATALOGPRO — GRÁFICO FINANCEIRO PREMIUM
+========================================== */
+
+.reports-chart-section {
+    overflow: hidden;
+}
+
+.report-chart {
+    width: 100%;
+    min-height: 260px;
+    padding: 25px 15px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: 22px;
+}
+
+.report-chart-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.report-chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.report-chart-legend i {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    border-radius: 3px;
+}
+
+.report-legend-income {
+    background: var(--green);
+    box-shadow: 0 0 10px rgba(67,214,155,.3);
+}
+
+.report-legend-expense {
+    background: var(--red);
+    box-shadow: 0 0 10px rgba(255,100,100,.3);
+}
+
+.report-chart-bars {
+    width: 100%;
+    min-height: 180px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 35px;
+    padding: 15px 10px 0;
+    border-bottom: 1px solid var(--border);
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 44px,
+        rgba(255,255,255,.035) 45px
+    );
+}
+
+.report-chart-day {
+    min-width: 75px;
+    height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.report-chart-day-bars {
+    height: 150px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+}
+
+.report-bar {
+    width: 22px;
+    min-height: 0;
+    border-radius: 6px 6px 2px 2px;
+    transition: height .35s ease, filter .2s ease;
+}
+
+.report-bar-income {
+    background: linear-gradient(
+        180deg,
+        #61e6b0,
+        #249d70
+    );
+    box-shadow: 0 0 15px rgba(67,214,155,.12);
+}
+
+.report-bar-expense {
+    background: linear-gradient(
+        180deg,
+        #ff8585,
+        #d94359
+    );
+    box-shadow: 0 0 15px rgba(255,100,100,.12);
+}
+
+.report-bar:hover {
+    filter: brightness(1.25);
+}
+
+.report-chart-date {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.report-loading {
+    color: var(--muted);
+    text-align: center;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .report-chart {
+        padding: 20px 5px;
+    }
+
+    .report-chart-bars {
+        gap: 12px;
+    }
+
+    .report-chart-day {
+        min-width: 55px;
+    }
+
+    .report-chart-day-bars {
+        gap: 5px;
+    }
+
+    .report-bar {
+        width: 17px;
+    }
+
+    .report-chart-legend {
+        gap: 16px;
+    }
+}
