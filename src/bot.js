@@ -1647,7 +1647,7 @@ client.on("interactionCreate", async interaction => {
                 }
 
 // ==========================================
-// VER CÓDIGO PIX
+// COPIAR / VISUALIZAR PIX
 // ==========================================
 
 if (interaction.customId === "copy_pix_code") {
@@ -1659,13 +1659,29 @@ if (interaction.customId === "copy_pix_code") {
         });
     }
 
+    const pixEmbed = new EmbedBuilder()
+        .setColor("#7C3AED")
+        .setTitle("⚡ PAGAMENTO VIA PIX")
+        .setDescription(
+            `🛒 **Produto:** ${order.product_name}\n` +
+            `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
+
+            `📌 **Instruções:**\n` +
+            `1️⃣ Copie o código Pix abaixo.\n` +
+            `2️⃣ Abra o aplicativo do seu banco e escolha Pix Copia e Cola.\n` +
+            `3️⃣ Faça o pagamento.\n` +
+            `4️⃣ Clique em **Verificar Pagamento**.\n\n` +
+
+            `📋 **PIX COPIA E COLA:**\n` +
+            `\`\`\`\n${order.pix_qr_code}\n\`\`\``
+        )
+        .setFooter({
+            text: "CatalogPro • Pagamento seguro via Pix"
+        });
+
     return interaction.editReply({
-        content:
-            "⚡ **Aqui está seu código Pix Copia e Cola:**\n\n" +
-            "Copie o código abaixo e cole no aplicativo do seu banco:\n\n" +
-            `\`\`\`\n${order.pix_qr_code}\n\`\`\`\n\n` +
-            "🔒 Somente você consegue visualizar esta mensagem.",
-        embeds: [],
+        content: "",
+        embeds: [pixEmbed],
         components: []
     });
 }
