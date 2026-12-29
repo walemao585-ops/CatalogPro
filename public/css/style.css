@@ -4828,3 +4828,236 @@ tr:last-child td {
         flex-direction: column-reverse;
     }
 }
+
+/* =========================================
+   CARDS DE LOJAS - CATALOGPRO PREMIUM
+========================================= */
+
+#storesList.stores-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+#storesList .store-card {
+    position: relative;
+    min-width: 0;
+    padding: 24px;
+    overflow: hidden;
+    border: 1px solid rgba(137,101,255,.17);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(137,101,255,.12), transparent 35%),
+        linear-gradient(145deg, #151e30, #0f1725);
+    box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    transition: .25s ease;
+}
+
+#storesList .store-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(137,101,255,.48);
+    box-shadow: 0 16px 38px rgba(0,0,0,.25);
+}
+
+.store-card-identity {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.store-icon {
+    width: 49px;
+    height: 49px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    border-radius: 14px;
+    background: rgba(137,101,255,.13);
+    border: 1px solid rgba(137,101,255,.23);
+}
+
+.store-card-identity > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.store-card-eyebrow {
+    color: #a994ff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+.store-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    color: #8fe0b5;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.store-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #43d69b;
+    box-shadow: 0 0 9px rgba(67,214,155,.5);
+}
+
+#storesList .store-card-title {
+    margin: 22px 0 7px;
+    color: #f5f3ff;
+    font-size: 19px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+#storesList .store-card-description {
+    color: #929fb5;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.store-card-divider {
+    height: 1px;
+    margin: 20px 0;
+    background: rgba(255,255,255,.07);
+}
+
+#storesList .store-card-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+#storesList .store-stat {
+    min-width: 0;
+    padding: 13px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.035);
+    border: 1px solid rgba(255,255,255,.055);
+}
+
+#storesList .store-product-stat {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.store-stat-icon {
+    font-size: 20px;
+}
+
+#storesList .store-stat strong {
+    display: block;
+    color: #f5f3ff;
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+#storesList .store-stat span:not(.store-stat-icon) {
+    display: block;
+    color: #929fb5;
+    font-size: 10px;
+    margin-top: 4px;
+}
+
+#storesList .store-slug strong {
+    font-size: 12px;
+    color: #b5a0ff;
+    margin-top: 8px;
+}
+
+#storesList .store-card-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+#storesList .store-card-actions button {
+    flex: 1;
+    min-width: 0;
+    min-height: 43px;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+#storesList .store-manage-button {
+    color: #fff;
+    background: linear-gradient(135deg, #8965ff, #7046e8);
+    border: 1px solid #987aff;
+}
+
+#storesList .store-copy-button {
+    color: #d9d0ff;
+    background: rgba(137,101,255,.10);
+    border: 1px solid rgba(137,101,255,.25);
+}
+
+#storesList .store-card-actions button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+}
+
+#storesList .stores-empty {
+    grid-column: 1 / -1;
+    padding: 45px 25px;
+    text-align: center;
+    border: 1px dashed #35415a;
+    border-radius: 18px;
+    background: #111a29;
+}
+
+#storesList .stores-empty-icon {
+    font-size: 35px;
+    margin-bottom: 14px;
+}
+
+#storesList .stores-empty h3 {
+    color: #fff;
+    margin-bottom: 8px;
+}
+
+#storesList .stores-empty p {
+    color: #929fb5;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+#storesList .stores-empty button {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 10px;
+    color: white;
+    background: #8965ff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 850px) {
+    #storesList.stores-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    #storesList .store-card {
+        padding: 19px;
+    }
+
+    #storesList .store-card-stats {
+        grid-template-columns: 1fr;
+    }
+
+    #storesList .store-card-actions {
+        flex-direction: column;
+    }
+}
