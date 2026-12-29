@@ -1647,8 +1647,8 @@ client.on("interactionCreate", async interaction => {
                 }
 
                 // ==========================================
-// PIX COPIA E COLA - CATALOGPRO PREMIUM
-// ==========================================
+                // PIX COPIA E COLA - CATALOGPRO PREMIUM
+                // ==========================================
 
 if (interaction.customId === "copy_pix_code") {
 
@@ -1704,13 +1704,13 @@ if (interaction.customId === "copy_pix_code") {
         components: []
     });
 
-    return interaction.followUp({
-        content: `\`${dadosPix.copiaECola}\``,
-            "📋 **SEU CÓDIGO PIX**\n" +
-            "Pressione e segure o código para copiá-lo:\n\n" +
-            `\`\`\`\n${order.pix_qr_code}\n\`\`\``,
+        return interaction.followUp({
+        content:
+            "📋 **SEU CÓDIGO PIX** *(Toque em cima para copiar)*\n" +
+            `\`${order.pix_qr_code}\``,
         ephemeral: true
     });
+
 }
                 // QR CODE
                 if (interaction.customId === "show_pix_qr") {
