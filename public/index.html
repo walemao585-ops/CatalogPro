@@ -77,36 +77,7 @@
                     <small>API CatalogPro</small>
                 </div>
 
-            </section>
-
-<!-- MINHAS LOJAS -->
-<section id="storesPage" class="page" hidden>
-
-    <header>
-        <div>
-            <h1>Minhas lojas</h1>
-            <p>Gerencie todas as suas lojas cadastradas no CatalogPro.</p>
-        </div>
-
-        <button id="newStoreBtn" class="new-store-button">
-            + Nova loja
-        </button>
-    </header>
-
-    <section class="content">
-        <div class="section-header">
-            <div>
-                <h2>Suas lojas cadastradas</h2>
-                <p>Visualize e gerencie suas lojas.</p>
-            </div>
-        </div>
-
-        <div id="storesList">
-            <p>Carregando lojas...</p>
-        </div>
-    </section>
-
-</section>          
+            </section>   
 
 <!-- PLANOS CATALOGPRO -->
 <section class="content subscription-section">
@@ -254,9 +225,44 @@
 </section>
 
 </div>
+<!-- FIM DO DASHBOARD -->
+
+
+<!-- MINHAS LOJAS -->
+<section id="storesPage" class="page" hidden>
+
+    <header>
+        <div>
+            <h1>Minhas lojas</h1>
+            <p>Gerencie todas as suas lojas cadastradas no CatalogPro.</p>
+        </div>
+
+        <button type="button" id="newStoreBtn" class="new-store-button">
+            + Nova loja
+        </button>
+    </header>
+
+    <section class="content">
+
+        <div class="section-header">
+            <div>
+                <h2>Suas lojas cadastradas</h2>
+                <p>Visualize e gerencie suas lojas.</p>
+            </div>
+        </div>
+
+        <div id="storesList">
+            <p>Carregando lojas...</p>
+        </div>
+
+    </section>
+
+</section>
+
 
 <!-- MODAL GERENCIAR LOJA -->
 <div id="manageStoreModal" class="modal" hidden>
+
     <div class="modal-content store-manage-modal">
 
         <div class="modal-header">
@@ -272,10 +278,12 @@
         </div>
 
         <form id="manageStoreForm">
+
             <input type="hidden" id="manageStoreId">
 
             <div class="form-group">
                 <label for="manageStoreName">Nome da loja</label>
+
                 <input
                     type="text"
                     id="manageStoreName"
@@ -288,6 +296,7 @@
 
             <div class="form-group">
                 <label>Endereço público</label>
+
                 <div id="manageStoreSlug" class="store-public-address">
                     Carregando endereço...
                 </div>
@@ -296,6 +305,7 @@
             <p id="manageStoreMessage" class="product-form-message"></p>
 
             <div class="product-form-actions">
+
                 <button type="button" id="deleteStoreBtn" class="product-cancel-btn">
                     Excluir loja
                 </button>
@@ -303,224 +313,229 @@
                 <button type="submit" id="saveStoreBtn" class="product-save-btn">
                     Salvar alterações
                 </button>
+
             </div>
+
         </form>
 
     </div>
+
 </div>
 
-        <!-- PRODUTOS -->
-        <section id="productsPage" class="page" hidden>
 
-            <header>
-                <div>
-                    <h1>Gerenciamento de produtos</h1>
-                    <p>Cadastre, organize e gerencie os produtos das suas lojas.</p>
-                </div>
+<!-- PRODUTOS -->
+<section id="productsPage" class="page" hidden>
 
-                <button id="newProductBtn" class="new-product-button">
-                    + Novo produto
-                </button>
-            </header>
+    <header>
+        <div>
+            <h1>Gerenciamento de produtos</h1>
+            <p>Cadastre, organize e gerencie os produtos das suas lojas.</p>
+        </div>
 
-            <section class="products-hero">
+        <button type="button" id="newProductBtn" class="new-product-button">
+            + Novo produto
+        </button>
+    </header>
 
-                <div class="products-hero-content">
-                    <div class="products-hero-icon">📦</div>
+    <section class="products-hero">
 
-                    <div>
-                        <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
-                        <h2>Seus produtos, organizados.</h2>
-                        <p>Gerencie seu catálogo e mantenha seus produtos sempre atualizados.</p>
-                    </div>
-                </div>
+        <div class="products-hero-content">
+            <div class="products-hero-icon">📦</div>
 
-            </section>
+            <div>
+                <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
+                <h2>Seus produtos, organizados.</h2>
+                <p>Gerencie seu catálogo e mantenha seus produtos sempre atualizados.</p>
+            </div>
+        </div>
 
-            <section class="products-toolbar">
+    </section>
 
-                <div class="products-store-selector">
-                    <label for="productStoreSelect">Loja selecionada</label>
+    <section class="products-toolbar">
 
-                    <select id="productStoreSelect">
-                        <option value="">Carregando lojas...</option>
-                    </select>
-                </div>
+        <div class="products-store-selector">
+            <label for="productStoreSelect">Loja selecionada</label>
 
-                <div class="products-search">
-                    <label for="productSearch">Pesquisar produto</label>
+            <select id="productStoreSelect">
+                <option value="">Carregando lojas...</option>
+            </select>
+        </div>
 
-                    <input
-                        type="search"
-                        id="productSearch"
-                        placeholder="Digite o nome do produto..."
-                    >
-                </div>
+        <div class="products-search">
+            <label for="productSearch">Pesquisar produto</label>
 
-            </section>
+            <input
+                type="search"
+                id="productSearch"
+                placeholder="Digite o nome do produto..."
+            >
+        </div>
 
-            <section class="products-stats">
+    </section>
 
-                <div class="card product-stat-card">
-                    <div class="product-stat-icon">📦</div>
-                    <div>
-                        <span>Total de produtos</span>
-                        <h2 id="productsTotalCount">0</h2>
-                    </div>
-                </div>
+    <section class="products-stats">
 
-                <div class="card product-stat-card">
-                    <div class="product-stat-icon">🟢</div>
-                    <div>
-                        <span>Produtos ativos</span>
-                        <h2 id="productsActiveCount">0</h2>
-                    </div>
-                </div>
+        <div class="card product-stat-card">
+            <div class="product-stat-icon">📦</div>
+            <div>
+                <span>Total de produtos</span>
+                <h2 id="productsTotalCount">0</h2>
+            </div>
+        </div>
 
-                <div class="card product-stat-card">
-                    <div class="product-stat-icon">🔴</div>
-                    <div>
-                        <span>Produtos inativos</span>
-                        <h2 id="productsInactiveCount">0</h2>
-                    </div>
-                </div>
+        <div class="card product-stat-card">
+            <div class="product-stat-icon">🟢</div>
+            <div>
+                <span>Produtos ativos</span>
+                <h2 id="productsActiveCount">0</h2>
+            </div>
+        </div>
 
-            </section>
+        <div class="card product-stat-card">
+            <div class="product-stat-icon">🔴</div>
+            <div>
+                <span>Produtos inativos</span>
+                <h2 id="productsInactiveCount">0</h2>
+            </div>
+        </div>
 
-            <section class="products-list-section">
+    </section>
 
-                <div class="products-list-heading">
-                    <div>
-                        <h2>Seu catálogo</h2>
-                        <p>Todos os produtos cadastrados na loja selecionada.</p>
-                    </div>
+    <section class="products-list-section">
 
-                    <div class="products-filter">
-                        <select id="productStatusFilter">
-                            <option value="all">Todos os produtos</option>
-                            <option value="active">Ativos</option>
-                            <option value="inactive">Inativos</option>
-                        </select>
-                    </div>
-                </div>
+        <div class="products-list-heading">
+            <div>
+                <h2>Seu catálogo</h2>
+                <p>Todos os produtos cadastrados na loja selecionada.</p>
+            </div>
 
-                <div id="productsList" class="products-grid">
+            <div class="products-filter">
+                <select id="productStatusFilter">
+                    <option value="all">Todos os produtos</option>
+                    <option value="active">Ativos</option>
+                    <option value="inactive">Inativos</option>
+                </select>
+            </div>
+        </div>
 
-                    <div class="products-empty">
-                        <div class="products-empty-icon">📦</div>
-                        <h3>Selecione uma loja</h3>
-                        <p>Escolha uma loja para visualizar seus produtos.</p>
-                    </div>
+        <div id="productsList" class="products-grid">
 
-                </div>
-
-            </section>
-
-        </section>
-
-        <!-- MODAL NOVO PRODUTO -->
-        <div id="productModal" class="modal" hidden>
-
-            <div class="modal-content product-modal-content">
-
-                <div class="modal-header">
-                    <div>
-                        <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
-                        <h2 id="productModalTitle">Novo produto</h2>
-                        <p>Preencha as informações do produto.</p>
-                    </div>
-
-                    <button type="button" id="closeProductModal" class="modal-close">
-                        ×
-                    </button>
-                </div>
-
-                <form id="productForm">
-
-                    <input type="hidden" id="productId">
-
-                    <div class="product-form-grid">
-
-                        <div class="form-group">
-                            <label for="productNameInput">Nome do produto</label>
-
-                            <input
-                                type="text"
-                                id="productNameInput"
-                                placeholder="Ex: Minecraft Java"
-                                required
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="productPriceInput">Preço (R$)</label>
-
-                            <input
-                                type="number"
-                                id="productPriceInput"
-                                placeholder="29.90"
-                                min="0"
-                                step="0.01"
-                                required
-                            >
-                        </div>
-
-                    </div>
-
-                    <div class="form-group">
-                        <label for="productDescriptionInput">Descrição</label>
-
-                        <textarea
-                            id="productDescriptionInput"
-                            rows="4"
-                            placeholder="Descreva seu produto..."
-                        ></textarea>
-                    </div>
-
-                    <div class="product-form-grid">
-
-                        <div class="form-group">
-                            <label for="productStockInput">Estoque</label>
-
-                            <input
-                                type="number"
-                                id="productStockInput"
-                                placeholder="Ex: 10"
-                                min="0"
-                            >
-                        </div>
-
-                        <div class="form-group">
-                            <label for="productDownloadInput">Link de entrega</label>
-
-                            <input
-                                type="url"
-                                id="productDownloadInput"
-                                placeholder="https://..."
-                            >
-                        </div>
-
-                    </div>
-
-                    <div class="product-form-actions">
-
-                        <button type="button" id="cancelProductBtn" class="product-cancel-btn">
-                            Cancelar
-                        </button>
-
-                        <button type="submit" id="saveProductBtn" class="product-save-btn">
-                            Salvar produto
-                        </button>
-
-                    </div>
-
-                    <p id="productFormMessage" class="product-form-message"></p>
-
-                </form>
-
+            <div class="products-empty">
+                <div class="products-empty-icon">📦</div>
+                <h3>Selecione uma loja</h3>
+                <p>Escolha uma loja para visualizar seus produtos.</p>
             </div>
 
         </div>
+
+    </section>
+
+</section>
+
+
+<!-- MODAL NOVO PRODUTO -->
+<div id="productModal" class="modal" hidden>
+
+    <div class="modal-content product-modal-content">
+
+        <div class="modal-header">
+            <div>
+                <span class="products-eyebrow">CATALOGPRO INVENTORY</span>
+                <h2 id="productModalTitle">Novo produto</h2>
+                <p>Preencha as informações do produto.</p>
+            </div>
+
+            <button type="button" id="closeProductModal" class="modal-close">
+                ×
+            </button>
+        </div>
+
+        <form id="productForm">
+
+            <input type="hidden" id="productId">
+
+            <div class="product-form-grid">
+
+                <div class="form-group">
+                    <label for="productNameInput">Nome do produto</label>
+
+                    <input
+                        type="text"
+                        id="productNameInput"
+                        placeholder="Ex: Minecraft Java"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="productPriceInput">Preço (R$)</label>
+
+                    <input
+                        type="number"
+                        id="productPriceInput"
+                        placeholder="29.90"
+                        min="0"
+                        step="0.01"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <div class="form-group">
+                <label for="productDescriptionInput">Descrição</label>
+
+                <textarea
+                    id="productDescriptionInput"
+                    rows="4"
+                    placeholder="Descreva seu produto..."
+                ></textarea>
+            </div>
+
+            <div class="product-form-grid">
+
+                <div class="form-group">
+                    <label for="productStockInput">Estoque</label>
+
+                    <input
+                        type="number"
+                        id="productStockInput"
+                        placeholder="Ex: 10"
+                        min="0"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="productDownloadInput">Link de entrega</label>
+
+                    <input
+                        type="url"
+                        id="productDownloadInput"
+                        placeholder="https://..."
+                    >
+                </div>
+
+            </div>
+
+            <div class="product-form-actions">
+
+                <button type="button" id="cancelProductBtn" class="product-cancel-btn">
+                    Cancelar
+                </button>
+
+                <button type="submit" id="saveProductBtn" class="product-save-btn">
+                    Salvar produto
+                </button>
+
+            </div>
+
+            <p id="productFormMessage" class="product-form-message"></p>
+
+        </form>
+
+    </div>
+
+</div>
 
         <!-- PÁGINA DO BOT -->
         <section id="botPage" class="page" hidden>
