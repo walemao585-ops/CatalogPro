@@ -4406,3 +4406,22 @@ tr:last-child td {
         flex-direction: column;
     }
 }
+
+/* PLANO ATUAL DO CLIENTE */
+
+.plan-select-btn.is-current-plan {
+    background: rgba(54, 211, 153, 0.13) !important;
+    border: 1px solid #36d399 !important;
+    color: #36d399 !important;
+    cursor: default;
+    opacity: 1;
+}
+
+.plan-select-btn.is-current-plan:hover {
+    transform: none;
+    background: rgba(54, 211, 153, 0.13) !important;
+}
+
+.plan-select-btn.is-current-plan span {
+    display: none;
+}
