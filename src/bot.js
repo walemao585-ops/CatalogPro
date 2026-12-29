@@ -724,7 +724,7 @@ async function createTicket(guild, user, product, store) {
     const paymentRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId("copy_pix_code")
-            .setLabel("Copiar código Pix")
+            .setLabel("Ver código Pix")
             .setEmoji("📋")
             .setStyle(ButtonStyle.Primary),
 
@@ -1646,21 +1646,29 @@ client.on("interactionCreate", async interaction => {
                     );
                 }
 
-                // COPIAR PIX
-                if (interaction.customId === "copy_pix_code") {
-                    if (!order.pix_qr_code) {
-                        return interaction.editReply(
-                            "Código Pix indisponível."
-                        );
-                    }
+// ==========================================
+// VER CÓDIGO PIX
+// ==========================================
 
-                    return interaction.editReply({
-                        content:
-                            "📋 **PIX COPIA E COLA**\n\n" +
-                            "Copie o código abaixo e cole no aplicativo do seu banco:\n\n" +
-                            `\`\`\`\n${order.pix_qr_code}\n\`\`\``
-                    });
-                }
+if (interaction.customId === "copy_pix_code") {
+    if (!order.pix_qr_code) {
+        return interaction.editReply({
+            content: "❌ Código Pix indisponível. Entre em contato com o suporte.",
+            embeds: [],
+            components: []
+        });
+    }
+
+    return interaction.editReply({
+        content:
+            "⚡ **Aqui está seu código Pix Copia e Cola:**\n\n" +
+            "Copie o código abaixo e cole no aplicativo do seu banco:\n\n" +
+            `\`\`\`\n${order.pix_qr_code}\n\`\`\`\n\n` +
+            "🔒 Somente você consegue visualizar esta mensagem.",
+        embeds: [],
+        components: []
+    });
+}
 
                 // QR CODE
                 if (interaction.customId === "show_pix_qr") {
