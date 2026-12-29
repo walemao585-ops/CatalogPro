@@ -1647,42 +1647,35 @@ client.on("interactionCreate", async interaction => {
                 }
 
 // ==========================================
-// COPIAR / VISUALIZAR PIX
+// COPIAR PIX - FACILITADO PARA CELULAR
 // ==========================================
 
 if (interaction.customId === "copy_pix_code") {
     if (!order.pix_qr_code) {
         return interaction.editReply({
-            content: "❌ Código Pix indisponível. Entre em contato com o suporte.",
+            content: "❌ Código Pix indisponível.",
             embeds: [],
             components: []
         });
     }
 
-    const pixEmbed = new EmbedBuilder()
-        .setColor("#7C3AED")
-        .setTitle("⚡ PAGAMENTO VIA PIX")
-        .setDescription(
+    await interaction.editReply({
+        content: "⚡ **PAGAMENTO VIA PIX**\n\n" +
             `🛒 **Produto:** ${order.product_name}\n` +
             `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
-
-            `📌 **Instruções:**\n` +
-            `1️⃣ Copie o código Pix abaixo.\n` +
-            `2️⃣ Abra o aplicativo do seu banco e escolha Pix Copia e Cola.\n` +
-            `3️⃣ Faça o pagamento.\n` +
-            `4️⃣ Clique em **Verificar Pagamento**.\n\n` +
-
-            `📋 **PIX COPIA E COLA:**\n` +
-            `\`\`\`\n${order.pix_qr_code}\n\`\`\``
-        )
-        .setFooter({
-            text: "CatalogPro • Pagamento seguro via Pix"
-        });
-
-    return interaction.editReply({
-        content: "",
-        embeds: [pixEmbed],
+            "📌 **Como pagar:**\n" +
+            "1️⃣ Toque e segure o código abaixo.\n" +
+            "2️⃣ Selecione **Copiar**.\n" +
+            "3️⃣ Abra o aplicativo do banco.\n" +
+            "4️⃣ Escolha Pix Copia e Cola.\n\n" +
+            "**📋 CÓDIGO PIX:**",
+        embeds: [],
         components: []
+    });
+
+    return interaction.followUp({
+        content: order.pix_qr_code,
+        ephemeral: true
     });
 }
 
