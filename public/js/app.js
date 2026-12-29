@@ -1318,32 +1318,75 @@ botStoreSelect?.addEventListener("change", async event => {
 // DISCORD - CONECTAR
 // ======================================
 
-document.getElementById("connectDiscordBtn")?.addEventListener("click", async () => {
-    const status = document.getElementById("discordConnectionStatus");
 
+const discordConnectModal = document.getElementById("discordConnectModal");
+const discordConnectForm = document.getElementById("discordConnectForm");
+const discordGuildIdInput = document.getElementById("discordGuildIdInput");
+const discordModalMessage = document.getElementById("discordModalMessage");
+const confirmDiscordConnect = document.getElementById("confirmDiscordConnect");
+
+function openDiscordModal() {
     if (!selectedBotStoreId) {
+        const status = document.getElementById("discordConnectionStatus");
         if (status) status.textContent = "Selecione uma loja primeiro.";
         return;
     }
 
-    const guildId = prompt("Digite o ID do servidor Discord:");
+    discordGuildIdInput.value = "";
+    discordModalMessage.textContent = "";
+    discordConnectModal.hidden = false;
 
-    if (guildId === null) return;
+    setTimeout(() => discordGuildIdInput.focus(), 100);
+}
 
-    const cleanGuildId = guildId.trim();
+function closeDiscordModal() {
+    discordConnectModal.hidden = true;
+    discordConnectForm.reset();
+    discordModalMessage.textContent = "";
+}
 
-    if (!/^\d{17,20}$/.test(cleanGuildId)) {
-        if (status) status.textContent = "ID do servidor inválido.";
+document.getElementById("connectDiscordBtn")?.addEventListener(
+    "click",
+    openDiscordModal
+);
+
+document.getElementById("closeDiscordModal")?.addEventListener(
+    "click",
+    closeDiscordModal
+);
+
+document.getElementById("cancelDiscordModal")?.addEventListener(
+    "click",
+    closeDiscordModal
+);
+
+discordConnectModal?.addEventListener("click", event => {
+    if (event.target === discordConnectModal) {
+        closeDiscordModal();
+    }
+});
+
+discordConnectForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const status = document.getElementById("discordConnectionStatus");
+    const cleanGuildId = discordGuildIdInput.value.trim();
+
+    if (!selectedBotStoreId) {
+        discordModalMessage.textContent = "Selecione uma loja primeiro.";
         return;
     }
 
-    const button = document.getElementById("connectDiscordBtn");
+    if (!/^\d{17,20}$/.test(cleanGuildId)) {
+        discordModalMessage.textContent = "ID do servidor inválido.";
+        return;
+    }
 
     try {
-        button.disabled = true;
-        button.textContent = "Conectando...";
+        confirmDiscordConnect.disabled = true;
+        confirmDiscordConnect.textContent = "Conectando...";
 
-        if (status) status.textContent = "Verificando conexão...";
+        discordModalMessage.textContent = "Verificando conexão...";
 
         const result = await apiRequest("/api/discord/connect", {
             method: "POST",
@@ -1354,20 +1397,23 @@ document.getElementById("connectDiscordBtn")?.addEventListener("click", async ()
         });
 
         if (status) {
-            status.textContent = result.message || "Discord conectado com sucesso!";
+            status.textContent =
+                result.message || "Discord conectado com sucesso!";
         }
+
+        closeDiscordModal();
 
         await loadDiscordConnectionStatus();
 
     } catch (error) {
         console.error("Erro ao conectar Discord:", error);
 
-        if (status) {
-            status.textContent = error.message || "Erro ao conectar Discord.";
-        }
+        discordModalMessage.textContent =
+            error.message || "Erro ao conectar Discord.";
+
     } finally {
-        button.disabled = false;
-        button.textContent = "Conectar Discord";
+        confirmDiscordConnect.disabled = false;
+        confirmDiscordConnect.textContent = "Conectar servidor";
     }
 });
 
