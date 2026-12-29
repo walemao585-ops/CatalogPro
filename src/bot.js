@@ -1647,14 +1647,14 @@ client.on("interactionCreate", async interaction => {
                 }
 
                 // ==========================================
-                // PIX COPIA E COLA - FACILITADO
+                // PIX COPIA E COLA
                 // ==========================================
 
 if (interaction.customId === "copy_pix_code") {
 
     if (!order.pix_qr_code) {
         return interaction.editReply({
-            content: "❌ Código Pix indisponível. Entre em contato com o suporte.",
+            content: "❌ Código Pix indisponível.",
             embeds: [],
             components: []
         });
@@ -1665,12 +1665,15 @@ if (interaction.customId === "copy_pix_code") {
             "⚡ **PAGAMENTO VIA PIX**\n\n" +
             `🛒 **Produto:** ${order.product_name}\n` +
             `💰 **Valor:** ${formatPrice(order.price)}\n\n` +
-            "📌 **INSTRUÇÕES:**\n" +
-            "1️⃣ Pressione e segure o código abaixo.\n" +
-            "2️⃣ Selecione **Copiar**.\n" +
-            "3️⃣ Abra o aplicativo do seu banco.\n" +
-            "4️⃣ Escolha Pix Copia e Cola e realize o pagamento.\n\n" +
-            "📋 **SEU CÓDIGO PIX ESTÁ NA PRÓXIMA MENSAGEM:**",
+            "📌 **Instruções:**\n" +
+            "1️⃣ Copie o código Pix abaixo.\n" +
+            "2️⃣ Abra o aplicativo do seu banco e escolha Pix Copia e Cola.\n" +
+            "3️⃣ Faça o pagamento.\n" +
+            "4️⃣ Clique em **Verificar Pagamento**.\n\n" +
+            `**Hoje às ${new Date().toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit"
+            })}**`,
         embeds: [],
         components: []
     });
@@ -1680,7 +1683,6 @@ if (interaction.customId === "copy_pix_code") {
         ephemeral: true
     });
 }
-
 
                 // QR CODE
                 if (interaction.customId === "show_pix_qr") {
