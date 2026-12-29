@@ -9,9 +9,9 @@ const crypto = require("crypto");
 const MP_API = "https://api.mercadopago.com";
 
 const PLANS = {
-    basico: { name: "Básico", price: 29.90 },
+    basico: { name: "Básico", price: 0.10 },
     popular: { name: "Popular", price: 49.90 },
-    pro: { name: "Pro", price: 79.90 }
+    pro: { name: "Pro", price: 0.10 }
 };
 
 // ======================================
