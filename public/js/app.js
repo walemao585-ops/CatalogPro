@@ -1305,43 +1305,11 @@ document.getElementById("botStoreSelect")?.addEventListener(
 
 const botStoreSelect = document.getElementById("botStoreSelect");
 
-async function loadBotSettings() {
-    if (!selectedBotStoreId) return;
+botStoreSelect?.addEventListener("change", async event => {
+    selectedBotStoreId = event.target.value;
 
-    const message = document.getElementById("botSettingsMessage");
-
-    try {
-        if (message) message.textContent = "Carregando configurações...";
-
-        const data = await apiRequest(
-            `/api/bot-settings/${encodeURIComponent(selectedBotStoreId)}`
-        );
-
-        const settings = data.settings;
-
-        document.getElementById("botTicketName").value =
-            settings.ticket_name || "compra";
-
-        document.getElementById("botWelcomeMessage").value =
-            settings.welcome_message || "";
-
-        document.getElementById("botSupportChannel").value =
-            settings.support_channel_id || "";
-
-        document.getElementById("botLogChannel").value =
-            settings.log_channel_id || "";
-
-        document.getElementById("botAdminRole").value =
-            settings.admin_role_id || "";
-
-        if (message) message.textContent = "";
-
-    } catch (error) {
-        console.error("Erro ao carregar configurações:", error);
-
-        if (message) message.textContent = error.message;
-    }
-}
+    await checkMercadoPagoStatus();
+});
 
 botStoreSelect?.addEventListener("change", async event => {
     selectedBotStoreId = event.target.value;
@@ -1349,54 +1317,6 @@ botStoreSelect?.addEventListener("change", async event => {
     await loadBotSettings();
     await checkMercadoPagoStatus();
 });
-
-// SALVAR CONFIGURAÇÕES
-
-document.getElementById("saveBotSettingsBtn")?.addEventListener(
-    "click",
-    async () => {
-        const button = document.getElementById("saveBotSettingsBtn");
-        const message = document.getElementById("botSettingsMessage");
-
-        if (!selectedBotStoreId) {
-            message.textContent = "Selecione uma loja primeiro.";
-            return;
-        }
-
-        const payload = {
-            ticket_name: document.getElementById("botTicketName").value.trim(),
-            welcome_message: document.getElementById("botWelcomeMessage").value,
-            support_channel_id: document.getElementById("botSupportChannel").value.trim(),
-            log_channel_id: document.getElementById("botLogChannel").value.trim(),
-            admin_role_id: document.getElementById("botAdminRole").value.trim()
-        };
-
-        button.disabled = true;
-        button.textContent = "Salvando...";
-        message.textContent = "";
-
-        try {
-            const data = await apiRequest(
-                `/api/bot-settings/${encodeURIComponent(selectedBotStoreId)}`,
-                {
-                    method: "PUT",
-                    body: JSON.stringify(payload)
-                }
-            );
-
-            message.textContent = data.message;
-            message.style.color = "#36d399";
-
-        } catch (error) {
-            message.textContent = error.message;
-            message.style.color = "#ff6464";
-
-        } finally {
-            button.disabled = false;
-            button.textContent = "Salvar configurações";
-        }
-    }
-);
 
 // ======================================
 // DISCORD - CONECTAR
