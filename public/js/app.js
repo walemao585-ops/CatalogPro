@@ -1911,20 +1911,24 @@ document.getElementById("logoutBtn")?.addEventListener("click", () => {
     window.location.href = "/login.html";
 });
 
+
 // ======================================
 // ASSINATURA CATALOGPRO - PIX
 // ======================================
 
 function renderPixPayment(data) {
     const message = document.getElementById("subscriptionMessage");
-    const button = document.getElementById("subscribeBtn");
 
-    if (!message || !button || !data.qr_code) return;
+    if (!message || !data.qr_code) {
+        console.error("Dados do Pix incompletos.");
+        return;
+    }
 
     document.getElementById("pixPaymentBox")?.remove();
 
     const box = document.createElement("div");
     box.id = "pixPaymentBox";
+
     box.style.cssText = `
         margin-top: 20px;
         padding: 22px;
@@ -1934,22 +1938,49 @@ function renderPixPayment(data) {
         color: white;
     `;
 
+    const planNames = {
+        basico: "Básico",
+        popular: "Popular",
+        pro: "Pro"
+    };
+
+    const planName = planNames[data.plan] || data.plan || "CatalogPro";
+
+    const amount = Number(
+        data.amount ?? data.price ?? data.transaction_amount
+    );
+
+    const formattedPrice = Number.isFinite(amount)
+        ? amount.toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        })
+        : "Consulte o valor";
+
     const title = document.createElement("h3");
     title.textContent = "Pagamento via Pix";
 
+    const plan = document.createElement("p");
+    plan.textContent = `Plano: ${planName}`;
+
     const price = document.createElement("h2");
-    price.textContent = "R$ 49,90";
+    price.textContent = formattedPrice;
     price.style.color = "#a58aff";
 
     const description = document.createElement("p");
-    description.textContent = "Escaneie o QR Code ou copie o código Pix.";
+    description.textContent =
+        data.purpose === "upgrade"
+            ? "Pagamento proporcional para atualizar seu plano."
+            : "Escaneie o QR Code ou copie o código Pix.";
 
-    box.append(title, price, description);
+    box.append(title, plan, price, description);
 
     if (data.qr_code_base64) {
         const image = document.createElement("img");
+
         image.src = `data:image/png;base64,${data.qr_code_base64}`;
         image.alt = "QR Code Pix";
+
         image.style.cssText = `
             display: block;
             width: 220px;
@@ -1969,6 +2000,7 @@ function renderPixPayment(data) {
     const code = document.createElement("textarea");
     code.readOnly = true;
     code.value = data.qr_code;
+
     code.style.cssText = `
         width: 100%;
         min-height: 90px;
@@ -1992,8 +2024,12 @@ function renderPixPayment(data) {
         } catch {
             code.focus();
             code.select();
-            document.execCommand("copy");
-            copyButton.textContent = "Código copiado!";
+
+            const copied = document.execCommand("copy");
+
+            copyButton.textContent = copied
+                ? "Código copiado!"
+                : "Selecione e copie o código.";
         }
     });
 
@@ -2001,14 +2037,24 @@ function renderPixPayment(data) {
 
     if (data.ticket_url) {
         const link = document.createElement("a");
+
         link.href = data.ticket_url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.textContent = "Abrir pagamento no Mercado Pago";
+
+        link.style.cssText = `
+            display: block;
+            margin-top: 15px;
+            color: #a58aff;
+        `;
+
         box.appendChild(link);
     }
 
     message.textContent = "Pix gerado! Aguardando confirmação.";
+    message.style.color = "#a58aff";
+
     message.insertAdjacentElement("afterend", box);
 }
 
@@ -2016,22 +2062,26 @@ function renderPixPayment(data) {
 // CONSULTAR ASSINATURA
 // ======================================
 
-
 async function loadSubscription() {
     const message = document.getElementById("subscriptionMessage");
-    const button = document.getElementById("subscribeBtn");
     const statusCard = document.querySelector(".subscription-status");
     const statusLabel = document.getElementById("subscriptionStatusLabel");
 
-    if (!message || !button) return;
-
-    document.getElementById("pixPaymentBox")?.remove();
+    if (!message) return;
 
     try {
         const data = await apiRequest("/api/subscriptions/me");
 
+        const planNames = {
+            basico: "Básico",
+            popular: "Popular",
+            pro: "Pro"
+        };
+
+        const currentPlan = planNames[data.plan] || data.plan || "Nenhum";
+        const scheduledPlan = planNames[data.scheduled_plan] || data.scheduled_plan;
+
         if (data.subscribed) {
-            // ASSINATURA ATIVA
             if (statusCard) {
                 statusCard.classList.add("is-active");
             }
@@ -2040,14 +2090,19 @@ async function loadSubscription() {
                 statusLabel.textContent = "Assinatura ativa";
             }
 
-            message.textContent = "Sua assinatura está ativa!";
             message.style.color = "#36d399";
+            message.textContent = `Seu plano ${currentPlan} está ativo!`;
 
-            button.textContent = "Assinatura ativa";
-            button.disabled = true;
+            if (data.expires_at) {
+                const expiration = new Date(data.expires_at);
+                message.textContent += ` Vencimento: ${expiration.toLocaleDateString("pt-BR")}.`;
+            }
+
+            if (scheduledPlan) {
+                message.textContent += ` Próximo plano programado: ${scheduledPlan}.`;
+            }
 
         } else {
-            // AGUARDANDO PAGAMENTO
             if (statusCard) {
                 statusCard.classList.remove("is-active");
             }
@@ -2056,18 +2111,31 @@ async function loadSubscription() {
                 statusLabel.textContent = "Aguardando assinatura";
             }
 
-            message.textContent = "Clique em Assinar CatalogPro para continuar.";
             message.style.color = "";
-
-            button.textContent = "Assinar CatalogPro";
-            button.disabled = false;
+            
+            if (scheduledPlan) {
+                message.textContent =
+                    `Sua assinatura expirou. Seu próximo plano selecionado é ${scheduledPlan}. Escolha um plano para renovar.`;
+            } else {
+                message.textContent =
+                    "Escolha um dos planos disponíveis para assinar o CatalogPro.";
+            }
         }
+
+        // Os três planos continuam disponíveis para seleção.
+        document.querySelectorAll(".plan-select-btn").forEach(button => {
+            button.disabled = false;
+        });
 
     } catch (error) {
         console.error("Erro ao consultar assinatura:", error);
         message.textContent = "Não foi possível consultar sua assinatura.";
     }
 }
+
+// ======================================
+// SINCRONIZAÇÃO DO PAGAMENTO
+// ======================================
 
 let subscriptionPollTimer = null;
 let subscriptionSyncInProgress = false;
@@ -2091,16 +2159,23 @@ async function checkSubscriptionPayment() {
             const message = document.getElementById("subscriptionMessage");
 
             if (message) {
-                message.textContent = "Pagamento confirmado! Sua assinatura está ativa.";
+                message.textContent =
+                    "Pagamento confirmado! Sua assinatura foi atualizada.";
                 message.style.color = "#36d399";
             }
         }
+
     } catch (error) {
         console.error("Erro ao verificar pagamento:", error);
+
     } finally {
         subscriptionSyncInProgress = false;
     }
 }
+
+// ======================================
+// INICIAR VERIFICAÇÃO AUTOMÁTICA
+// ======================================
 
 function startSubscriptionPolling() {
     if (subscriptionPollTimer) {
@@ -2115,46 +2190,96 @@ function startSubscriptionPolling() {
     );
 }
 
+
 // ======================================
-// GERAR PAGAMENTO PIX
+// GERAR PAGAMENTO PIX - PLANOS CATALOGPRO
 // ======================================
 
-document.getElementById("subscribeBtn")?.addEventListener("click", async () => {
-    const button = document.getElementById("subscribeBtn");
-    const message = document.getElementById("subscriptionMessage");
+document.querySelectorAll(".plan-select-btn").forEach(button => {
 
-    if (!button || !message || button.disabled) return;
+    button.addEventListener("click", async () => {
 
-    button.disabled = true;
-    button.textContent = "Gerando Pix...";
-    message.textContent = "Preparando sua cobrança Pix...";
+        const message = document.getElementById("subscriptionMessage");
 
-    try {
-        const data = await apiRequest("/api/subscriptions/checkout", {
-            method: "POST"
+        if (!message || button.disabled) return;
+
+        const selectedPlan = button.dataset.plan;
+
+        if (!["basico", "popular", "pro"].includes(selectedPlan)) {
+            message.textContent = "Plano selecionado inválido.";
+            return;
+        }
+
+        const originalText = button.textContent;
+
+        // Evita vários checkouts simultâneos na interface.
+        document.querySelectorAll(".plan-select-btn").forEach(item => {
+            item.disabled = true;
         });
 
-        if (!data.qr_code) {
-            throw new Error("O Mercado Pago não retornou o QR Code Pix.");
+        button.textContent = "Processando...";
+        message.textContent = "Preparando sua cobrança Pix...";
+
+        try {
+            const data = await apiRequest("/api/subscriptions/checkout", {
+                method: "POST",
+                body: JSON.stringify({
+                    plan: selectedPlan
+                })
+            });
+
+            // Downgrade programado ou cancelamento de downgrade.
+            if (data.scheduled) {
+                document.getElementById("pixPaymentBox")?.remove();
+
+                message.style.color = "#a58aff";
+                message.textContent =
+                    data.message || "Seu downgrade foi programado para o vencimento.";
+
+                await loadSubscription();
+                return;
+            }
+
+            // Pix já confirmado pelo backend.
+            if (data.confirmed) {
+                document.getElementById("pixPaymentBox")?.remove();
+
+                await loadSubscription();
+
+                message.textContent =
+                    "Pagamento confirmado! Seu plano foi atualizado.";
+                message.style.color = "#36d399";
+
+                return;
+            }
+
+            // Exibe o Pix gerado.
+            if (!data.qr_code) {
+                throw new Error(
+                    data.error || "O Mercado Pago não retornou o QR Code Pix."
+                );
+            }
+
+            renderPixPayment(data);
+            startSubscriptionPolling();
+
+        } catch (error) {
+            console.error("Erro ao gerar Pix:", error);
+
+            message.style.color = "#ff7373";
+            message.textContent =
+                error.message || "Não foi possível gerar o Pix.";
+
+        } finally {
+            document.querySelectorAll(".plan-select-btn").forEach(item => {
+                item.disabled = false;
+            });
+
+            button.textContent = originalText;
         }
+    });
 
-        renderPixPayment(data);
-        startSubscriptionPolling();
-
-    } catch (error) {
-        console.error("Erro ao gerar Pix:", error);
-        message.textContent = error.message || "Não foi possível gerar o Pix.";
-    } finally {
-        const subscriptionIsActive =
-            button.textContent === "Assinatura ativa";
-
-        if (!subscriptionIsActive) {
-            button.disabled = false;
-            button.textContent = "Assinar CatalogPro";
-        }
-    }
 });
-
 
 // ======================================
 // MERCADO PAGO - CONECTAR CONTA DO VENDEDOR
