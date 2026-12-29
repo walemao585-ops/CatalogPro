@@ -4425,3 +4425,70 @@ tr:last-child td {
 .plan-select-btn.is-current-plan span {
     display: none;
 }
+
+/* MODAL CONECTAR DISCORD */
+.discord-modal-content {
+    width: min(460px, calc(100% - 32px));
+    max-width: 460px;
+    padding: 28px;
+    border: 1px solid rgba(137, 101, 255, 0.25);
+    border-radius: 18px;
+    background: #101625;
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+}
+
+#discordConnectModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+}
+
+#discordConnectModal[hidden] {
+    display: none;
+}
+
+.discord-modal-content .modal-header {
+    margin-bottom: 24px;
+}
+
+.discord-modal-content .modal-header h2 {
+    margin: 8px 0;
+    color: #ffffff;
+}
+
+.discord-modal-content .modal-header p {
+    color: #9ca3b5;
+    font-size: 14px;
+}
+
+.discord-modal-content input {
+    width: 100%;
+    box-sizing: border-box;
+    background: #090d17;
+    border: 1px solid #293248;
+    border-radius: 10px;
+    padding: 13px 14px;
+    color: #ffffff;
+    outline: none;
+}
+
+.discord-modal-content input:focus {
+    border-color: #8965ff;
+    box-shadow: 0 0 0 3px rgba(137, 101, 255, 0.13);
+}
+
+.discord-modal-content .product-form-actions {
+    margin-top: 22px;
+}
+
+@media (max-width: 480px) {
+    .discord-modal-content {
+        padding: 22px;
+    }
+}
