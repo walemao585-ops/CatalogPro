@@ -517,6 +517,69 @@ async function sendChannelNotification(guild, channelId, content) {
 }
 
 // ==========================================
+// FECHAMENTO AUTOMÁTICO DE TICKETS PAGOS
+// ==========================================
+
+let closingTickets = false;
+
+async function closeExpiredPaidTickets() {
+    if (closingTickets) return;
+
+    closingTickets = true;
+
+    try {
+        const result = await pool.query(
+            `SELECT id, discord_channel_id
+             FROM orders
+             WHERE status = 'approved'
+             AND ticket_close_at IS NOT NULL
+             AND ticket_close_at <= NOW()
+             ORDER BY ticket_close_at ASC
+             LIMIT 20`
+        );
+
+        for (const order of result.rows) {
+            try {
+                const channel = await client.channels
+                    .fetch(order.discord_channel_id)
+                    .catch(() => null);
+
+                if (channel) {
+                    await channel.delete(
+                        "Pedido pago - fechamento automático após 5 minutos"
+                    );
+                }
+
+                await pool.query(
+                    `UPDATE orders
+                     SET ticket_close_at = NULL
+                     WHERE id = $1`,
+                    [order.id]
+                );
+
+                console.log(
+                    `Ticket do pedido ${order.id} fechado automaticamente.`
+                );
+
+            } catch (error) {
+                console.error(
+                    `Erro ao fechar ticket do pedido ${order.id}:`,
+                    error.message
+                );
+            }
+        }
+
+    } catch (error) {
+        console.error(
+            "Erro no fechamento automático:",
+            error
+        );
+    } finally {
+        closingTickets = false;
+    }
+}
+
+// ==========================================
 // CRIAR TICKET E GERAR PIX
 // ==========================================
 
@@ -1787,13 +1850,14 @@ if (interaction.customId === "copy_pix_code") {
                     }
 
                     const updated = await pool.query(
-                        `UPDATE orders
-                         SET status = 'approved'
-                         WHERE id = $1
-                         AND status = 'pending'
-                         RETURNING id`,
-                        [order.id]
-                    );
+    `UPDATE orders
+     SET status = 'approved',
+         ticket_close_at = NOW() + INTERVAL '5 minutes'
+     WHERE id = $1
+     AND status = 'pending'
+     RETURNING id`,
+    [order.id]
+);
 
                     if (!updated.rowCount) {
                         return interaction.editReply(
@@ -2297,7 +2361,14 @@ async function startBot() {
 
     await client.login(process.env.DISCORD_BOT_TOKEN);
 
-    console.log(`CatalogPro conectado como ${client.user.tag}`);
+console.log(`CatalogPro conectado como ${client.user.tag}`);
+
+// Verifica tickets pagos a cada 15 segundos
+setInterval(() => {
+    closeExpiredPaidTickets();
+}, 15000);
+
+console.log("Fechamento automático de tickets ativado.");
 }
 
 process.on("unhandledRejection", error => {
