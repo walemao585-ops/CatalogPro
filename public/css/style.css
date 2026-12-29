@@ -4492,3 +4492,28 @@ tr:last-child td {
         padding: 22px;
     }
 }
+/* CORRIGIR TEXTO DOS BOTÕES DO MODAL DISCORD */
+#discordConnectModal #cancelDiscordModal {
+    color: #ffffff !important;
+    background: #252d40 !important;
+    border: 1px solid #39445c !important;
+}
+
+#discordConnectModal #confirmDiscordConnect {
+    color: #ffffff !important;
+    background: #8965ff !important;
+    border: 1px solid #8965ff !important;
+}
+
+#discordConnectModal #cancelDiscordModal:hover {
+    background: #343e55 !important;
+}
+
+#discordConnectModal #confirmDiscordConnect:hover {
+    background: #7650eb !important;
+}
+
+#discordConnectModal button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
