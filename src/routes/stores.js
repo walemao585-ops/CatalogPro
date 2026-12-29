@@ -209,9 +209,9 @@ router.put("/:id/discord", authMiddleware, async (req, res) => {
 // ======================================
 
 router.delete("/:id", authMiddleware, async (req, res) => {
-    try {
-        const { id } = req.params;
+    const { id } = req.params;
 
+    try {
         const result = await pool.query(
             `DELETE FROM stores
              WHERE id = $1 AND user_id = $2
@@ -219,25 +219,31 @@ router.delete("/:id", authMiddleware, async (req, res) => {
             [id, req.userId]
         );
 
-        if (result.rows.length === 0) {
+        if (!result.rowCount) {
             return res.status(404).json({
-                error: "Loja não encontrada."
+                error: "Loja não encontrada ou não pertence à sua conta."
             });
         }
 
-        return res.json({
+        return res.status(200).json({
+            success: true,
             message: "Loja excluída com sucesso!",
             store: result.rows[0]
         });
 
     } catch (error) {
+        console.error("ERRO AO EXCLUIR LOJA:", {
+            code: error.code,
+            detail: error.detail,
+            constraint: error.constraint,
+            message: error.message
+        });
+
         if (error.code === "23503") {
             return res.status(409).json({
-                error: "Não foi possível excluir esta loja porque existem dados vinculados a ela."
+                error: "Existem dados vinculados a esta loja. É necessário verificar essas dependências antes de excluí-la."
             });
         }
-
-        console.error("Erro ao excluir loja:", error);
 
         return res.status(500).json({
             error: "Erro interno ao excluir loja."
