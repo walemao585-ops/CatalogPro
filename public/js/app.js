@@ -1333,36 +1333,30 @@ document.getElementById("connectDiscordBtn")?.addEventListener("click", async ()
     const status = document.getElementById("discordConnectionStatus");
 
     if (!selectedBotStoreId) {
-        if (status) {
-            status.textContent = "Selecione uma loja primeiro.";
-            status.style.color = "#f0b429";
-        }
+        if (status) status.textContent = "Selecione uma loja primeiro.";
         return;
     }
 
-    const guildId = prompt(
-        "Digite o ID do servidor Discord que deseja conectar:"
-    );
+    const guildId = prompt("Digite o ID do servidor Discord:");
 
     if (guildId === null) return;
 
     const cleanGuildId = guildId.trim();
 
     if (!/^\d{17,20}$/.test(cleanGuildId)) {
-        if (status) {
-            status.textContent = "ID do servidor inválido.";
-            status.style.color = "#ef4444";
-        }
+        if (status) status.textContent = "ID do servidor inválido.";
         return;
     }
 
-    try {
-        if (status) {
-            status.textContent = "Verificando servidor Discord...";
-            status.style.color = "#a78bfa";
-        }
+    const button = document.getElementById("connectDiscordBtn");
 
-        const data = await apiRequest("/api/discord/connect", {
+    try {
+        button.disabled = true;
+        button.textContent = "Conectando...";
+
+        if (status) status.textContent = "Verificando conexão...";
+
+        const result = await apiRequest("/api/discord/connect", {
             method: "POST",
             body: JSON.stringify({
                 storeId: selectedBotStoreId,
@@ -1371,8 +1365,7 @@ document.getElementById("connectDiscordBtn")?.addEventListener("click", async ()
         });
 
         if (status) {
-            status.textContent = data.message || "Discord conectado!";
-            status.style.color = "#22c55e";
+            status.textContent = result.message || "Discord conectado com sucesso!";
         }
 
         await loadDiscordConnectionStatus();
@@ -1381,11 +1374,11 @@ document.getElementById("connectDiscordBtn")?.addEventListener("click", async ()
         console.error("Erro ao conectar Discord:", error);
 
         if (status) {
-            status.textContent =
-                error.message || "Não foi possível conectar ao Discord.";
-
-            status.style.color = "#ef4444";
+            status.textContent = error.message || "Erro ao conectar Discord.";
         }
+    } finally {
+        button.disabled = false;
+        button.textContent = "Conectar Discord";
     }
 });
 
