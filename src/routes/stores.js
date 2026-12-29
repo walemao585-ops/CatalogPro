@@ -5,6 +5,20 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+// ======================================
+// LIMITES DOS PLANOS
+// ======================================
+
+const PLAN_LIMITS = {
+    basico: 1,
+    popular: 3,
+    pro: 10
+};
+
+// ======================================
+// SLUG DA LOJA
+// ======================================
+
 function createSlug(name) {
     return name
         .normalize("NFD")
@@ -16,10 +30,60 @@ function createSlug(name) {
 }
 
 // ======================================
+// VERIFICAR ASSINATURA
+// ======================================
+
+async function getUserPlan(client, userId) {
+    const result = await client.query(
+        `SELECT plan, status, expires_at
+         FROM subscriptions
+         WHERE user_id = $1
+         FOR UPDATE`,
+        [userId]
+    );
+
+    if (!result.rows.length) {
+        return {
+            active: false,
+            error: "Você precisa de uma assinatura ativa para criar lojas."
+        };
+    }
+
+    const subscription = result.rows[0];
+
+    const active =
+        subscription.status === "active" &&
+        subscription.expires_at &&
+        new Date(subscription.expires_at) > new Date();
+
+    if (!active) {
+        return {
+            active: false,
+            error: "Sua assinatura expirou. Renove seu plano para criar lojas."
+        };
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(PLAN_LIMITS, subscription.plan)) {
+        return {
+            active: false,
+            error: "Plano inválido. Entre em contato com o suporte."
+        };
+    }
+
+    return {
+        active: true,
+        plan: subscription.plan,
+        limit: PLAN_LIMITS[subscription.plan]
+    };
+}
+
+// ======================================
 // CRIAR LOJA
 // ======================================
 
 router.post("/", authMiddleware, async (req, res) => {
+    const client = await pool.connect();
+
     try {
         const { name } = req.body;
 
@@ -38,19 +102,68 @@ router.post("/", authMiddleware, async (req, res) => {
             });
         }
 
-        const result = await pool.query(
+        await client.query("BEGIN");
+
+        // Impede criação simultânea acima do limite.
+        await client.query(
+            "SELECT pg_advisory_xact_lock(hashtext($1))",
+            [`stores-user-${req.userId}`]
+        );
+
+        // Confere assinatura ativa.
+        const plan = await getUserPlan(client, req.userId);
+
+        if (!plan.active) {
+            await client.query("ROLLBACK");
+
+            return res.status(403).json({
+                error: plan.error
+            });
+        }
+
+        // Conta todas as lojas existentes.
+        const countResult = await client.query(
+            `SELECT COUNT(*)::int AS total
+             FROM stores
+             WHERE user_id = $1`,
+            [req.userId]
+        );
+
+        const totalStores = countResult.rows[0].total;
+
+        if (totalStores >= plan.limit) {
+            await client.query("ROLLBACK");
+
+            return res.status(403).json({
+                error: `Você atingiu o limite de ${plan.limit} loja(s) do plano ${plan.plan}. Faça upgrade para criar mais.`,
+                limit: plan.limit,
+                total: totalStores,
+                plan: plan.plan
+            });
+        }
+
+        const result = await client.query(
             `INSERT INTO stores (user_id, name, slug)
              VALUES ($1, $2, $3)
              RETURNING id, name, slug, created_at`,
             [req.userId, storeName, slug]
         );
 
+        await client.query("COMMIT");
+
         return res.status(201).json({
             message: "Loja criada com sucesso!",
-            store: result.rows[0]
+            store: result.rows[0],
+            plan: plan.plan,
+            limit: plan.limit,
+            total: totalStores + 1
         });
 
     } catch (error) {
+        try {
+            await client.query("ROLLBACK");
+        } catch {}
+
         if (error.code === "23505") {
             return res.status(409).json({
                 error: "Esse endereço de loja já está em uso."
@@ -62,13 +175,15 @@ router.post("/", authMiddleware, async (req, res) => {
         return res.status(500).json({
             error: "Erro interno ao criar loja."
         });
+
+    } finally {
+        client.release();
     }
 });
 
 // ======================================
 // LISTAR LOJAS DO USUÁRIO
 // ======================================
-
 
 router.get("/", authMiddleware, async (req, res) => {
     try {
@@ -156,7 +271,6 @@ router.put("/:id", authMiddleware, async (req, res) => {
     }
 });
 
-
 // ======================================
 // VINCULAR SERVIDOR DISCORD À LOJA
 // ======================================
@@ -179,7 +293,7 @@ router.put("/:id/discord", authMiddleware, async (req, res) => {
             `UPDATE stores
              SET discord_guild_id = $1
              WHERE id = $2
-             AND user_id = $3
+               AND user_id = $3
              RETURNING id, name, discord_guild_id`,
             [discord_guild_id, id, req.userId]
         );
@@ -215,7 +329,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
     try {
         await client.query("BEGIN");
 
-        // Verifica se a loja pertence ao usuário
         const storeResult = await client.query(
             `SELECT id, name
              FROM stores
@@ -232,8 +345,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
             });
         }
 
-        // Desvincula a loja das assinaturas,
-        // preservando status, validade e pagamentos.
         await client.query(
             `UPDATE subscriptions
              SET store_id = NULL
@@ -241,9 +352,6 @@ router.delete("/:id", authMiddleware, async (req, res) => {
             [id]
         );
 
-        // Exclui a loja.
-        // As tabelas com ON DELETE CASCADE
-        // terão seus registros relacionados removidos.
         const deleteResult = await client.query(
             `DELETE FROM stores
              WHERE id = $1 AND user_id = $2
@@ -264,7 +372,9 @@ router.delete("/:id", authMiddleware, async (req, res) => {
         });
 
     } catch (error) {
-        await client.query("ROLLBACK");
+        try {
+            await client.query("ROLLBACK");
+        } catch {}
 
         console.error("ERRO AO EXCLUIR LOJA:", error);
 
@@ -304,7 +414,7 @@ router.get("/public/:slug", async (req, res) => {
             `SELECT id, name, description, price, image_url, stock
              FROM products
              WHERE store_id = $1
-             AND active = TRUE
+               AND active = TRUE
              ORDER BY created_at DESC`,
             [store.id]
         );
