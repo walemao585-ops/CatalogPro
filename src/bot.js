@@ -1705,7 +1705,7 @@ if (interaction.customId === "copy_pix_code") {
     });
 
     return interaction.followUp({
-        content:
+        content: `\`${dadosPix.copiaECola}\``,
             "📋 **SEU CÓDIGO PIX**\n" +
             "Pressione e segure o código para copiá-lo:\n\n" +
             `\`\`\`\n${order.pix_qr_code}\n\`\`\``,
