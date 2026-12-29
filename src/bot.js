@@ -2484,10 +2484,12 @@ if (interaction.customId === "copy_pix_code") {
                     await clientDb.query("ROLLBACK").catch(() => {});
                     throw error;
 
-                } finally {
+                                } finally {
                     clientDb.release();
                 }
-            }
+            } // Fecha add_product_modal
+
+        } // Fecha interaction.isModalSubmit()
 
     } catch (error) {
         console.error(
