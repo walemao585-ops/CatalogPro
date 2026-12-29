@@ -1,13 +1,84 @@
+
 const express = require("express");
 const pool = require("../database/connection");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
+// ======================================
+// LIMITES DOS PLANOS
+// ======================================
+
+const PLAN_LIMITS = {
+    basico: 10,
+    popular: 50,
+    pro: Infinity
+};
+
+// ======================================
+// VERIFICAR ASSINATURA E LIMITE
+// ======================================
+
+async function getUserPlan(client, userId) {
+    const result = await client.query(
+        `SELECT plan, status, expires_at
+         FROM subscriptions
+         WHERE user_id = $1`,
+        [userId]
+    );
+
+    if (!result.rows.length) {
+        return {
+            active: false,
+            error: "Você precisa de uma assinatura ativa para cadastrar produtos."
+        };
+    }
+
+    const subscription = result.rows[0];
+
+    const active =
+        subscription.status === "active" &&
+        subscription.expires_at &&
+        new Date(subscription.expires_at) > new Date();
+
+    if (!active) {
+        return {
+            active: false,
+            error: "Sua assinatura não está ativa. Renove seu plano para cadastrar produtos."
+        };
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(PLAN_LIMITS, subscription.plan)) {
+        return {
+            active: false,
+            error: "Plano inválido. Entre em contato com o suporte."
+        };
+    }
+
+    return {
+        active: true,
+        plan: subscription.plan,
+        limit: PLAN_LIMITS[subscription.plan]
+    };
+}
+
+// ======================================
 // CADASTRAR PRODUTO
+// ======================================
+
 router.post("/:storeId", authMiddleware, async (req, res) => {
+    const client = await pool.connect();
+
     try {
-        const { name, description, price, image_url, download_url, stock } = req.body;
+        const {
+            name,
+            description,
+            price,
+            image_url,
+            download_url,
+            stock
+        } = req.body;
+
         const { storeId } = req.params;
 
         if (typeof name !== "string" || name.trim().length < 2) {
@@ -31,22 +102,70 @@ router.post("/:storeId", authMiddleware, async (req, res) => {
             });
         }
 
-        const store = await pool.query(
-            "SELECT id FROM stores WHERE id = $1 AND user_id = $2",
+        await client.query("BEGIN");
+
+        // Evita cadastros simultâneos ultrapassarem o limite.
+        await client.query(
+            "SELECT pg_advisory_xact_lock(hashtext($1))",
+            [`products-store-${storeId}`]
+        );
+
+        // Verifica se a loja pertence ao usuário.
+        const store = await client.query(
+            `SELECT id
+             FROM stores
+             WHERE id = $1 AND user_id = $2`,
             [storeId, req.userId]
         );
 
         if (store.rows.length === 0) {
+            await client.query("ROLLBACK");
+
             return res.status(404).json({
                 error: "Loja não encontrada."
             });
         }
 
-        const result = await pool.query(
+        // Verifica assinatura ativa e limite do plano.
+        const plan = await getUserPlan(client, req.userId);
+
+        if (!plan.active) {
+            await client.query("ROLLBACK");
+
+            return res.status(403).json({
+                error: plan.error
+            });
+        }
+
+        // Conta todos os produtos, inclusive os inativos.
+        const countResult = await client.query(
+            `SELECT COUNT(*)::int AS total
+             FROM products
+             WHERE store_id = $1`,
+            [storeId]
+        );
+
+        const totalProducts = countResult.rows[0].total;
+
+        if (totalProducts >= plan.limit) {
+            await client.query("ROLLBACK");
+
+            return res.status(403).json({
+                error: plan.limit === Infinity
+                    ? "Não foi possível cadastrar o produto."
+                    : `Você atingiu o limite de ${plan.limit} produtos do plano ${plan.plan}. Faça upgrade para cadastrar mais.`,
+                limit: plan.limit,
+                total: totalProducts,
+                plan: plan.plan
+            });
+        }
+
+        const result = await client.query(
             `INSERT INTO products
-            (store_id, name, description, price, image_url, download_url, stock)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
-            RETURNING id, name, description, price, image_url, stock, active, created_at`,
+                (store_id, name, description, price, image_url, download_url, stock)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             RETURNING id, name, description, price,
+                       image_url, stock, active, created_at`,
             [
                 storeId,
                 name.trim(),
@@ -58,31 +177,54 @@ router.post("/:storeId", authMiddleware, async (req, res) => {
             ]
         );
 
+        await client.query("COMMIT");
+
         return res.status(201).json({
             message: "Produto cadastrado com sucesso!",
-            product: result.rows[0]
+            product: result.rows[0],
+            plan: plan.plan,
+            limit: plan.limit === Infinity ? null : plan.limit,
+            total: totalProducts + 1
         });
 
     } catch (error) {
+        try {
+            await client.query("ROLLBACK");
+        } catch {}
+
         console.error("Erro ao cadastrar produto:", error.message);
 
         return res.status(500).json({
             error: "Erro interno ao cadastrar produto."
         });
+
+    } finally {
+        client.release();
     }
 });
 
+// ======================================
 // LISTAR PRODUTOS DA LOJA
+// ======================================
+
 router.get("/:storeId", authMiddleware, async (req, res) => {
     try {
         const { storeId } = req.params;
 
         const result = await pool.query(
-            `SELECT p.id, p.name, p.description, p.price,
-                    p.image_url, p.stock, p.active, p.created_at
+            `SELECT
+                p.id,
+                p.name,
+                p.description,
+                p.price,
+                p.image_url,
+                p.stock,
+                p.active,
+                p.created_at
              FROM products p
              INNER JOIN stores s ON s.id = p.store_id
-             WHERE p.store_id = $1 AND s.user_id = $2
+             WHERE p.store_id = $1
+               AND s.user_id = $2
              ORDER BY p.created_at DESC`,
             [storeId, req.userId]
         );
@@ -100,12 +242,26 @@ router.get("/:storeId", authMiddleware, async (req, res) => {
     }
 });
 
-
+// ======================================
 // EDITAR PRODUTO
+// ======================================
+
 router.put("/:storeId/:productId", authMiddleware, async (req, res) => {
     try {
-        const { storeId, productId } = req.params;
-        const { name, description, price, image_url, download_url, stock, active } = req.body;
+        const {
+            storeId,
+            productId
+        } = req.params;
+
+        const {
+            name,
+            description,
+            price,
+            image_url,
+            download_url,
+            stock,
+            active
+        } = req.body;
 
         if (
             typeof name !== "string" ||
@@ -135,8 +291,14 @@ router.put("/:storeId/:productId", authMiddleware, async (req, res) => {
                AND p.store_id = s.id
                AND p.store_id = $9
                AND s.user_id = $10
-             RETURNING p.id, p.name, p.description, p.price,
-                       p.image_url, p.stock, p.active`,
+             RETURNING
+                p.id,
+                p.name,
+                p.description,
+                p.price,
+                p.image_url,
+                p.stock,
+                p.active`,
             [
                 name.trim(),
                 description || null,
@@ -171,11 +333,16 @@ router.put("/:storeId/:productId", authMiddleware, async (req, res) => {
     }
 });
 
-
+// ======================================
 // EXCLUIR PRODUTO
+// ======================================
+
 router.delete("/:storeId/:productId", authMiddleware, async (req, res) => {
     try {
-        const { storeId, productId } = req.params;
+        const {
+            storeId,
+            productId
+        } = req.params;
 
         const result = await pool.query(
             `DELETE FROM products p
@@ -206,6 +373,5 @@ router.delete("/:storeId/:productId", authMiddleware, async (req, res) => {
         });
     }
 });
-
 
 module.exports = router;
