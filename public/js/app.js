@@ -2086,7 +2086,7 @@ function updatePlanButtons(currentPlan, subscribed) {
     });
 }
 
-async function loadSubscription() {
+ {
     const message = document.getElementById("subscriptionMessage");
     const statusCard = document.querySelector(".subscription-current-status");
     const statusLabel = document.getElementById("subscriptionStatusLabel");
@@ -2160,14 +2160,17 @@ let subscriptionPollTimer = null;
 let subscriptionSyncInProgress = false;
 
 async function checkSubscriptionPayment() {
+
     if (subscriptionSyncInProgress) return;
 
     subscriptionSyncInProgress = true;
 
     try {
+
         const result = await apiRequest("/api/subscriptions/sync");
 
         if (result.confirmed) {
+
             if (subscriptionPollTimer) {
                 clearInterval(subscriptionPollTimer);
                 subscriptionPollTimer = null;
@@ -2185,18 +2188,23 @@ async function checkSubscriptionPayment() {
         }
 
     } catch (error) {
+
         console.error("Erro ao verificar pagamento:", error);
 
     } finally {
+
         subscriptionSyncInProgress = false;
+
     }
 }
+
 
 // ======================================
 // INICIAR VERIFICAÇÃO AUTOMÁTICA
 // ======================================
 
 function startSubscriptionPolling() {
+
     if (subscriptionPollTimer) {
         clearInterval(subscriptionPollTimer);
     }
@@ -2207,8 +2215,8 @@ function startSubscriptionPolling() {
         checkSubscriptionPayment,
         5000
     );
-}
 
+}
 
 // ======================================
 // GERAR PAGAMENTO PIX - PLANOS CATALOGPRO
