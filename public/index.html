@@ -79,157 +79,140 @@
 
             </section>
 
-            <!-- PLANO CATALOGPRO -->
-            <section class="content subscription-section">
+            
+<!-- PLANOS CATALOGPRO -->
+<section class="content subscription-section">
 
-                <div class="section-header">
-                    <div>
-                        <span class="subscription-eyebrow">CATALOGPRO MEMBERSHIP</span>
-                        <h2>Seu plano</h2>
-                    </div>
-
-                    <span class="subscription-version">✦ PRO MEMBER</span>
-                </div>
-
-                <div class="subscription-card">
-
-                    <div class="subscription-card-top">
-                        <div>
-                            <span class="subscription-eyebrow">EXPERIÊNCIA PREMIUM</span>
-                            <h2>CatalogPro <span>PRO</span></h2>
-                            <p>Tudo o que você precisa para gerenciar suas lojas.</p>
-                        </div>
-
-                        <div class="subscription-crown">✦</div>
-                    </div>
-
-                    <div class="subscription-price-area">
-
-                        <div>
-                            <span class="subscription-price-label">Plano mensal</span>
-
-                            <div class="subscription-price">
-                                <span>R$</span>49,90<small>/mês</small>
-                            </div>
-
-                            <small class="subscription-price-description">
-                                Acesso mediante assinatura ativa.
-                            </small>
-                        </div>
-
-                        <div class="subscription-status">
-                            <span class="subscription-status-dot"></span>
-                            <span id="subscriptionStatusLabel">Aguardando assinatura</span>
-                        </div>
-
-                    </div>
-
-                    <div class="subscription-divider"></div>
-
-                    <div class="subscription-benefits-heading">
-                        <h3>Recursos do seu plano</h3>
-                        <span>INCLUSO NO PRO</span>
-                    </div>
-
-                    <div class="subscription-benefits">
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Gerenciamento de múltiplas lojas</p>
-                        </div>
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Cadastro e gerenciamento de produtos</p>
-                        </div>
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Integração com servidor Discord</p>
-                        </div>
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Gerenciamento de pedidos</p>
-                        </div>
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Catálogo personalizado para sua loja</p>
-                        </div>
-
-                        <div class="subscription-benefit">
-                            <span>✓</span>
-                            <p>Painel centralizado de gerenciamento</p>
-                        </div>
-
-                    </div>
-
-                    <div class="subscription-footer">
-
-                        <div class="subscription-footer-info">
-                            <strong>Seu negócio merece mais.</strong>
-                            <small>Organização, controle e praticidade em um só lugar.</small>
-                        </div>
-
-                        <button id="subscribeBtn" class="subscription-action">
-                            Assinar CatalogPro <span>→</span>
-                        </button>
-
-                    </div>
-
-                    <p id="subscriptionMessage" class="subscription-message">
-                        Plano aguardando configuração do pagamento.
-                    </p>
-
-                </div>
-
-            </section>
-
+    <div class="section-header">
+        <div>
+            <span class="subscription-eyebrow">CATALOGPRO MEMBERSHIP</span>
+            <h2>Escolha seu plano</h2>
+            <p>Encontre a assinatura ideal para sua loja.</p>
         </div>
 
-        <!-- MINHAS LOJAS -->
-        <section id="storesPage" class="page" hidden>
+        <span class="subscription-version">✦ CATALOGPRO</span>
+    </div>
 
-            <header>
-                <div>
-                    <h1>Minhas lojas</h1>
-                    <p>Gerencie suas lojas e acompanhe seus catálogos.</p>
-                </div>
-            </header>
+    <div class="subscription-plans">
 
-            <section class="stores-overview">
-
-                <div class="stores-overview-info">
-                    <div class="stores-overview-icon">🏪</div>
-
-                    <div>
-                        <h2>Suas lojas, em um só lugar.</h2>
-                        <p>Organize seus produtos e gerencie seus negócios pelo CatalogPro.</p>
-                    </div>
-                </div>
-
-                <button id="newStoreBtn" class="new-store-button">
-                    + Criar nova loja
-                </button>
-
-            </section>
-
-            <div class="stores-section-heading">
-                <div>
-                    <h2>Suas lojas cadastradas</h2>
-                    <p>Selecione uma loja para acessar o gerenciamento.</p>
-                </div>
-
-                <span class="stores-label">MINHAS LOJAS</span>
+        <!-- BÁSICO -->
+        <div class="subscription-plan">
+            <div class="plan-top">
+                <span class="plan-icon">◇</span>
+                <span class="plan-label">ESSENCIAL</span>
             </div>
 
-            <div id="storesList" class="stores-list">
-                <p class="empty">Carregando lojas...</p>
+            <h3>Básico</h3>
+            <p class="plan-description">Tudo para começar sua loja.</p>
+
+            <div class="plan-price">
+                <span>R$</span>29,90
+                <small>/mês</small>
             </div>
 
-        </section>
+            <div class="plan-divider"></div>
 
+            <ul class="plan-features">
+                <li>✓ Gerenciamento de lojas</li>
+                <li>✓ Cadastro de produtos</li>
+                <li>✓ Integração com Discord</li>
+                <li>✓ Gerenciamento de pedidos</li>
+                <li>✓ Painel de gerenciamento</li>
+            </ul>
+
+            <button type="button"
+                class="subscription-action plan-select-btn"
+                data-plan="basico"
+                data-price="29.90">
+                Escolher Básico →
+            </button>
+        </div>
+
+        <!-- POPULAR -->
+        <div class="subscription-plan popular-plan">
+
+            <div class="popular-badge">✦ MAIS ESCOLHIDO</div>
+
+            <div class="plan-top">
+                <span class="plan-icon">✦</span>
+                <span class="plan-label">MAIS VENDIDO</span>
+            </div>
+
+            <h3>Popular</h3>
+            <p class="plan-description">Mais recursos para crescer.</p>
+
+            <div class="plan-price">
+                <span>R$</span>49,90
+                <small>/mês</small>
+            </div>
+
+            <div class="plan-divider"></div>
+
+            <ul class="plan-features">
+                <li>✓ Gerenciamento de lojas</li>
+                <li>✓ Cadastro de produtos</li>
+                <li>✓ Integração com Discord</li>
+                <li>✓ Gerenciamento de pedidos</li>
+                <li>✓ Catálogo personalizado</li>
+                <li>✓ Painel centralizado</li>
+            </ul>
+
+            <button type="button"
+                class="subscription-action plan-select-btn"
+                id="subscribeBtn"
+                data-plan="popular"
+                data-price="49.90">
+                Escolher Popular →
+            </button>
+        </div>
+
+        <!-- PRO -->
+        <div class="subscription-plan pro-plan">
+
+            <div class="plan-top">
+                <span class="plan-icon">♛</span>
+                <span class="plan-label">EXPERIÊNCIA PREMIUM</span>
+            </div>
+
+            <h3>Pro</h3>
+            <p class="plan-description">Para aproveitar o máximo.</p>
+
+            <div class="plan-price">
+                <span>R$</span>79,90
+                <small>/mês</small>
+            </div>
+
+            <div class="plan-divider"></div>
+
+            <ul class="plan-features">
+                <li>✓ Todos os recursos Popular</li>
+                <li>✓ Recursos avançados</li>
+                <li>✓ Mais possibilidades de gestão</li>
+                <li>✓ Experiência premium</li>
+            </ul>
+
+            <button type="button"
+                class="subscription-action plan-select-btn"
+                data-plan="pro"
+                data-price="79.90">
+                Escolher Pro →
+            </button>
+        </div>
+
+    </div>
+
+    <div class="subscription-current-status">
+        <div>
+            <span class="subscription-status-dot"></span>
+            <strong id="subscriptionStatusLabel">Aguardando assinatura</strong>
+        </div>
+
+        <p id="subscriptionMessage">
+            Escolha um plano para continuar.
+        </p>
+    </div>
+
+</section>
 
 <!-- MODAL GERENCIAR LOJA -->
 <div id="manageStoreModal" class="modal" hidden>
