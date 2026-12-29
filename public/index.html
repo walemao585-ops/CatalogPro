@@ -600,6 +600,57 @@
     </div>
 
 </section>
+
+
+<!-- MODAL CONECTAR DISCORD -->
+<div id="discordConnectModal" class="modal" hidden>
+    <div class="modal-content discord-modal-content">
+
+        <div class="modal-header">
+            <div>
+                <span class="stores-label">CATALOGPRO / DISCORD</span>
+                <h2>Conectar servidor</h2>
+                <p>Vincule seu servidor Discord à loja selecionada.</p>
+            </div>
+
+            <button type="button" id="closeDiscordModal" class="modal-close">
+                ×
+            </button>
+        </div>
+
+        <form id="discordConnectForm">
+
+            <div class="form-group">
+                <label for="discordGuildIdInput">ID do servidor Discord</label>
+
+                <input
+                    type="text"
+                    id="discordGuildIdInput"
+                    placeholder="Ex: 123456789012345678"
+                    minlength="17"
+                    maxlength="20"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <p id="discordModalMessage" class="product-form-message"></p>
+
+            <div class="product-form-actions">
+                <button type="button" id="cancelDiscordModal" class="product-cancel-btn">
+                    Cancelar
+                </button>
+
+                <button type="submit" id="confirmDiscordConnect" class="product-save-btn">
+                    Conectar servidor
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
         
 <!-- RELATÓRIOS -->
 <section id="reportsPage" class="page" hidden>
