@@ -6,11 +6,13 @@ const authMiddleware = require("../middleware/authMiddleware");
 const axios = require("axios");
 const crypto = require("crypto");
 
-// Mantenha 1.00 enquanto estiver testando.
-// Altere para o preço definitivo quando terminar os testes.
-const PRICE = 1.00;
-const PLAN = "pro";
 const MP_API = "https://api.mercadopago.com";
+
+const PLANS = {
+    basico: { name: "Básico", price: 29.90 },
+    popular: { name: "Popular", price: 49.90 },
+    pro: { name: "Pro", price: 79.90 }
+};
 
 // ======================================
 // MERCADO PAGO
@@ -58,119 +60,272 @@ async function consultarPagamento(paymentId) {
     return response.data;
 }
 
-function pagamentoValido(payment, userId, paymentId) {
-    return (
-        String(payment.id) === String(paymentId) &&
-        String(payment.external_reference) === String(userId) &&
-        payment.currency_id === "BRL" &&
-        Number(payment.transaction_amount) === PRICE
-    );
-}
-
 function obterDadosPix(payment) {
-    const transactionData =
+    const data =
         payment?.point_of_interaction?.transaction_data || {};
 
     return {
-        qr_code: transactionData.qr_code || null,
-        qr_code_base64: transactionData.qr_code_base64 || null,
-        ticket_url: transactionData.ticket_url || null
+        qr_code: data.qr_code || null,
+        qr_code_base64: data.qr_code_base64 || null,
+        ticket_url: data.ticket_url || null
     };
 }
 
+function arredondar(valor) {
+    return Math.round(
+        (Number(valor) + Number.EPSILON) * 100
+    ) / 100;
+}
+
+function pagamentoValido(payment, intent, userId) {
+    return (
+        String(payment.id) === String(intent.mp_payment_id) &&
+        String(payment.external_reference) === String(userId) &&
+        payment.currency_id === "BRL" &&
+        arredondar(payment.transaction_amount) ===
+            arredondar(intent.price)
+    );
+}
+
+function planoValido(plan) {
+    return Object.prototype.hasOwnProperty.call(PLANS, plan);
+}
+
 // ======================================
-// REGISTRAR E ATIVAR ASSINATURA
+// CALCULAR UPGRADE PROPORCIONAL
 // ======================================
 
-async function registrarPagamentoConfirmado(payment, userId) {
+function calcularUpgrade(current, newPlan) {
+    const oldPrice = Number(current.price);
+    const newPrice = Number(newPlan.price);
+
+    const start = current.started_at
+        ? new Date(current.started_at).getTime()
+        : Date.now() - 30 * 24 * 60 * 60 * 1000;
+
+    const end = new Date(current.expires_at).getTime();
+    const now = Date.now();
+
+    if (!Number.isFinite(end) || end <= now) {
+        return 0;
+    }
+
+    const totalDuration = Math.max(end - start, 1);
+    const remainingDuration = Math.max(end - now, 0);
+
+    const remainingRatio = Math.min(
+        remainingDuration / totalDuration,
+        1
+    );
+
+    const difference = Math.max(newPrice - oldPrice, 0);
+
+    return arredondar(difference * remainingRatio);
+}
+
+// ======================================
+// REGISTRAR PAGAMENTO CONFIRMADO
+// ======================================
+
+async function registrarPagamentoConfirmado(payment) {
     const client = await pool.connect();
 
     try {
         await client.query("BEGIN");
 
-        // Bloquear a assinatura para evitar ativações simultâneas.
-        const subscriptionResult = await client.query(
-            `SELECT status, expires_at, mp_payment_id
-             FROM subscriptions
-             WHERE user_id = $1
-               AND mp_payment_id = $2
+        const intentResult = await client.query(
+            `SELECT *
+             FROM subscription_checkout_intents
+             WHERE mp_payment_id = $1
              FOR UPDATE`,
-            [userId, String(payment.id)]
+            [String(payment.id)]
         );
 
-        if (!subscriptionResult.rows.length) {
-            throw new Error(
-                "Pagamento não corresponde à assinatura cadastrada."
-            );
+        if (!intentResult.rows.length) {
+            throw new Error("Cobrança não encontrada.");
         }
 
-        // Registrar pagamento sem duplicar.
-        const paymentResult = await client.query(
+        const intent = intentResult.rows[0];
+
+        if (intent.status === "approved") {
+            await client.query("COMMIT");
+            return { confirmed: true, duplicate: true };
+        }
+
+        if (
+            !planoValido(intent.plan) ||
+            !paymentValidoInterno(payment, intent)
+        ) {
+            throw new Error("Dados do pagamento inválidos.");
+        }
+
+        const subscriptionResult = await client.query(
+            `SELECT *
+             FROM subscriptions
+             WHERE user_id = $1
+             FOR UPDATE`,
+            [intent.user_id]
+        );
+
+        const current = subscriptionResult.rows[0];
+
+        await client.query(
             `INSERT INTO subscription_payments
                 (user_id, mp_payment_id, amount, currency, status, paid_at)
-             VALUES ($1, $2, $3, $4, 'approved', $5)
-             ON CONFLICT (mp_payment_id) DO NOTHING
-             RETURNING id`,
+             VALUES ($1, $2, $3, 'BRL', 'approved', $4)
+             ON CONFLICT (mp_payment_id) DO NOTHING`,
             [
-                userId,
+                intent.user_id,
                 String(payment.id),
                 Number(payment.transaction_amount),
-                payment.currency_id || "BRL",
                 payment.date_approved
                     ? new Date(payment.date_approved)
                     : new Date()
             ]
         );
 
-        const isNewPayment = paymentResult.rowCount > 0;
-        const subscription = subscriptionResult.rows[0];
-
-        // Só ativar uma vez para cada pagamento.
-        if (subscription.status !== "active") {
-            const activationResult = await client.query(
-                `UPDATE subscriptions
-                 SET status = 'active',
-                     started_at = COALESCE(started_at, NOW()),
-                     expires_at =
-                         GREATEST(
-                             COALESCE(expires_at, NOW()),
-                             NOW()
-                         ) + INTERVAL '1 month'
-                 WHERE user_id = $1
-                   AND mp_payment_id = $2
-                   AND status <> 'active'
-                 RETURNING expires_at`,
-                [userId, String(payment.id)]
+        // UPGRADE
+        if (intent.purpose === "upgrade") {
+            const stillActive = Boolean(
+                current &&
+                current.status === "active" &&
+                current.expires_at &&
+                new Date(current.expires_at) > new Date()
             );
 
-            if (activationResult.rowCount > 0) {
+            const selectedPrice = PLANS[intent.plan].price;
+            const currentPrice = Number(current?.price || 0);
+
+            if (!stillActive || selectedPrice <= currentPrice) {
+                await client.query(
+                    `UPDATE subscription_checkout_intents
+                     SET status = 'review',
+                         updated_at = NOW()
+                     WHERE mp_payment_id = $1`,
+                    [String(payment.id)]
+                );
+
                 await client.query(
                     `INSERT INTO admin_activity_logs
                         (user_id, event_type, description)
-                     VALUES ($1, 'subscription_activated', $2)`,
+                     VALUES ($1, 'payment_review', $2)`,
                     [
-                        userId,
-                        "Assinatura Pro ativada após confirmação do pagamento."
+                        intent.user_id,
+                        `Pagamento ${payment.id} aprovado, mas o upgrade precisa de análise manual.`
                     ]
                 );
-            }
-        }
 
-        if (isNewPayment) {
+                await client.query("COMMIT");
+
+                return {
+                    confirmed: true,
+                    review: true
+                };
+            }
+
             await client.query(
-                `INSERT INTO admin_activity_logs
-                    (user_id, event_type, description)
-                 VALUES ($1, 'payment_approved', $2)`,
+                `UPDATE subscriptions
+                 SET plan = $1,
+                     price = $2,
+                     scheduled_plan = NULL,
+                     scheduled_price = NULL,
+                     scheduled_at = NULL,
+                     pending_plan = NULL,
+                     pending_price = NULL,
+                     pending_mp_payment_id = NULL
+                 WHERE user_id = $3`,
                 [
-                    userId,
-                    `Pagamento de R$ ${Number(payment.transaction_amount).toFixed(2)} confirmado.`
+                    intent.plan,
+                    selectedPrice,
+                    intent.user_id
+                ]
+            );
+
+        } else {
+            // NOVA ASSINATURA OU RENOVAÇÃO
+            const selectedPrice = PLANS[intent.plan].price;
+
+            await client.query(
+                `INSERT INTO subscriptions
+                    (
+                        user_id,
+                        plan,
+                        price,
+                        status,
+                        started_at,
+                        expires_at,
+                        mp_payment_id,
+                        pix_qr_code,
+                        pix_qr_code_base64,
+                        pix_ticket_url,
+                        scheduled_plan,
+                        scheduled_price,
+                        scheduled_at,
+                        pending_plan,
+                        pending_price,
+                        pending_mp_payment_id
+                    )
+                 VALUES (
+                    $1, $2, $3, 'active',
+                    NOW(), NOW() + INTERVAL '30 days',
+                    $4, NULL, NULL, NULL,
+                    NULL, NULL, NULL,
+                    NULL, NULL, NULL
+                 )
+                 ON CONFLICT (user_id)
+                 DO UPDATE SET
+                    plan = EXCLUDED.plan,
+                    price = EXCLUDED.price,
+                    status = 'active',
+                    started_at = CASE
+                        WHEN subscriptions.expires_at > NOW()
+                        THEN subscriptions.started_at
+                        ELSE NOW()
+                    END,
+                    expires_at = GREATEST(
+                        COALESCE(subscriptions.expires_at, NOW()),
+                        NOW()
+                    ) + INTERVAL '30 days',
+                    mp_payment_id = EXCLUDED.mp_payment_id,
+                    pix_qr_code = NULL,
+                    pix_qr_code_base64 = NULL,
+                    pix_ticket_url = NULL,
+                    scheduled_plan = NULL,
+                    scheduled_price = NULL,
+                    scheduled_at = NULL,
+                    pending_plan = NULL,
+                    pending_price = NULL,
+                    pending_mp_payment_id = NULL`,
+                [
+                    intent.user_id,
+                    intent.plan,
+                    selectedPrice,
+                    String(payment.id)
                 ]
             );
         }
 
+        await client.query(
+            `UPDATE subscription_checkout_intents
+             SET status = 'approved',
+                 updated_at = NOW()
+             WHERE mp_payment_id = $1`,
+            [String(payment.id)]
+        );
+
+        await client.query(
+            `INSERT INTO admin_activity_logs
+                (user_id, event_type, description)
+             VALUES ($1, 'payment_approved', $2)`,
+            [
+                intent.user_id,
+                `Pagamento de R$ ${Number(payment.transaction_amount).toFixed(2)} confirmado.`
+            ]
+        );
+
         await client.query("COMMIT");
 
-        return true;
+        return { confirmed: true };
 
     } catch (error) {
         await client.query("ROLLBACK");
@@ -181,8 +336,19 @@ async function registrarPagamentoConfirmado(payment, userId) {
     }
 }
 
+// Validação adicional do pagamento dentro da confirmação.
+function paymentValidoInterno(payment, intent) {
+    return (
+        String(payment.id) === String(intent.mp_payment_id) &&
+        payment.currency_id === "BRL" &&
+        arredondar(payment.transaction_amount) ===
+            arredondar(intent.price) &&
+        payment.status === "approved"
+    );
+}
+
 // ======================================
-// VALIDAR ASSINATURA DO WEBHOOK
+// VALIDAR WEBHOOK DO MERCADO PAGO
 // ======================================
 
 function validarAssinatura(req) {
@@ -197,10 +363,10 @@ function validarAssinatura(req) {
     const parts = {};
 
     signature.split(",").forEach(part => {
-        const [key, ...valueParts] = part.trim().split("=");
+        const [key, ...values] = part.trim().split("=");
 
-        if (key && valueParts.length) {
-            parts[key] = valueParts.join("=");
+        if (key && values.length) {
+            parts[key] = values.join("=");
         }
     });
 
@@ -251,10 +417,14 @@ router.get("/me", authMiddleware, async (req, res) => {
                 status,
                 started_at,
                 expires_at,
+                scheduled_plan,
+                scheduled_price,
+                scheduled_at,
+                pending_plan,
+                pending_price,
                 pix_qr_code,
                 pix_qr_code_base64,
-                pix_ticket_url,
-                mp_payment_id
+                pix_ticket_url
              FROM subscriptions
              WHERE user_id = $1`,
             [req.userId]
@@ -271,9 +441,10 @@ router.get("/me", authMiddleware, async (req, res) => {
 
         const subscription = result.rows[0];
 
-        const isExpired =
+        const isExpired = Boolean(
             subscription.expires_at &&
-            new Date(subscription.expires_at) <= new Date();
+            new Date(subscription.expires_at) <= new Date()
+        );
 
         const subscribed =
             subscription.status === "active" && !isExpired;
@@ -282,13 +453,7 @@ router.get("/me", authMiddleware, async (req, res) => {
             subscribed,
             status: isExpired ? "expired" : subscription.status,
             subscription,
-            pix: subscription.status === "pending"
-                ? {
-                    qr_code: subscription.pix_qr_code,
-                    qr_code_base64: subscription.pix_qr_code_base64,
-                    ticket_url: subscription.pix_ticket_url
-                }
-                : null
+            pix: null
         });
 
     } catch (error) {
@@ -301,113 +466,273 @@ router.get("/me", authMiddleware, async (req, res) => {
 });
 
 // ======================================
-// CRIAR OU RECUPERAR COBRANÇA PIX
+// CANCELAR DOWNGRADE PROGRAMADO
+// ======================================
+
+router.post("/cancel-downgrade", authMiddleware, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `UPDATE subscriptions
+             SET scheduled_plan = NULL,
+                 scheduled_price = NULL,
+                 scheduled_at = NULL
+             WHERE user_id = $1
+               AND scheduled_plan IS NOT NULL
+               AND status = 'active'
+               AND expires_at > NOW()
+             RETURNING plan, price, expires_at`,
+            [req.userId]
+        );
+
+        if (!result.rows.length) {
+            return res.status(400).json({
+                error: "Não existe downgrade ativo para cancelar."
+            });
+        }
+
+        return res.json({
+            success: true,
+            cancelled: true,
+            subscription: result.rows[0],
+            message: "Downgrade cancelado. Seu plano atual foi mantido."
+        });
+
+    } catch (error) {
+        console.error("Erro ao cancelar downgrade:", error.message);
+
+        return res.status(500).json({
+            error: "Não foi possível cancelar o downgrade."
+        });
+    }
+});
+
+// ======================================
+// CRIAR OU RECUPERAR PIX
 // ======================================
 
 router.post("/checkout", authMiddleware, async (req, res) => {
+    let client;
+
     try {
         getMercadoPagoToken();
 
         const appUrl = getAppUrl();
 
-        const existing = await pool.query(
-            `SELECT
-                status,
-                mp_payment_id,
-                pix_qr_code,
-                pix_qr_code_base64,
-                pix_ticket_url,
-                expires_at
+        const requestedPlan = String(
+            req.body?.plan || ""
+        ).toLowerCase();
+
+        if (!planoValido(requestedPlan)) {
+            return res.status(400).json({
+                error: "Selecione um plano válido.",
+                available_plans: Object.keys(PLANS)
+            });
+        }
+
+        const selectedPlan = PLANS[requestedPlan];
+
+        client = await pool.connect();
+        await client.query("BEGIN");
+
+        // Evita dois checkouts simultâneos para o mesmo usuário.
+        await client.query(
+            "SELECT pg_advisory_xact_lock(hashtext($1))",
+            [String(req.userId)]
+        );
+
+        const subscriptionResult = await client.query(
+            `SELECT *
              FROM subscriptions
-             WHERE user_id = $1`,
+             WHERE user_id = $1
+             FOR UPDATE`,
             [req.userId]
         );
 
-        const current = existing.rows[0];
+        const current = subscriptionResult.rows[0];
 
-        // Impedir uma nova cobrança para assinatura ainda válida.
-        if (
+        const isActive = Boolean(
             current &&
             current.status === "active" &&
             current.expires_at &&
             new Date(current.expires_at) > new Date()
-        ) {
-            return res.status(409).json({
-                error: "Você já possui uma assinatura ativa.",
-                status: "active"
-            });
-        }
+        );
 
-        // Recuperar Pix pendente existente.
-        if (
-            current &&
-            current.status === "pending" &&
-            current.mp_payment_id
-        ) {
-            try {
-                const payment = await consultarPagamento(
-                    current.mp_payment_id
-                );
+        // Recuperar cobrança pendente.
+        const pendingResult = await client.query(
+            `SELECT *
+             FROM subscription_checkout_intents
+             WHERE user_id = $1
+               AND status = 'pending'
+             ORDER BY created_at DESC
+             LIMIT 1`,
+            [req.userId]
+        );
 
-                if (
-                    pagamentoValido(
-                        payment,
-                        req.userId,
-                        current.mp_payment_id
-                    ) &&
-                    payment.status === "pending"
-                ) {
-                    const pix = obterDadosPix(payment);
+        if (pendingResult.rows.length) {
+            const intent = pendingResult.rows[0];
 
-                    if (pix.qr_code) {
-                        await pool.query(
-                            `UPDATE subscriptions
-                             SET pix_qr_code = $1,
-                                 pix_qr_code_base64 = $2,
-                                 pix_ticket_url = $3
-                             WHERE user_id = $4
-                               AND mp_payment_id = $5`,
-                            [
-                                pix.qr_code,
-                                pix.qr_code_base64,
-                                pix.ticket_url,
-                                req.userId,
-                                String(payment.id)
-                            ]
-                        );
+            if (intent.mp_payment_id) {
+                let payment;
 
-                        return res.json({
-                            success: true,
-                            status: "pending",
-                            payment_id: String(payment.id),
-                            ...pix
-                        });
-                    }
-                }
-
-                if (payment.status === "approved") {
-                    await registrarPagamentoConfirmado(
-                        payment,
-                        req.userId
+                try {
+                    payment = await consultarPagamento(
+                        intent.mp_payment_id
                     );
+                } catch (error) {
+                    await client.query("ROLLBACK");
 
-                    return res.json({
-                        success: true,
-                        status: "approved",
-                        confirmed: true
+                    return res.status(502).json({
+                        error: "Não foi possível consultar seu Pix pendente. Tente novamente."
                     });
                 }
 
-            } catch (error) {
-                console.error(
-                    "Erro ao recuperar Pix anterior:",
-                    error.response?.data || error.message
+                if (!pagamentoValido(payment, intent, req.userId)) {
+                    await client.query("ROLLBACK");
+
+                    return res.status(403).json({
+                        error: "A cobrança encontrada não corresponde à sua conta."
+                    });
+                }
+
+                if (payment.status === "approved") {
+                    await client.query("COMMIT");
+                    client.release();
+                    client = null;
+
+                    const result =
+                        await registrarPagamentoConfirmado(payment);
+
+                    return res.json({
+                        success: true,
+                        confirmed: true,
+                        ...result
+                    });
+                }
+
+                if (
+                    payment.status === "pending" ||
+                    payment.status === "in_process"
+                ) {
+                    const pix = obterDadosPix(payment);
+
+                    await client.query("COMMIT");
+
+                    return res.json({
+                        success: true,
+                        status: "pending",
+                        payment_id: String(payment.id),
+                        amount: Number(intent.price),
+                        plan: intent.plan,
+                        purpose: intent.purpose,
+                        ...pix
+                    });
+                }
+
+                const statusMap = {
+                    rejected: "rejected",
+                    cancelled: "cancelled",
+                    refunded: "cancelled",
+                    charged_back: "cancelled"
+                };
+
+                await client.query(
+                    `UPDATE subscription_checkout_intents
+                     SET status = $1,
+                         updated_at = NOW()
+                     WHERE mp_payment_id = $2`,
+                    [
+                        statusMap[payment.status] || "cancelled",
+                        String(payment.id)
+                    ]
                 );
             }
         }
 
-        // Buscar dados do usuário.
-        const userResult = await pool.query(
+        let purpose = "new";
+        let amount = selectedPlan.price;
+
+        if (isActive) {
+            const currentPrice = Number(current.price);
+            const selectedPrice = selectedPlan.price;
+
+            // Mesmo plano: cancelar downgrade ou informar que já está ativo.
+            if (selectedPrice === currentPrice) {
+                if (current.scheduled_plan) {
+                    await client.query(
+                        `UPDATE subscriptions
+                         SET scheduled_plan = NULL,
+                             scheduled_price = NULL,
+                             scheduled_at = NULL
+                         WHERE user_id = $1`,
+                        [req.userId]
+                    );
+
+                    await client.query("COMMIT");
+
+                    return res.json({
+                        success: true,
+                        cancelled: true,
+                        message: "Downgrade cancelado. Seu plano atual foi mantido."
+                    });
+                }
+
+                await client.query("ROLLBACK");
+
+                return res.status(409).json({
+                    error: "Você já possui esse plano ativo.",
+                    status: "active"
+                });
+            }
+
+            // DOWNGRADE: apenas agendar.
+            if (selectedPrice < currentPrice) {
+                await client.query(
+                    `UPDATE subscriptions
+                     SET scheduled_plan = $1,
+                         scheduled_price = $2,
+                         scheduled_at = expires_at
+                     WHERE user_id = $3`,
+                    [
+                        requestedPlan,
+                        selectedPrice,
+                        req.userId
+                    ]
+                );
+
+                await client.query("COMMIT");
+
+                return res.json({
+                    success: true,
+                    scheduled: true,
+                    plan: requestedPlan,
+                    plan_name: selectedPlan.name,
+                    price: selectedPrice,
+                    scheduled_at: current.expires_at,
+                    message: "Seu downgrade foi programado para o vencimento."
+                });
+            }
+
+            // UPGRADE.
+            purpose = "upgrade";
+            amount = calcularUpgrade(current, selectedPlan);
+
+            if (amount <= 0) {
+                await client.query("ROLLBACK");
+
+                return res.status(400).json({
+                    error: "Não foi possível calcular o valor do upgrade."
+                });
+            }
+
+        } else if (current) {
+            // ASSINATURA EXPIRADA: renovação.
+            purpose = "renewal";
+            amount = selectedPlan.price;
+        }
+
+        amount = arredondar(amount);
+
+        const userResult = await client.query(
             `SELECT name, email
              FROM users
              WHERE id = $1`,
@@ -415,6 +740,8 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         );
 
         if (!userResult.rows.length) {
+            await client.query("ROLLBACK");
+
             return res.status(404).json({
                 error: "Usuário não encontrado."
             });
@@ -423,17 +750,22 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         const user = userResult.rows[0];
 
         if (!user.email) {
+            await client.query("ROLLBACK");
+
             return res.status(400).json({
                 error: "Sua conta precisa ter um e-mail cadastrado."
             });
         }
 
-        // Criar cobrança Pix.
+        const description = purpose === "upgrade"
+            ? `CatalogPro - Upgrade para ${selectedPlan.name}`
+            : `CatalogPro - Plano ${selectedPlan.name} mensal`;
+
         const response = await axios.post(
             `${MP_API}/v1/payments`,
             {
-                transaction_amount: PRICE,
-                description: "CatalogPro - Plano Pro mensal",
+                transaction_amount: amount,
+                description,
                 payment_method_id: "pix",
                 external_reference: String(req.userId),
                 payer: {
@@ -452,79 +784,62 @@ router.post("/checkout", authMiddleware, async (req, res) => {
         const payment = response.data;
         const pix = obterDadosPix(payment);
 
-        console.log("Resposta Mercado Pago:", {
-            id: payment.id,
-            status: payment.status,
-            hasQrCode: !!pix.qr_code,
-            hasQrBase64: !!pix.qr_code_base64,
-            hasTicketUrl: !!pix.ticket_url
-        });
-
         if (!payment.id || !pix.qr_code) {
-            console.error(
-                "Resposta Pix incompleta:",
-                JSON.stringify(payment)
-            );
+            await client.query("ROLLBACK");
 
             return res.status(502).json({
-                error: "O Mercado Pago não retornou o código Pix. Verifique as credenciais e a resposta do pagamento."
+                error: "O Mercado Pago não retornou o código Pix."
             });
         }
 
-        // Salvar cobrança no banco.
-        await pool.query(
-            `INSERT INTO subscriptions
+        await client.query(
+            `INSERT INTO subscription_checkout_intents
                 (
                     user_id,
+                    mp_payment_id,
                     plan,
                     price,
+                    purpose,
                     status,
-                    mp_payment_id,
                     pix_qr_code,
                     pix_qr_code_base64,
                     pix_ticket_url,
-                    mp_preapproval_id,
-                    checkout_url,
-                    started_at,
-                    expires_at
+                    updated_at
                 )
-             VALUES (
-                $1, $2, $3, 'pending',
-                $4, $5, $6, $7,
-                NULL, NULL, NULL, NULL
-             )
-             ON CONFLICT (user_id)
-             DO UPDATE SET
-                plan = EXCLUDED.plan,
-                price = EXCLUDED.price,
-                status = 'pending',
-                mp_payment_id = EXCLUDED.mp_payment_id,
-                pix_qr_code = EXCLUDED.pix_qr_code,
-                pix_qr_code_base64 = EXCLUDED.pix_qr_code_base64,
-                pix_ticket_url = EXCLUDED.pix_ticket_url,
-                mp_preapproval_id = NULL,
-                checkout_url = NULL,
-                started_at = NULL,
-                expires_at = NULL`,
+             VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, NOW())`,
             [
                 req.userId,
-                PLAN,
-                PRICE,
                 String(payment.id),
+                requestedPlan,
+                amount,
+                purpose,
                 pix.qr_code,
                 pix.qr_code_base64,
                 pix.ticket_url
             ]
         );
 
+        await client.query("COMMIT");
+
         return res.json({
             success: true,
             status: payment.status,
             payment_id: String(payment.id),
+            plan: requestedPlan,
+            plan_name: selectedPlan.name,
+            price: amount,
+            amount,
+            purpose,
             ...pix
         });
 
     } catch (error) {
+        if (client) {
+            try {
+                await client.query("ROLLBACK");
+            } catch {}
+        }
+
         console.error(
             "Erro ao criar Pix:",
             error.response?.data || error.message
@@ -534,6 +849,11 @@ router.post("/checkout", authMiddleware, async (req, res) => {
             error: error.response?.data?.message ||
                 "Não foi possível gerar o Pix."
         });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
     }
 });
 
@@ -544,51 +864,67 @@ router.post("/checkout", authMiddleware, async (req, res) => {
 router.get("/sync", authMiddleware, async (req, res) => {
     try {
         const result = await pool.query(
-            `SELECT mp_payment_id, status
-             FROM subscriptions
-             WHERE user_id = $1`,
+            `SELECT *
+             FROM subscription_checkout_intents
+             WHERE user_id = $1
+               AND status = 'pending'
+             ORDER BY created_at DESC
+             LIMIT 1`,
             [req.userId]
         );
 
-        if (
-            !result.rows.length ||
-            !result.rows[0].mp_payment_id
-        ) {
+        if (!result.rows.length) {
             return res.json({
                 confirmed: false,
                 status: "not_found"
             });
         }
 
-        const paymentId = result.rows[0].mp_payment_id;
+        const intent = result.rows[0];
 
-        const payment = await consultarPagamento(paymentId);
+        if (!intent.mp_payment_id) {
+            return res.json({
+                confirmed: false,
+                status: "not_found"
+            });
+        }
 
-        if (!pagamentoValido(payment, req.userId, paymentId)) {
+        const payment = await consultarPagamento(
+            intent.mp_payment_id
+        );
+
+        if (!pagamentoValido(payment, intent, req.userId)) {
             return res.status(403).json({
-                error: "Pagamento não corresponde à assinatura."
+                error: "Pagamento não corresponde à cobrança."
             });
         }
 
         if (payment.status === "approved") {
-            await registrarPagamentoConfirmado(
-                payment,
-                req.userId
-            );
+            const confirmation =
+                await registrarPagamentoConfirmado(payment);
 
             const updated = await pool.query(
-                `SELECT plan, price, status, started_at, expires_at
+                `SELECT
+                    plan,
+                    price,
+                    status,
+                    started_at,
+                    expires_at,
+                    scheduled_plan,
+                    scheduled_price,
+                    scheduled_at
                  FROM subscriptions
                  WHERE user_id = $1`,
                 [req.userId]
             );
 
-            const subscription = updated.rows[0];
-
             return res.json({
-                confirmed: subscription.status === "active",
-                status: subscription.status,
-                subscription
+                confirmed: true,
+                status: confirmation.review
+                    ? "review"
+                    : "active",
+                review: Boolean(confirmation.review),
+                subscription: updated.rows[0] || null
             });
         }
 
@@ -641,38 +977,33 @@ router.post("/webhook", async (req, res) => {
             return res.sendStatus(200);
         }
 
-        if (!pagamentoValido(payment, userId, paymentId)) {
+        const intentResult = await pool.query(
+            `SELECT *
+             FROM subscription_checkout_intents
+             WHERE mp_payment_id = $1
+               AND user_id = $2`,
+            [String(payment.id), userId]
+        );
+
+        if (!intentResult.rows.length) {
+            console.warn("Cobrança não encontrada no histórico.");
+            return res.sendStatus(200);
+        }
+
+        const intent = intentResult.rows[0];
+
+        if (!pagamentoValido(payment, intent, userId)) {
             console.warn("Pagamento com dados inválidos.");
             return res.sendStatus(200);
         }
 
-        const existing = await pool.query(
-            `SELECT status
-             FROM subscriptions
-             WHERE user_id = $1
-               AND mp_payment_id = $2`,
-            [userId, String(payment.id)]
-        );
-
-        if (!existing.rows.length) {
-            console.warn(
-                "Pagamento não corresponde ao registro da assinatura."
-            );
-
-            return res.sendStatus(200);
-        }
-
         if (payment.status === "approved") {
-            await registrarPagamentoConfirmado(payment, userId);
+            await registrarPagamentoConfirmado(payment);
 
             console.log(
-                `Pagamento ${payment.id} aprovado. Assinatura ativada.`
+                `Pagamento ${payment.id} aprovado para ${userId}.`
             );
 
-            return res.sendStatus(200);
-        }
-
-        if (existing.rows[0].status === "active") {
             return res.sendStatus(200);
         }
 
@@ -687,24 +1018,16 @@ router.post("/webhook", async (req, res) => {
 
         const newStatus = statusMap[payment.status];
 
-        if (newStatus) {
+        if (newStatus && intent.status !== "approved") {
             await pool.query(
-                `UPDATE subscriptions
-                 SET status = $1
-                 WHERE user_id = $2
-                   AND mp_payment_id = $3
-                   AND status <> 'active'`,
-                [
-                    newStatus,
-                    userId,
-                    String(payment.id)
-                ]
+                `UPDATE subscription_checkout_intents
+                 SET status = $1,
+                     updated_at = NOW()
+                 WHERE mp_payment_id = $2
+                   AND status <> 'approved'`,
+                [newStatus, String(payment.id)]
             );
         }
-
-        console.log(
-            `Pagamento ${payment.id} processado: ${payment.status}`
-        );
 
         return res.sendStatus(200);
 
