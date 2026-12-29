@@ -21,60 +21,17 @@ async function validateStore(storeId, userId) {
 }
 
 // ======================================
-// CALCULAR PERÍODO
-// ======================================
-
-function getDateRange(period, startDate, endDate) {
-    const today = new Date().toLocaleDateString("en-CA", {
-        timeZone: "America/Sao_Paulo"
-    });
-
-    if (period === "custom") {
-        if (
-            !/^\d{4}-\d{2}-\d{2}$/.test(startDate || "") ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(endDate || "")
-        ) {
-            throw new Error("Informe datas válidas.");
-        }
-
-        if (startDate > endDate) {
-            throw new Error("Data inicial inválida.");
-        }
-
-        return {
-            startDate,
-            endDate
-        };
-    }
-
-    const days = period === "7d" ? 7 : period === "30d" ? 30 : 1;
-
-    const start = new Date(`${today}T12:00:00Z`);
-    start.setUTCDate(start.getUTCDate() - (days - 1));
-
-    return {
-        startDate: start.toISOString().slice(0, 10),
-        endDate: today
-    };
-}
-
-// ======================================
-// BUSCAR RELATÓRIO
+// BUSCAR RELATÓRIO DE HOJE
+// FUSO HORÁRIO: AMERICA/SAO_PAULO
 // ======================================
 
 router.get("/", authMiddleware, async (req, res) => {
     try {
-        const { storeId, period = "today", startDate, endDate } = req.query;
+        const { storeId } = req.query;
 
         if (!storeId) {
             return res.status(400).json({
                 error: "Selecione uma loja."
-            });
-        }
-
-        if (!["today", "7d", "30d", "custom"].includes(period)) {
-            return res.status(400).json({
-                error: "Período inválido."
             });
         }
 
@@ -86,49 +43,85 @@ router.get("/", authMiddleware, async (req, res) => {
             });
         }
 
-        const range = getDateRange(period, startDate, endDate);
+        // Data atual de Brasília
+        const dateResult = await pool.query(`
+            SELECT
+                TO_CHAR(
+                    NOW() AT TIME ZONE 'America/Sao_Paulo',
+                    'YYYY-MM-DD'
+                ) AS today
+        `);
 
-        const startTimestamp = `${range.startDate} 00:00:00`;
-        const endTimestamp = `${range.endDate} 23:59:59.999`;
+        const today = dateResult.rows[0].today;
 
-        // Vendas aprovadas
+        // Limites do dia atual em Brasília.
+        // O início é inclusivo e o próximo dia é exclusivo.
+        const dayRange = `
+            WITH day_range AS (
+                SELECT
+                    (
+                        (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+                        ::timestamp
+                        AT TIME ZONE 'America/Sao_Paulo'
+                    ) AS start_at,
+
+                    (
+                        (
+                            (NOW() AT TIME ZONE 'America/Sao_Paulo')::date + 1
+                        )::timestamp
+                        AT TIME ZONE 'America/Sao_Paulo'
+                    ) AS end_at
+            )
+        `;
+
+        // ======================================
+        // VENDAS APROVADAS DE HOJE
+        // ======================================
+
         const salesResult = await pool.query(
-            `SELECT
-                id,
-                product_name,
-                price,
-                created_at
-             FROM orders
-             WHERE store_id = $1
-               AND status = 'approved'
-               AND created_at >=
-                   ($2::timestamp AT TIME ZONE 'America/Sao_Paulo')
-               AND created_at <=
-                   ($3::timestamp AT TIME ZONE 'America/Sao_Paulo')
-             ORDER BY created_at DESC`,
-            [storeId, startTimestamp, endTimestamp]
+            `${dayRange}
+             SELECT
+                o.id,
+                o.product_name,
+                o.price,
+                o.created_at
+             FROM orders o
+             CROSS JOIN day_range d
+             WHERE o.store_id = $1
+               AND o.status = 'approved'
+               AND o.created_at >= d.start_at
+               AND o.created_at < d.end_at
+             ORDER BY o.created_at DESC`,
+            [storeId]
         );
 
-        // Despesas
+        // ======================================
+        // DESPESAS DE HOJE
+        // ======================================
+
         const expensesResult = await pool.query(
-            `SELECT
-                id,
-                description,
-                amount,
-                category,
-                created_at
-             FROM expenses
-             WHERE store_id = $1
-               AND created_at >=
-                   ($2::timestamp AT TIME ZONE 'America/Sao_Paulo')
-               AND created_at <=
-                   ($3::timestamp AT TIME ZONE 'America/Sao_Paulo')
-             ORDER BY created_at DESC`,
-            [storeId, startTimestamp, endTimestamp]
+            `${dayRange}
+             SELECT
+                e.id,
+                e.description,
+                e.amount,
+                e.category,
+                e.created_at
+             FROM expenses e
+             CROSS JOIN day_range d
+             WHERE e.store_id = $1
+               AND e.created_at >= d.start_at
+               AND e.created_at < d.end_at
+             ORDER BY e.created_at DESC`,
+            [storeId]
         );
 
         const sales = salesResult.rows;
         const expenses = expensesResult.rows;
+
+        // ======================================
+        // CALCULAR TOTAIS
+        // ======================================
 
         const income = sales.reduce(
             (total, sale) => total + Number(sale.price),
@@ -139,6 +132,10 @@ router.get("/", authMiddleware, async (req, res) => {
             (total, expense) => total + Number(expense.amount),
             0
         );
+
+        // ======================================
+        // HISTÓRICO DO DIA
+        // ======================================
 
         const transactions = [
             ...sales.map(sale => ({
@@ -161,38 +158,21 @@ router.get("/", authMiddleware, async (req, res) => {
                 new Date(b.created_at) - new Date(a.created_at)
         );
 
-        // Agrupar movimentações por dia
-        const chartMap = new Map();
+        // ======================================
+        // GRÁFICO DO DIA
+        // ======================================
 
-        for (const transaction of transactions) {
-            const date = new Date(transaction.created_at)
-                .toLocaleDateString("en-CA", {
-                    timeZone: "America/Sao_Paulo"
-                });
+        const chart = transactions.length
+            ? [{
+                date: today.slice(5).split("-").reverse().join("/"),
+                income,
+                expenses: totalExpenses
+            }]
+            : [];
 
-            if (!chartMap.has(date)) {
-                chartMap.set(date, {
-                    date,
-                    income: 0,
-                    expenses: 0
-                });
-            }
-
-            const item = chartMap.get(date);
-
-            if (transaction.type === "income") {
-                item.income += transaction.amount;
-            } else {
-                item.expenses += transaction.amount;
-            }
-        }
-
-        const chart = [...chartMap.values()]
-            .sort((a, b) => a.date.localeCompare(b.date))
-            .map(item => ({
-                ...item,
-                date: item.date.slice(5).split("-").reverse().join("/")
-            }));
+        // ======================================
+        // RESPOSTA
+        // ======================================
 
         res.json({
             store: {
@@ -200,7 +180,12 @@ router.get("/", authMiddleware, async (req, res) => {
                 name: store.name
             },
 
-            period: range,
+            date: today,
+
+            period: {
+                startDate: today,
+                endDate: today
+            },
 
             summary: {
                 income,
@@ -218,7 +203,7 @@ router.get("/", authMiddleware, async (req, res) => {
         console.error("Erro ao gerar relatório:", error);
 
         res.status(500).json({
-            error: error.message || "Erro ao gerar relatório."
+            error: "Erro ao gerar relatório."
         });
     }
 });
@@ -236,7 +221,11 @@ router.post("/expenses", authMiddleware, async (req, res) => {
             category = "Geral"
         } = req.body;
 
-        if (!storeId || !description || description.trim().length < 2) {
+        if (
+            !storeId ||
+            typeof description !== "string" ||
+            description.trim().length < 2
+        ) {
             return res.status(400).json({
                 error: "Informe a loja e uma descrição válida."
             });
