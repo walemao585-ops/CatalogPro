@@ -537,96 +537,69 @@
 
 </div>
 
-        <!-- PÁGINA DO BOT -->
-        <section id="botPage" class="page" hidden>
+        
+<!-- PÁGINA DO BOT -->
+<section id="botPage" class="page" hidden>
 
-            <header>
+    <header>
+        <div>
+            <h1>Configuração do Bot</h1>
+            <p>Configure seu bot de vendas e suas integrações.</p>
+        </div>
+    </header>
+
+    <div class="card bot-store-selector">
+        <label for="botStoreSelect">Selecione sua loja</label>
+        <select id="botStoreSelect">
+            <option value="">Carregando lojas...</option>
+        </select>
+    </div>
+
+    <!-- INTEGRAÇÃO DISCORD -->
+    <div class="content">
+        <div class="section-header">
+            <h2>Integração com Discord</h2>
+            <p>Conecte seu servidor Discord ao CatalogPro.</p>
+        </div>
+
+        <div class="card bot-integration-card">
+            <div class="bot-integration-info">
+                <div class="bot-integration-icon">💬</div>
                 <div>
-                    <h1>Configuração do Bot</h1>
-                    <p>Configure seu bot de vendas e suas integrações.</p>
-                </div>
-            </header>
-
-            <div class="card bot-store-selector">
-                <label for="botStoreSelect">Selecione sua loja</label>
-                <select id="botStoreSelect">
-                    <option value="">Carregando lojas...</option>
-                </select>
-            </div>
-
-            <div class="content">
-                <div class="section-header">
-                    <h2>Integração com Discord</h2>
-                    <p>Conecte seu servidor Discord ao CatalogPro.</p>
-                </div>
-
-                <div class="card bot-integration-card">
-                    <div class="bot-integration-info">
-                        <div class="bot-integration-icon">💬</div>
-                        <div>
-                            <h3>Bot do Discord</h3>
-                            <p id="discordConnectionStatus">Não conectado</p>
-                        </div>
-                    </div>
-
-                    <button id="connectDiscordBtn">
-                        Conectar Discord
-                    </button>
+                    <h3>Bot do Discord</h3>
+                    <p id="discordConnectionStatus">Não conectado</p>
                 </div>
             </div>
 
-            <div class="content">
-                <div class="section-header">
-                    <h2>Integração de pagamentos</h2>
-                    <p>Conecte sua conta do Mercado Pago para receber suas vendas.</p>
-                </div>
+            <button id="connectDiscordBtn">
+                Conectar Discord
+            </button>
+        </div>
+    </div>
 
-                <div class="card bot-integration-card">
-                    <div class="bot-integration-info">
-                        <div class="bot-integration-icon">💳</div>
-                        <div>
-                            <h3>Mercado Pago</h3>
-                            <p id="mercadoPagoConnectionStatus">Não conectado</p>
-                        </div>
-                    </div>
+    <!-- INTEGRAÇÃO MERCADO PAGO -->
+    <div class="content">
+        <div class="section-header">
+            <h2>Integração de pagamentos</h2>
+            <p>Conecte sua conta do Mercado Pago para receber suas vendas.</p>
+        </div>
 
-                    <button id="connectMercadoPagoBtn">
-                        Conectar Mercado Pago
-                    </button>
-                </div>
-            </div>
-
-            <div class="content">
-                <div class="section-header">
-                    <h2>Configurações avançadas</h2>
-                    <p>Opções adicionais para personalizar seu bot.</p>
-                </div>
-
-                <div class="card bot-settings-card">
-
-                    <div class="form-group">
-                        <label for="botLogChannel">ID do canal de registros</label>
-                        <input type="text" id="botLogChannel" placeholder="Digite o ID do canal">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="botAdminRole">ID do cargo de administrador</label>
-                        <input type="text" id="botAdminRole" placeholder="Digite o ID do cargo">
-                    </div>
-
+        <div class="card bot-integration-card">
+            <div class="bot-integration-info">
+                <div class="bot-integration-icon">💳</div>
+                <div>
+                    <h3>Mercado Pago</h3>
+                    <p id="mercadoPagoConnectionStatus">Não conectado</p>
                 </div>
             </div>
 
-            <div class="bot-save-area">
-                <button id="saveBotSettingsBtn">
-                    Salvar configurações
-                </button>
+            <button id="connectMercadoPagoBtn">
+                Conectar Mercado Pago
+            </button>
+        </div>
+    </div>
 
-                <p id="botSettingsMessage"></p>
-            </div>
-
-        </section>
-
+</section>
         
 <!-- RELATÓRIOS -->
 <section id="reportsPage" class="page" hidden>
