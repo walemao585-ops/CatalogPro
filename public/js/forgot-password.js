@@ -10,6 +10,9 @@ form.addEventListener("submit", async (event) => {
     button.textContent = "Enviando...";
     message.textContent = "";
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+
     try {
         const response = await fetch("/api/auth/forgot-password", {
             method: "POST",
@@ -18,13 +21,16 @@ form.addEventListener("submit", async (event) => {
             },
             body: JSON.stringify({
                 email: document.getElementById("email").value.trim()
-            })
+            }),
+            signal: controller.signal
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "Não foi possível enviar a solicitação.");
+            throw new Error(
+                data.error || "Não foi possível enviar a solicitação."
+            );
         }
 
         message.style.color = "#36d399";
@@ -32,9 +38,17 @@ form.addEventListener("submit", async (event) => {
 
     } catch (error) {
         message.style.color = "#f87171";
-        message.textContent = error.message;
+
+        if (error.name === "AbortError") {
+            message.textContent =
+                "O servidor demorou para responder. Tente novamente mais tarde.";
+        } else {
+            message.textContent =
+                error.message || "Erro de conexão. Tente novamente.";
+        }
 
     } finally {
+        clearTimeout(timeout);
         button.disabled = false;
         button.textContent = "Enviar link de recuperação";
     }
