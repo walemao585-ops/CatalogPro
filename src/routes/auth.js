@@ -3,33 +3,14 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
 const pool = require("../database/connection");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
 // ======================================
-// CONFIGURAÇÃO DE E-MAIL
+// CONFIGURAÇÃO
 // ======================================
-
-
-const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: false,
-    requireTLS: true,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS
-    }
-});
-
-const emailFrom =
-    process.env.SMTP_FROM || process.env.SMTP_USER;
 
 const genericResetMessage =
     "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.";
@@ -191,12 +172,14 @@ router.post("/forgot-password", async (req, res) => {
 
         // Não revela se o e-mail está cadastrado.
         if (userResult.rows.length === 0) {
-            return res.json({ message: genericResetMessage });
+            return res.json({
+                message: genericResetMessage
+            });
         }
 
         const user = userResult.rows[0];
 
-        // Limite de uma solicitação por minuto por usuário.
+        // Limite de uma solicitação por minuto.
         const recentRequest = await pool.query(
             `SELECT id
              FROM password_reset_tokens
@@ -207,10 +190,12 @@ router.post("/forgot-password", async (req, res) => {
         );
 
         if (recentRequest.rows.length > 0) {
-            return res.json({ message: genericResetMessage });
+            return res.json({
+                message: genericResetMessage
+            });
         }
 
-        // Invalida tokens anteriores ainda não utilizados.
+        // Invalida tokens anteriores.
         await pool.query(
             `UPDATE password_reset_tokens
              SET used_at = NOW()
@@ -239,6 +224,10 @@ router.post("/forgot-password", async (req, res) => {
             throw new Error("APP_URL não configurada.");
         }
 
+        if (!process.env.RESEND_API_KEY) {
+            throw new Error("RESEND_API_KEY não configurada.");
+        }
+
         const resetUrl =
             `${appUrl.replace(/\/+$/, "")}/reset-password.html?token=${resetToken}`;
 
@@ -252,28 +241,65 @@ router.post("/forgot-password", async (req, res) => {
             })[char]);
 
         try {
-            await transporter.sendMail({
-                from: emailFrom,
-                to: normalizedEmail,
-                subject: "Recuperação de senha - CatalogPro",
-                text: `Olá, ${user.name}!\n\nPara redefinir sua senha, acesse: ${resetUrl}\n\nEste link expira em 15 minutos. Se você não solicitou a recuperação, ignore este e-mail.`,
-                html: `
-                    <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:30px;color:#222;">
-                        <h2>Recuperação de senha</h2>
-                        <p>Olá, ${safeName}!</p>
-                        <p>Recebemos uma solicitação para redefinir sua senha do CatalogPro.</p>
-                        <p style="margin:30px 0;">
-                            <a href="${resetUrl}"
-                               style="background:#7c3aed;color:white;padding:14px 24px;text-decoration:none;border-radius:8px;">
-                                Redefinir minha senha
-                            </a>
-                        </p>
-                        <p>Este link expira em 15 minutos.</p>
-                        <p>Se você não solicitou essa alteração, ignore este e-mail.</p>
-                        <p>CatalogPro</p>
-                    </div>
-                `
-            });
+            const resendResponse = await fetch(
+                "https://api.resend.com/emails",
+                {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${process.env.RESEND_API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        from: "CatalogPro <onboarding@resend.dev>",
+                        to: [normalizedEmail],
+                        subject: "Recuperação de senha - CatalogPro",
+                        text: `Olá, ${user.name}!
+
+Para redefinir sua senha, acesse: ${resetUrl}
+
+Este link expira em 15 minutos. Se você não solicitou a recuperação, ignore este e-mail.`,
+                        html: `
+                            <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:30px;color:#222;">
+                                <h2>Recuperação de senha</h2>
+
+                                <p>Olá, ${safeName}!</p>
+
+                                <p>
+                                    Recebemos uma solicitação para redefinir
+                                    sua senha do CatalogPro.
+                                </p>
+
+                                <p style="margin:30px 0;">
+                                    <a href="${resetUrl}"
+                                       style="background:#7c3aed;color:white;padding:14px 24px;text-decoration:none;border-radius:8px;">
+                                        Redefinir minha senha
+                                    </a>
+                                </p>
+
+                                <p>Este link expira em 15 minutos.</p>
+
+                                <p>
+                                    Se você não solicitou essa alteração,
+                                    ignore este e-mail.
+                                </p>
+
+                                <p>CatalogPro</p>
+                            </div>
+                        `
+                    }),
+                    signal: AbortSignal.timeout(15000)
+                }
+            );
+
+            const resendData = await resendResponse.json();
+
+            if (!resendResponse.ok) {
+                throw new Error(
+                    resendData.message ||
+                    resendData.error ||
+                    "Falha ao enviar e-mail pelo Resend."
+                );
+            }
 
         } catch (emailError) {
             await pool.query(
@@ -306,6 +332,8 @@ router.post("/forgot-password", async (req, res) => {
 router.post("/reset-password", async (req, res) => {
     const client = await pool.connect();
 
+    let transactionStarted = false;
+
     try {
         const { token, password } = req.body;
 
@@ -330,6 +358,7 @@ router.post("/reset-password", async (req, res) => {
             .digest("hex");
 
         await client.query("BEGIN");
+        transactionStarted = true;
 
         const tokenResult = await client.query(
             `SELECT id, user_id
@@ -343,6 +372,7 @@ router.post("/reset-password", async (req, res) => {
 
         if (tokenResult.rows.length === 0) {
             await client.query("ROLLBACK");
+            transactionStarted = false;
 
             return res.status(400).json({
                 error: "Este link é inválido ou expirou. Solicite outro."
@@ -374,13 +404,16 @@ router.post("/reset-password", async (req, res) => {
         );
 
         await client.query("COMMIT");
+        transactionStarted = false;
 
         return res.json({
             message: "Senha redefinida com sucesso! Você já pode fazer login."
         });
 
     } catch (error) {
-        await client.query("ROLLBACK");
+        if (transactionStarted) {
+            await client.query("ROLLBACK").catch(() => {});
+        }
 
         console.error("Password reset error:", error);
 
