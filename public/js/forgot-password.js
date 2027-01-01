@@ -6,12 +6,18 @@ const button = document.getElementById("submitButton");
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    button.disabled = true;
-    button.textContent = "Enviando...";
-    message.textContent = "";
+    const email = document.getElementById("email").value.trim();
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    if (!email) {
+        message.className = "error";
+        message.textContent = "Informe seu e-mail.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Enviando solicitação...";
+    message.className = "";
+    message.textContent = "";
 
     try {
         const response = await fetch("/api/auth/forgot-password", {
@@ -19,37 +25,33 @@ form.addEventListener("submit", async (event) => {
             headers: {
                 "Content-Type": "application/json"
             },
-            body: JSON.stringify({
-                email: document.getElementById("email").value.trim()
-            }),
-            signal: controller.signal
+            body: JSON.stringify({ email }),
+            signal: AbortSignal.timeout(15000)
         });
 
         const data = await response.json();
 
         if (!response.ok) {
             throw new Error(
-                data.error || "Não foi possível enviar a solicitação."
+                data.error || "Não foi possível registrar sua solicitação."
             );
         }
 
-        message.style.color = "#36d399";
-        message.textContent = data.message;
+        message.className = "success";
+        message.textContent =
+            "Solicitação confirmada! Aguarde. Nossa equipe de suporte irá analisar seu pedido e entrar em contato pelo e-mail informado.";
+
+        form.reset();
+        button.textContent = "Solicitação enviada";
 
     } catch (error) {
-        message.style.color = "#f87171";
+        message.className = "error";
 
-        if (error.name === "AbortError") {
-            message.textContent =
-                "O servidor demorou para responder. Tente novamente mais tarde.";
-        } else {
-            message.textContent =
-                error.message || "Erro de conexão. Tente novamente.";
-        }
+        message.textContent = error.name === "TimeoutError"
+            ? "O servidor demorou para responder. Tente novamente."
+            : error.message || "Erro de conexão. Tente novamente.";
 
-    } finally {
-        clearTimeout(timeout);
         button.disabled = false;
-        button.textContent = "Enviar link de recuperação";
+        button.textContent = "Enviar solicitação ao suporte";
     }
 });
