@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,10 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administração - CatalogPro</title>
     <link rel="stylesheet" href="css/style.css">
+
     <style>
-        .admin-container {
-            padding: 30px;
-        }
+        .admin-container { padding: 30px; }
 
         .admin-stats {
             display: grid;
@@ -17,17 +17,14 @@
             margin: 25px 0;
         }
 
-        .admin-stat {
+        .admin-stat, .admin-section {
             background: #151c2a;
             border: 1px solid #273247;
             border-radius: 14px;
             padding: 22px;
         }
 
-        .admin-stat h3 {
-            color: #a0a8c0;
-            font-size: 14px;
-        }
+        .admin-stat h3 { color: #a0a8c0; font-size: 14px; }
 
         .admin-stat strong {
             display: block;
@@ -49,16 +46,13 @@
             min-width: 750px;
         }
 
-        .admin-table th,
-        .admin-table td {
+        .admin-table th, .admin-table td {
             padding: 16px;
             text-align: left;
             border-bottom: 1px solid #273247;
         }
 
-        .admin-table th {
-            color: #a0a8c0;
-        }
+        .admin-table th { color: #a0a8c0; }
 
         .admin-status {
             padding: 5px 10px;
@@ -66,25 +60,11 @@
             font-size: 12px;
         }
 
-        .status-active {
-            background: #123d31;
-            color: #36d399;
-        }
+        .status-active { background: #123d31; color: #36d399; }
+        .status-pending { background: #49391b; color: #f5c66b; }
+        .status-expired { background: #492323; color: #ff7777; }
 
-        .status-pending {
-            background: #49391b;
-            color: #f5c66b;
-        }
-
-        .status-expired {
-            background: #492323;
-            color: #ff7777;
-        }
-
-        .admin-message {
-            margin: 15px 0;
-            color: #a0a8c0;
-        }
+        .admin-message { margin: 15px 0; color: #a0a8c0; }
 
         .admin-top {
             display: flex;
@@ -102,11 +82,54 @@
             color: white;
             cursor: pointer;
         }
+
+        .admin-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .recovery-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .approve-button { background: #16845f; }
+        .reject-button { background: #a33d49; }
+        .copy-button { background: #5842a8; }
+
+        .recovery-link-box {
+            display: none;
+            margin-top: 18px;
+            padding: 18px;
+            border: 1px solid #493d70;
+            border-radius: 10px;
+            background: #100d19;
+        }
+
+        .recovery-link-box input {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            background: #0b0912;
+            border: 1px solid #40334f;
+            border-radius: 8px;
+            color: white;
+        }
+
+        .recovery-note {
+            color: #a0a8c0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .section-title { margin-top: 35px; }
     </style>
 </head>
 
 <body>
     <main class="admin-container">
+
         <div class="admin-top">
             <div>
                 <h1>CatalogPro <span>Admin</span></h1>
@@ -144,7 +167,49 @@
             </article>
         </section>
 
-        <h2>Clientes cadastrados</h2>
+        <h2 class="section-title">Solicitações de recuperação de senha</h2>
+
+        <p class="recovery-note">
+            Verifique a identidade do cliente antes de aprovar uma solicitação.
+            Os links gerados expiram em 15 minutos.
+        </p>
+
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>E-mail informado</th>
+                        <th>Data</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody id="recoveryTable">
+                    <tr>
+                        <td colspan="5">Carregando solicitações...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="recovery-link-box" id="recoveryLinkBox">
+            <h3>Link de recuperação gerado</h3>
+            <p class="recovery-note" id="recoveryRecipient"></p>
+            <input type="text" id="recoveryLink" readonly>
+
+            <button class="admin-button copy-button" id="copyRecoveryLink">
+                Copiar link
+            </button>
+
+            <p class="recovery-note">
+                Envie este link manualmente ao endereço cadastrado.
+                Ele só pode ser utilizado uma vez e expira em 15 minutos.
+            </p>
+        </div>
+
+        <h2 class="section-title">Clientes cadastrados</h2>
 
         <div class="admin-table-container">
             <table class="admin-table">
@@ -166,6 +231,7 @@
                 </tbody>
             </table>
         </div>
+
     </main>
 
     <script src="js/admin.js"></script>
