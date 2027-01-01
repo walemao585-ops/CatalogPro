@@ -13,7 +13,7 @@ const router = express.Router();
 // ======================================
 
 const genericResetMessage =
-    "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.";
+    "Solicitação confirmada! Aguarde. Nossa equipe de suporte irá analisar seu pedido e entrar em contato pelo e-mail informado.";
 
 // ======================================
 // CADASTRO
@@ -29,7 +29,7 @@ router.post("/register", async (req, res) => {
             });
         }
 
-        if (password.length < 8) {
+        if (typeof password !== "string" || password.length < 8) {
             return res.status(400).json({
                 error: "A senha precisa ter pelo menos 8 caracteres."
             });
@@ -155,7 +155,11 @@ router.post("/forgot-password", async (req, res) => {
     try {
         const { email } = req.body;
 
-        if (!email || typeof email !== "string") {
+        if (
+            typeof email !== "string" ||
+            !email.trim() ||
+            email.length > 254
+        ) {
             return res.status(400).json({
                 error: "Informe um e-mail válido."
             });
@@ -163,30 +167,33 @@ router.post("/forgot-password", async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
+        const emailIsValid =
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+
+        if (!emailIsValid) {
+            return res.status(400).json({
+                error: "Informe um e-mail válido."
+            });
+        }
+
+        // Localiza a conta sem revelar ao visitante se ela existe.
         const userResult = await pool.query(
-            `SELECT id, name, email
+            `SELECT id
              FROM users
              WHERE email = $1`,
             [normalizedEmail]
         );
 
-        // Não revela se o e-mail está cadastrado.
-        if (userResult.rows.length === 0) {
-            return res.json({
-                message: genericResetMessage
-            });
-        }
+        const userId = userResult.rows[0]?.id || null;
 
-        const user = userResult.rows[0];
-
-        // Limite de uma solicitação por minuto.
+        // Evita solicitações repetidas em curto intervalo.
         const recentRequest = await pool.query(
             `SELECT id
-             FROM password_reset_tokens
-             WHERE user_id = $1
+             FROM password_recovery_requests
+             WHERE email = $1
              AND created_at > NOW() - INTERVAL '1 minute'
              LIMIT 1`,
-            [user.id]
+            [normalizedEmail]
         );
 
         if (recentRequest.rows.length > 0) {
@@ -195,132 +202,23 @@ router.post("/forgot-password", async (req, res) => {
             });
         }
 
-        // Invalida tokens anteriores.
+        // Registra a solicitação para análise do suporte.
         await pool.query(
-            `UPDATE password_reset_tokens
-             SET used_at = NOW()
-             WHERE user_id = $1
-             AND used_at IS NULL`,
-            [user.id]
+            `INSERT INTO password_recovery_requests
+             (user_id, email, status)
+             VALUES ($1, $2, 'pending')`,
+            [userId, normalizedEmail]
         );
-
-        const resetToken = crypto.randomBytes(32).toString("hex");
-
-        const tokenHash = crypto
-            .createHash("sha256")
-            .update(resetToken)
-            .digest("hex");
-
-        await pool.query(
-            `INSERT INTO password_reset_tokens
-             (user_id, email, token_hash, expires_at)
-             VALUES ($1, $2, $3, NOW() + INTERVAL '15 minutes')`,
-            [user.id, normalizedEmail, tokenHash]
-        );
-
-        const appUrl = process.env.APP_URL;
-
-        if (!appUrl) {
-            throw new Error("APP_URL não configurada.");
-        }
-
-        if (!process.env.RESEND_API_KEY) {
-            throw new Error("RESEND_API_KEY não configurada.");
-        }
-
-        const resetUrl =
-            `${appUrl.replace(/\/+$/, "")}/reset-password.html?token=${resetToken}`;
-
-        const safeName = String(user.name || "usuário")
-            .replace(/[&<>"']/g, char => ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#39;"
-            })[char]);
-
-        try {
-            const resendResponse = await fetch(
-                "https://api.resend.com/emails",
-                {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${process.env.RESEND_API_KEY}`,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        from: "CatalogPro <onboarding@resend.dev>",
-                        to: [normalizedEmail],
-                        subject: "Recuperação de senha - CatalogPro",
-                        text: `Olá, ${user.name}!
-
-Para redefinir sua senha, acesse: ${resetUrl}
-
-Este link expira em 15 minutos. Se você não solicitou a recuperação, ignore este e-mail.`,
-                        html: `
-                            <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:30px;color:#222;">
-                                <h2>Recuperação de senha</h2>
-
-                                <p>Olá, ${safeName}!</p>
-
-                                <p>
-                                    Recebemos uma solicitação para redefinir
-                                    sua senha do CatalogPro.
-                                </p>
-
-                                <p style="margin:30px 0;">
-                                    <a href="${resetUrl}"
-                                       style="background:#7c3aed;color:white;padding:14px 24px;text-decoration:none;border-radius:8px;">
-                                        Redefinir minha senha
-                                    </a>
-                                </p>
-
-                                <p>Este link expira em 15 minutos.</p>
-
-                                <p>
-                                    Se você não solicitou essa alteração,
-                                    ignore este e-mail.
-                                </p>
-
-                                <p>CatalogPro</p>
-                            </div>
-                        `
-                    }),
-                    signal: AbortSignal.timeout(15000)
-                }
-            );
-
-            const resendData = await resendResponse.json();
-
-            if (!resendResponse.ok) {
-                throw new Error(
-                    resendData.message ||
-                    resendData.error ||
-                    "Falha ao enviar e-mail pelo Resend."
-                );
-            }
-
-        } catch (emailError) {
-            await pool.query(
-                `UPDATE password_reset_tokens
-                 SET used_at = NOW()
-                 WHERE token_hash = $1`,
-                [tokenHash]
-            );
-
-            throw emailError;
-        }
 
         return res.json({
             message: genericResetMessage
         });
 
     } catch (error) {
-        console.error("Password recovery error:", error);
+        console.error("Password recovery request error:", error);
 
         return res.status(500).json({
-            error: "Não foi possível processar a solicitação."
+            error: "Não foi possível registrar sua solicitação. Tente novamente."
         });
     }
 });
@@ -394,7 +292,6 @@ router.post("/reset-password", async (req, res) => {
             throw new Error("Usuário não encontrado.");
         }
 
-        // Invalida todos os tokens do usuário.
         await client.query(
             `UPDATE password_reset_tokens
              SET used_at = NOW()
